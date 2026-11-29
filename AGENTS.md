@@ -72,7 +72,7 @@ statutory deadlines, case status, and legal decisions remain outside clustering.
 - CaseTrack is a standalone internal investigation case assignment,
   monitoring, and reporting system. It is deterministic and rule-based; it is
   not an AI/chatbot system.
-- Backend: PHP 8.4 and Laravel 11. The local XAMPP runtime is PHP 8.4.27 at
+- Backend: PHP 8.4 and Laravel 12. The local XAMPP runtime is PHP 8.4.27 at
   `C:/xampp/php/php.exe` and is on `PATH`. Do not use an 8.4 release below
   8.4.27 because it is affected by CVE-2026-109618 and CVE-2026-109619.
 - Database: MariaDB 10.4 on port 3307 for browser-driven development. Tests
@@ -82,10 +82,9 @@ statutory deadlines, case status, and legal decisions remain outside clustering.
 
 ## Security and dependency decisions
 
-- The two currently accepted Laravel 11 dependency advisories are not
-  reachable because the app has no email validation/auth flows and no signed
-  or temporary URLs. Revisit the Laravel 12 upgrade if either vector is
-  introduced; adding either makes the upgrade a prerequisite.
+- The Laravel 12 upgrade resolves the two previously accepted Laravel 11
+  advisories. CaseTrack uses username-based authentication and has no email
+  validation, email-based authentication flows, or signed or temporary URLs.
 - Authorization must be enforced in the backend at both layers: route role
   middleware and per-record policies. Never rely on UI-only restrictions.
 - Use roles and `role_id` (`hasRole()`, `isSupervisor()`,
