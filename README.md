@@ -1,6 +1,6 @@
 # CaseTrack
 
-CaseTrack is a Laravel 11 application scaffolded with authentication views built on **Bootstrap 5** (via [laravel/ui](https://github.com/laravel/ui)) rather than Tailwind, per the project proposal.
+CaseTrack is a Laravel 12 application scaffolded with authentication views built on **Bootstrap 5** (via [laravel/ui](https://github.com/laravel/ui)) rather than Tailwind, per the project proposal.
 
 ## Contributing
 
@@ -12,7 +12,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the branching strategy — `main` is 
 
 ## Tech Stack
 
-- **Framework:** Laravel 11 (PHP)
+- **Framework:** Laravel 12 (PHP)
 - **Auth scaffolding:** `laravel/ui` (Blade views + Bootstrap 5)
 - **Frontend build:** Vite + Sass (compiles `resources/sass/app.scss`)
 - **Database:** MariaDB (bundled with XAMPP) — the test suite runs on in-memory SQLite instead (see step 6)

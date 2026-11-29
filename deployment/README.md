@@ -24,9 +24,10 @@ The version floor is a compatibility check, **not** a security approval of an ol
 XAMPP distribution. CHR IT must verify supported, patched Apache/OpenSSL/MariaDB
 and PHP versions independently. Confirm the **HTTPS-served PHP runtime**, not
 only `php -v`; a different Apache module or `PHPINIDir` can defeat a CLI check.
-Do not leave a public `phpinfo()` page. The existing Laravel 11 security decisions
-remain: no email validation/auth flow or signed/temporary URLs; introducing either
-requires the previously documented Laravel upgrade first.
+Do not leave a public `phpinfo()` page. The Laravel 12 upgrade resolves the two
+previously accepted Laravel 11 advisories. CaseTrack uses username-based
+authentication and has no email validation, email-based authentication flows,
+or signed or temporary URLs.
 
 Private local-file serving is disabled; imports and exports use the authorized
 application controllers. Refresh configuration cache during release, and rebuild
@@ -61,7 +62,7 @@ a browser warning or disabling verification is not production acceptance.
 
 References: [Apache certificate chains and TLS](https://httpd.apache.org/docs/2.4/mod/mod_ssl.html),
 [DNS-01 validation](https://letsencrypt.org/docs/challenge-types/),
-[Laravel 11 deployment](https://laravel.com/docs/11.x/deployment).
+[Laravel 12 deployment](https://laravel.com/docs/12.x/deployment).
 
 ## Generate and validate (default — no installed configuration changes)
 

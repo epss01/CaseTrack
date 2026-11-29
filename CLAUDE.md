@@ -6,7 +6,7 @@ Capstone project (CHR Region VIII use case). Standalone internal web app — NOT
 NOT an AI/chatbot system. Deterministic, rule-based deadline tracking only.
 
 ## Stack
-- Backend: PHP, Laravel 11 (`v11.55.0` locked). **Requires PHP 8.4.27 or newer** — `composer.json`
+- Backend: PHP, Laravel 12 (`v12.74.0` locked). **Requires PHP 8.4.27 or newer** — `composer.json`
   declares `"php": "^8.4"` and `vendor/composer/platform_check.php` hard-fails anything
   below 8.4.0. (Until 2026-07-29 the constraint said `^8.2` while the lock resolved
   against 8.4; the two now agree.) The local XAMPP runtime was upgraded on
@@ -30,6 +30,17 @@ NOT an AI/chatbot system. Deterministic, rule-based deadline tracking only.
   `mariadb:10.4` + `php:8.4.27-cli`) also exists as of 2026-08-06 — see README's "Running with
   Docker" section. Additive only; doesn't replace this host setup.
 - Composer 2 remains a separate prerequisite; use the machine's configured Composer 2 launcher.
+
+### Dependency security (2026-11-29)
+
+The upgrade to Laravel 12.74.0 resolves the two previously accepted Laravel 11
+advisories. CaseTrack uses username-based authentication and has no email
+validation, email-based authentication flows, or signed or temporary URLs.
+Check current upstream advisories before adding any of these features.
+
+## Superseded dependency decision
+
+The November 29 Laravel 12 update supersedes this historical Laravel 11 decision.
 
 ### Dependency security — two advisories accepted, not patched (2026-07-29)
 `composer audit` reports three advisories against `laravel/framework` v11.55.0, which are

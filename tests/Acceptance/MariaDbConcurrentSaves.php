@@ -27,7 +27,7 @@ function acceptanceAssert(bool $condition, string $message): void
     }
 }
 
-function acceptanceWait(Closure $ready, string $message, int $seconds = 20): void
+function acceptanceWait(Closure $ready, string $message, int $seconds = 20, int $pollMicroseconds = 50000): void
 {
     $until = microtime(true) + $seconds;
     do {
@@ -35,7 +35,7 @@ function acceptanceWait(Closure $ready, string $message, int $seconds = 20): voi
         if ($ready()) {
             return;
         }
-        usleep(50000);
+        usleep($pollMicroseconds);
     } while (microtime(true) < $until);
     throw new RuntimeException($message);
 }
@@ -231,12 +231,13 @@ try {
         acceptanceAssert(is_file($scenarioDirectory.'/contender.attempt'), 'Contender failed before lock: '.$contender->getErrorOutput().$contender->getOutput());
         $winnerId = (int) file_get_contents($scenarioDirectory.'/winner.connection');
         $contenderId = (int) file_get_contents($scenarioDirectory.'/contender.connection');
+        // MariaDB refreshes its InnoDB lock snapshot only after more than 100 ms without a read.
         $lockWait = $server->prepare('SELECT COUNT(*) FROM information_schema.INNODB_LOCK_WAITS w JOIN information_schema.INNODB_TRX r ON r.trx_id = w.requesting_trx_id JOIN information_schema.INNODB_TRX b ON b.trx_id = w.blocking_trx_id WHERE r.trx_mysql_thread_id = ? AND b.trx_mysql_thread_id = ?');
         acceptanceWait(function () use ($lockWait, $winnerId, $contenderId) {
             $lockWait->execute([$contenderId, $winnerId]);
 
             return (int) $lockWait->fetchColumn() > 0;
-        }, $label.': no actual InnoDB lock wait observed. Winner: '.$winner->getOutput().' Contender: '.$contender->getOutput());
+        }, $label.': no actual InnoDB lock wait observed. Winner: '.$winner->getOutput().' Contender: '.$contender->getOutput(), pollMicroseconds: 150000);
         file_put_contents($scenarioDirectory.'/release', '1');
         acceptanceAssert($winner->wait() === 0 && $contender->wait() === 0, 'Worker failed.');
         $one = json_decode($winner->getOutput(), true, flags: JSON_THROW_ON_ERROR);
@@ -320,7 +321,7 @@ try {
             $lockWait->execute([$contenderId, $winnerId]);
 
             return (int) $lockWait->fetchColumn() > 0;
-        }, 'No actual receipt InnoDB lock wait observed.');
+        }, 'No actual receipt InnoDB lock wait observed.', pollMicroseconds: 150000);
         file_put_contents($scenarioDirectory.'/release', '1');
         acceptanceAssert($winner->wait() === 0 && $contender->wait() === 0, 'Receipt worker failed.');
         $one = json_decode($winner->getOutput(), true, flags: JSON_THROW_ON_ERROR);
@@ -397,7 +398,7 @@ try {
                 $lockWait->execute([$retryId, $blockerId]);
 
                 return (int) $lockWait->fetchColumn() > 0;
-            }, 'No actual authorization lock wait observed.');
+            }, 'No actual authorization lock wait observed.', pollMicroseconds: 150000);
             if ($label === 'case_wait_role_revoked') {
                 $supervisor->update(['role_id' => $actor->role_id]);
             } elseif ($label === 'receipt_wait_password_reset') {
@@ -461,7 +462,7 @@ try {
             $lockWait->execute([$importConnection, $blockerId]);
 
             return (int) $lockWait->fetchColumn() > 0;
-        }, 'No actual import claim wait observed.');
+        }, 'No actual import claim wait observed.', pollMicroseconds: 150000);
         $actor->update(['role_id' => $supervisorRole]);
         $blocker->rollBack();
         acceptanceAssert($import->wait() === 0, 'Promoted import worker failed.');
