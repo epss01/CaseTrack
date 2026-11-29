@@ -92,7 +92,10 @@ statutory deadlines, case status, and legal decisions remain outside clustering.
   authorization.
 - Investigators manage only their assigned cases. Supervisors have office-wide
   case access and alone may delete, reassign, or set performance ratings.
-  Admins never access case data; they only manage registrations and accounts.
+  Admins never access case data. They manage registrations and accounts, and
+  monitor sanitized backup status and coordinate operator follow-up. Monitoring
+  grants no operating-system, database, backup-file or restoration privileges.
+  See `deployment/BACKUP_IMPLEMENTATION.md`.
 - Admin-only pages without per-case decisions use role middleware alone; do
   not invent policy classes for them.
 - Account deactivation is a soft flag, never deletion. Admin account mutations
@@ -140,6 +143,11 @@ statutory deadlines, case status, and legal decisions remain outside clustering.
   meaning. The deliberate exception is the non-mutating CSV export, which is
   audited as an export without a transaction; ordinary page views are not
   audited.
+- Approved backup exception: offline capture, encryption, copy, restore and
+  status publication retain protected evidence outside the restored database.
+  External files cannot share a database transaction. Recovery account changes
+  still use transactional `AuditLog::record(...)`; the synthetic-only recovery
+  tool may invalidate every restored account, including its audit actor.
 - Do not add AI, NLP, text-mining, legal decision-making, evidence-analysis,
   or public/external-user features. CaseTrack tracks statuses and timelines
   for authorized internal users.

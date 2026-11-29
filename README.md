@@ -262,6 +262,14 @@ The Excel file is a monitoring document, not a complete CaseTrack backup: the CH
 template has no case-progress status or complexity column. Import previews new
 cases only, rejects existing dockets, and reads only the active worksheet.
 
+## Backup and recovery
+
+Admins can read sanitized `/admin/backup-status` results and coordinate with the
+operator. Backup files, keys and recovery operations remain outside the web app.
+The [local synthetic implementation and executed drill](deployment/BACKUP_IMPLEMENTATION.md)
+describe the operator commands, verified results, cleanup and remaining CHR gates.
+Office operation is not approved by that drill.
+
 ## Project Structure
 
 Beyond the `laravel/ui` scaffold, the app is organized by feature:

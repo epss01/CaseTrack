@@ -350,6 +350,9 @@ the database. See [current rule details](../docs/TORTURE_DEADLINE_STATUS.md).
 
 ## Renewal, backups and rollback
 
+Use the [backup and recovery procedure](BACKUP_RECOVERY.md) and its linked local
+implementation record. The executed synthetic drill grants no office permissions.
+
 CHR IT owns renewal, expiry alerts and a named backup operator. Record the issuer,
 renewal method, certificate expiry and next review date in IT's operational register.
 Monitor expiry at least daily with an alert window appropriate to the issuer
