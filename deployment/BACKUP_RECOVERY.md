@@ -10,6 +10,21 @@ restoration privileges. The November 20 procedure below remains the office plann
 reference; its CHR gates do not block the separately approved local prototype.
 Historical verification statements below are not the current execution record.
 
+The local reconciler now persists and validates encrypted replacement credentials
+before the outer database transaction commits, then writes its completion receipt.
+Any existing per-capture work box, credential box, receipt or quarantined-import
+directory blocks another attempt. Preserve all evidence and keep the target
+isolated for operator assessment; a clean restore needs explicit approval. A
+receipt-write failure can occur after database changes commit, and a commit
+exception can leave an uncertain outcome. Do not delete evidence or regenerate
+credentials to retry. See the [failure and retry contract](BACKUP_IMPLEMENTATION.md#reconciliation-failures-and-retry).
+
+Caught reconciliation failures retain prior monitoring outcomes and record only
+the fixed failure code. Missing/corrupt trusted status is never initialized by the
+catch handler. An abrupt process kill cannot publish a caught failure. Database
+and files are not atomic together, and checked file synchronization does not
+establish power-loss or native recovery durability.
+
 Status: independently reviewed on 20 November 2026 (Asia/Singapore). No backup,
 restore, encryption exercise or recovery timing has been executed for this document.
 This is an operator runbook and an isolated synthetic drill proposal. It grants

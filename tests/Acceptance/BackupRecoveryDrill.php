@@ -425,7 +425,7 @@ try {
             $pdo = null;
         }
         file_put_contents(DRILL_ROOT.'/evidence/profile.json', json_encode($profile, JSON_THROW_ON_ERROR));
-        foreach (['deployment/SyntheticConfiguration.php', 'deployment/reconcile-synthetic.php', 'deployment/backup/Operator.php', 'app/Support/Backup/BackupStatus.php', 'app/Services/SyntheticRecoveryService.php'] as $relative) {
+        foreach (['deployment/SyntheticConfiguration.php', 'deployment/SyntheticReconciliation.php', 'deployment/reconcile-synthetic.php', 'deployment/backup/Operator.php', 'app/Support/Backup/BackupStatus.php', 'app/Services/SyntheticRecoveryService.php'] as $relative) {
             drillAssert(copy($repo.'/'.$relative, DRILL_ROOT.'/source-app/release/'.$relative), 'Preparation correction copy failed.');
         }
         $key = file_get_contents(DRILL_ROOT.'/keys-recovery/backup.key');
@@ -492,7 +492,7 @@ try {
                 }
             } elseif ($directory === 'deployment') {
                 mkdir(DRILL_ROOT.'/source-app/release/deployment');
-                foreach (['backup', 'reconcile-synthetic.php', 'SyntheticConfiguration.php'] as $item) {
+                foreach (['backup', 'reconcile-synthetic.php', 'SyntheticConfiguration.php', 'SyntheticReconciliation.php'] as $item) {
                     if (file_exists($repo.'/deployment/'.$item)) {
                         drillCopyTree($repo.'/deployment/'.$item, DRILL_ROOT.'/source-app/release/deployment/'.$item);
                     }
@@ -677,7 +677,12 @@ try {
     $probe = new Process([PHP_BINARY, '-d', 'extension=php_sodium.dll', $repo.'/deployment/reconcile-synthetic.php', DRILL_ROOT.'/evidence/refused-source-profile.json']);
     $probe->run();
     drillAssert(! $probe->isSuccessful(), 'Source environment was accepted for reconciliation.');
+    $beforeReconciliation = StatusStore::read($profile);
+    drillAssert($beforeReconciliation['failure']['code'] === 'reconciliation_failed', 'Caught reconciliation refusal was not recorded.');
     drillProcess($reconciler);
+    $afterReconciliation = StatusStore::read($profile);
+    drillAssert($afterReconciliation === $beforeReconciliation, 'Successful reconciliation changed monitoring history or manufactured acceptance.');
+    drillAssert(is_file(DRILL_ROOT.'/evidence/reconciliation-'.$id.'.json'), 'Reconciliation completion receipt is missing.');
     $sealed = file_get_contents(DRILL_ROOT.'/evidence/reconciliation-'.$id.'.box');
     $newPasswords = json_decode(sodium_crypto_secretbox_open(substr($sealed, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), substr($sealed, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), $key), true, flags: JSON_THROW_ON_ERROR);
     drillAssert((int) $targetPdo->query('SELECT COUNT(*) FROM sessions')->fetchColumn() === 0, 'Restored sessions survived reconciliation.');

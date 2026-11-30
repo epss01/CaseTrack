@@ -88,9 +88,15 @@ default database session/cache/queue stores. Other stores/connections/tables are
 refused, validating the existing credential service's default `sessions` assumption.
 
 Deactivations/roles, fresh passwords, remember-token rotation, session invalidation
-and account audits commit transactionally. The approved recovery exception includes
-the actor's credentials. Fresh passwords appear only in a protected encrypted
-document. Every old credential/session must fail before acceptance.
+and account audits remain inside the service's existing nested transaction. An
+outer transaction on that same connection commits only after the replacement
+credential document is created exclusively, fully written, flushed, synchronized
+with checked `fsync`, read back and decrypted to validate its exact account mapping.
+The transaction has one attempt because external file writes cannot be retried
+safely. The completion `.json` receipt is written only after that commit. The
+approved recovery exception includes the actor's credentials. Fresh passwords
+appear only in a protected encrypted document. Every old credential/session must
+fail before acceptance.
 
 Queue/cache data is encrypted independently before transactional quarantine;
 staged imports move outside the restored private disk and remain protected.
@@ -99,6 +105,46 @@ any failure keep service closed. Post-backup case corrections use the existing
 authorized audited workflow. There is no generic SQL merge or silent lost-work
 acceptance. Dedicated assigned-investigator closure remains unchanged; the older
 ordinary-form wording conflict in AGENTS.md remains unresolved.
+
+## Reconciliation failures and retry
+
+This is a one-attempt, fail-closed operation. Before new reconciliation mutations,
+all four per-capture attempt artifacts are checked:
+`reconciliation-<capture>-work.box`, `reconciliation-<capture>.box`,
+`reconciliation-<capture>.json`, and `quarantined-imports-<capture>`.
+Any existing artifact stops the attempt. The create-new work box is the exclusive
+reservation before import quarantine or database mutations; a concurrent loser
+must preserve the winner's evidence.
+
+| Failure boundary | Persisted state and next action |
+| --- | --- |
+| Before reservation | No reconciliation mutations. Retry is possible only if no attempt artifact exists. |
+| Preparation or quarantine | Database unchanged; preserve external evidence and keep the target isolated. |
+| Credential write, synchronization or validation before commit | Account, session, queued/cache work and transactional audit changes roll back. Partial or complete protected files may remain. |
+| After credentials persist, before commit | A caught closure failure rolls back database changes. Retain credentials and work evidence; no completion receipt is produced. |
+| Commit exception | Commit outcome may be uncertain. Keep credentials/evidence protected and the target isolated; do not infer success from a file alone. |
+| Completion receipt after commit | Database changes and audits remain committed, credentials remain available, and the command reports failure. A partial receipt may remain. |
+
+Do not delete attempt evidence, regenerate passwords, automatically resume or
+retry into a partial target. The operator must assess the database and protected
+files together. When necessary, obtain explicit approval for a clean isolated
+restore before another attempt.
+
+Caught failures publish only the fixed `reconciliation_failed` event through the
+existing signed status merge. Prior capture, verified-copy and accepted-drill
+results remain intact. A later successful `check` retains this failure; successful
+account reconciliation never records an accepted drill. Missing, corrupt or
+unwritable trusted status leaves the command failed and is never initialized by
+error handling. Failure responses remain generic even when status publication
+also fails. An abrupt process kill cannot execute this catch handler or publish
+a failure; inspect retained evidence and independent monitoring in that case.
+
+Files and the database do not share an atomic transaction. Checked file `fsync`
+and readback narrow the credential-loss window; they do not prove durable directory
+metadata, device-cache behavior or survival of every power loss. The automated
+SQLite/filesystem regressions exercise production orchestration with a simulated
+native server identity. They do not establish native MariaDB recovery, hardware
+durability or CHR acceptance, and they do not rerun the full recovery drill.
 
 ## Status and independent monitoring
 
