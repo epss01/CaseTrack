@@ -381,12 +381,7 @@ final class RecoverySet
         $manifest = self::extract($directory.'/recovery.zip', $directory, $p['root'], $id);
         $baseline = Guard::json($directory.'/baseline.json');
         self::emptyTarget($pdo);
-        // Reject cross-database source qualifiers and executable database selection.
-        $sql = file_get_contents($directory.'/database.sql');
-        if (preg_match('/(?:\b(?:CREATE|DROP)\s+DATABASE\b|^\s*USE\s+|`casetrack_backup_source`\s*\.)/mi', $sql)) {
-            Guard::fail('restore_failed');
-        }
-        unset($sql);
+        self::validateSql($directory.'/database.sql');
         $options = Profile::clientOptions($p, 'target');
         self::native([$p['tools']['client'], '--defaults-file='.$options, '--default-character-set=utf8mb4', '--abort-source-on-error', '--skip-reconnect', '--database='.$p['target']['database'], '--execute=source '.$directory.'/database.sql'], $directory.'/restore.stderr', static fn () => Profile::connect($p, 'target'));
         $actual = self::inventory($pdo);
@@ -403,17 +398,181 @@ final class RecoverySet
     {
         Profile::validate($p);
         $old = StatusStore::read($p);
-        if ($old['capture'] !== null) {
-            $id = Guard::id($old['capture']['id']);
-            $artifact = Guard::path($p['root'].'/staging/'.$id.'/recovery.ctbk', $p['root']);
-            Crypto::verify($artifact, StatusStore::key($p, 'recovery'));
-        }
-        if ($old['copy'] !== null) {
-            $artifact = Guard::path($p['root'].'/separate-copy/'.Guard::id($old['copy']['capture_id']).'/recovery.ctbk', $p['root']);
-            Crypto::verify($artifact, StatusStore::key($p, 'recovery'));
-        }
+        self::checkArtifacts($p, $old);
 
         return StatusStore::publish($p, StatusStore::result($p));
+    }
+
+    private static function validateSql(string $path): void
+    {
+        $sql = @file_get_contents($path);
+        if ($sql === false || $sql === '') {
+            Guard::fail('restore_failed');
+        }
+        $tokens = [];
+        // Native dumps reset SQL_MODE before data; refuse ambiguous quoting until then.
+        $mode = null;
+        $savedModes = [];
+        $commentEnd = null;
+        $conditionalMode = false;
+        $length = strlen($sql);
+        for ($i = 0; $i < $length;) {
+            if ($i === $commentEnd) {
+                $i += 2;
+                $commentEnd = null;
+
+                continue;
+            }
+            $char = $sql[$i];
+            if (ctype_space($char)) {
+                $i++;
+
+                continue;
+            }
+            if ($char === '#' || substr($sql, $i, 2) === '--' && ($i + 2 === $length || ord($sql[$i + 2]) <= 32)) {
+                $i = min(strpos($sql, "\n", $i) ?: $length, $commentEnd ?? $length);
+
+                continue;
+            }
+            if (substr($sql, $i, 2) === '/*') {
+                if ($commentEnd !== null || ($end = strpos($sql, '*/', $i + 2)) === false) {
+                    Guard::fail('restore_failed');
+                }
+                if (preg_match('/\G\/\*(!|M!)([0-9]*)\s*/A', $sql, $match, 0, $i)) {
+                    // Inspect executable comments even when their version gate would skip them.
+                    $commentEnd = $end;
+                    $version = (int) $match[2];
+                    $conditionalMode = $conditionalMode || $version > 100400 || $match[1] === '!' && $version >= 50700 && $version <= 99999;
+                    $i += strlen($match[0]);
+                } else {
+                    $i = $end + 2;
+                }
+
+                continue;
+            }
+            if ($char === "'" || $char === '"' || $char === '`') {
+                if ($char === '"' && $mode === null) {
+                    Guard::fail('restore_failed');
+                }
+                $identifier = $char === '`' || $char === '"' && $mode['ansi'];
+                $value = '';
+                $closed = false;
+                for ($i++; $i < ($commentEnd ?? $length); $i++) {
+                    if ($sql[$i] === $char) {
+                        if ($i + 1 < ($commentEnd ?? $length) && $sql[$i + 1] === $char) {
+                            $value .= $char;
+                            $i++;
+
+                            continue;
+                        }
+                        $i++;
+                        $closed = true;
+                        break;
+                    }
+                    if (! $identifier && $sql[$i] === '\\') {
+                        if ($mode === null) {
+                            Guard::fail('restore_failed');
+                        }
+                        if ($mode['escapes']) {
+                            if (++$i >= ($commentEnd ?? $length)) {
+                                Guard::fail('restore_failed');
+                            }
+                        }
+                    }
+                    $value .= $sql[$i];
+                }
+                if (! $closed) {
+                    Guard::fail('restore_failed');
+                }
+                $tokens[] = [$identifier ? 'identifier' : 'string', $value];
+
+                continue;
+            }
+            if ($char === ';') {
+                self::validateSqlStatement($tokens, $mode, $savedModes, $conditionalMode);
+                $tokens = [];
+                $conditionalMode = false;
+                $i++;
+
+                continue;
+            }
+            if (preg_match('/\G[A-Za-z0-9_$]+/A', $sql, $match, 0, $i)) {
+                $tokens[] = ['word', strtoupper($match[0])];
+                $i += strlen($match[0]);
+            } else {
+                $tokens[] = ['symbol', $char];
+                $i++;
+            }
+        }
+        self::validateSqlStatement($tokens, $mode, $savedModes, $conditionalMode);
+    }
+
+    private static function validateSqlStatement(array $tokens, ?array &$mode, array &$savedModes, bool $conditionalMode): void
+    {
+        foreach ($tokens as $i => [$kind, $value]) {
+            $previous = $tokens[$i - 1] ?? null;
+            $next = $tokens[$i + 1] ?? null;
+            if ($kind === 'word' && ($value === 'USE' || $value === 'DATABASE' && in_array($previous, [['word', 'CREATE'], ['word', 'DROP'], ['word', 'REPLACE']], true))
+                || in_array($kind, ['word', 'identifier'], true) && strcasecmp($value, 'casetrack_backup_source') === 0 && $next === ['symbol', '.']) {
+                Guard::fail('restore_failed');
+            }
+            if ($previous === ['symbol', '@'] && ($tokens[$i - 2] ?? null) !== ['symbol', '@']) {
+                // Only exact dump snapshots remain trusted after a user-variable reference.
+                unset($savedModes[strtoupper($value)]);
+                if (! $conditionalMode && ($tokens[0] ?? null) === ['word', 'SET'] && $kind === 'word'
+                    && array_slice($tokens, $i + 1, 4) === [['symbol', '='], ['symbol', '@'], ['symbol', '@'], ['word', 'SQL_MODE']]
+                    && (! isset($tokens[$i + 5]) || $tokens[$i + 5] === ['symbol', ','])) {
+                    $savedModes[$value] = $mode;
+                }
+            }
+            if (($tokens[0] ?? null) !== ['word', 'SET']) {
+                continue;
+            }
+            if (! in_array($kind, ['word', 'identifier'], true) || strcasecmp($value, 'SQL_MODE') !== 0 || $next !== ['symbol', '=']) {
+                continue;
+            }
+            if ($previous === ['symbol', '@'] && ($tokens[$i - 2] ?? null) !== ['symbol', '@']) {
+                continue;
+            }
+            if ($conditionalMode || in_array(['word', 'GLOBAL'], array_slice($tokens, 1, $i - 1), true) || ($tokens[1] ?? null) === ['word', 'STATEMENT']) {
+                Guard::fail('restore_failed');
+            }
+            $assigned = $tokens[$i + 2] ?? null;
+            if (($assigned[0] ?? null) === 'string' && preg_match('/\A[A-Za-z0-9_, ]*\z/D', $assigned[1])) {
+                $names = array_map('trim', explode(',', strtoupper($assigned[1])));
+                $mode = [
+                    'ansi' => (bool) array_intersect($names, ['ANSI_QUOTES', 'ANSI', 'DB2', 'MAXDB', 'MSSQL', 'ORACLE', 'POSTGRESQL']),
+                    'escapes' => ! in_array('NO_BACKSLASH_ESCAPES', $names, true),
+                ];
+                $end = $i + 3;
+            } elseif ($assigned === ['symbol', '@'] && ($tokens[$i + 3][0] ?? null) === 'word' && array_key_exists($tokens[$i + 3][1], $savedModes)) {
+                $mode = $savedModes[$tokens[$i + 3][1]];
+                $end = $i + 4;
+            } else {
+                Guard::fail('restore_failed');
+            }
+            if (isset($tokens[$end]) && $tokens[$end] !== ['symbol', ',']) {
+                Guard::fail('restore_failed');
+            }
+        }
+    }
+
+    private static function checkArtifacts(array $p, array $old): void
+    {
+        foreach (['capture' => ['staging', 'id', 'capture.json', 'artifact_sha256'], 'copy' => ['separate-copy', 'capture_id', 'verified.json', 'sha256']] as $kind => [$directory, $identity, $receipt, $hash]) {
+            if ($old[$kind] === null) {
+                continue;
+            }
+            $id = Guard::id($old[$kind][$identity]);
+            $base = $p['root'].'/'.$directory.'/'.$id;
+            $artifact = Guard::path($base.'/recovery.ctbk', $p['root']);
+            $verified = Guard::json(Guard::path($base.'/'.$receipt, $p['root']));
+            $actualHash = is_file($artifact) ? @hash_file('sha256', $artifact) : false;
+            if (($verified[$identity] ?? null) !== $id || ! is_string($verified[$hash] ?? null) || ! preg_match('/\A[a-f0-9]{64}\z/D', $verified[$hash]) || $actualHash === false || ! hash_equals($verified[$hash], $actualHash)) {
+                Guard::fail();
+            }
+            Crypto::verify($artifact, StatusStore::key($p, 'recovery'));
+        }
     }
 
     /** Decrypt and inspect using independent custody, without Laravel or a database. */

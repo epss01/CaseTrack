@@ -8,6 +8,7 @@ use CaseTrack\Backup\Guard;
 use CaseTrack\Backup\Profile;
 use CaseTrack\Backup\RecoverySet;
 use CaseTrack\Backup\StatusStore;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\WithoutErrorHandler;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -310,5 +311,253 @@ class BackupOperatorTest extends TestCase
         } catch (RuntimeException) {
             $this->assertSame(['.', '..'], scandir($output));
         }
+    }
+
+    public function test_restore_sql_validator_preserves_dump_data_and_supported_modes(): void
+    {
+        $validate = new \ReflectionMethod(RecoverySet::class, 'validateSql');
+        $fixtures = [
+            <<<'SQL'
+/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
+CREATE TABLE `cases` (`title` text, `description` text);
+INSERT INTO `cases` VALUES ('CREATE DATABASE and DROP DATABASE', 'USE other; `casetrack_backup_source`.cases'),
+('escaped \' quote, \\ slash, \" quote', 'multiline
+USE other
+DROP DATABASE other
+CREATE DATABASE other');
+/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
+SQL,
+            <<<'SQL'
+SET SQL_MODE='NO_BACKSLASH_ESCAPES';
+INSERT INTO `cases` VALUES ('doubled '' quote with trailing slash \', 'CREATE DATABASE other');
+SET SQL_MODE='ANSI_QUOTES,NO_BACKSLASH_ESCAPES';
+INSERT INTO "cases" VALUES ('DROP DATABASE other', 'USE other; `casetrack_backup_source`.cases');
+SET SQL_MODE='';
+INSERT INTO `cases` VALUES ("CREATE DATABASE other", 'doubled '' quote');
+SQL,
+            <<<'SQL'
+-- CREATE DATABASE other
+# USE casetrack_backup_source
+/* DROP DATABASE other; `casetrack_backup_source`.cases */
+INSERT INTO `cases` VALUES ('/*! CREATE DATABASE other */', '/*M! USE other */', '-- DROP DATABASE other');
+SQL,
+        ];
+        foreach ($fixtures as $sql) {
+            $path = $this->directory.'/database.sql';
+            file_put_contents($path, $sql);
+            $validate->invoke(null, $path);
+            $this->assertSame($sql, file_get_contents($path), 'Validation must not rewrite data.');
+        }
+    }
+
+    public function test_restore_sql_validator_rejects_executable_selection_and_malformed_input(): void
+    {
+        $validate = new \ReflectionMethod(RecoverySet::class, 'validateSql');
+        foreach ([
+            'CREATE DATABASE other;',
+            'DROP /* ordinary comment */ DATABASE other;',
+            'SELECT 1; USE other;',
+            'INSERT INTO `casetrack_backup_source` . `cases` VALUES (1);',
+            'SELECT * FROM casetrack_backup_source.cases;',
+            '/*!40101 CREATE DATABASE other */;',
+            '/*M!100100 USE other */;',
+            'CREATE /*!40101 DATABASE */ other;',
+            'CREATE OR REPLACE DATABASE other;',
+            "/*!999999 SET SQL_MODE='NO_BACKSLASH_ESCAPES' */; SELECT 1;",
+            "/*!50700 SET SQL_MODE='NO_BACKSLASH_ESCAPES' */; SELECT 1;",
+            "/*M!100500 SET SQL_MODE='NO_BACKSLASH_ESCAPES' */; SELECT 1;",
+            '/*! -- comment */ DROP DATABASE other;',
+            "SET SQL_MODE=''; SET @SQL_MODE='NO_BACKSLASH_ESCAPES'; SELECT 'slash\\\\'; DROP DATABASE other;",
+            "SET SQL_MODE=''; SET `SQL_MODE`='NO_BACKSLASH_ESCAPES'; SELECT 'slash\\'; USE other;",
+            "SET GLOBAL SQL_MODE='NO_BACKSLASH_ESCAPES';",
+            "SET STATEMENT SQL_MODE='NO_BACKSLASH_ESCAPES' FOR SELECT 1;",
+            'SET SQL_MODE="ANSI_QUOTES"; SELECT * FROM "casetrack_backup_source"."cases";',
+            "SET SQL_MODE='NO_BACKSLASH_ESCAPES'; SELECT 'slash\\'; USE other;",
+            "SELECT 'unterminated",
+            '/* unterminated',
+            '/*!40101 SELECT 1',
+            "SET SQL_MODE=CONCAT(@@SQL_MODE, ',ANSI_QUOTES');",
+        ] as $sql) {
+            $path = $this->directory.'/database.sql';
+            file_put_contents($path, $sql);
+            try {
+                $validate->invoke(null, $path);
+                $this->fail('Unsafe SQL was accepted: '.$sql);
+            } catch (RuntimeException $exception) {
+                $this->assertSame('restore_failed', $exception->getMessage());
+                $this->assertSame($sql, file_get_contents($path));
+            }
+        }
+        $missing = $this->directory.'/missing.sql';
+        set_error_handler(static fn (int $severity, string $message): bool => $severity === E_WARNING && str_contains($message, $missing));
+        try {
+            $this->expectException(RuntimeException::class);
+            $validate->invoke(null, $missing);
+        } finally {
+            restore_error_handler();
+        }
+    }
+
+    #[DataProvider('savedModeMutations')]
+    public function test_restore_sql_validator_refuses_stale_saved_modes(string $mutation): void
+    {
+        $sql = "SET SQL_MODE=''; SET @OLD_SQL_MODE=@@SQL_MODE; ".$mutation.<<<'SQL'
+ SET SQL_MODE=@OLD_SQL_MODE; SELECT 'slash\'; DROP DATABASE other; -- ' ;
+SQL;
+        $path = $this->directory.'/database.sql';
+        file_put_contents($path, $sql);
+        $this->expectException(RuntimeException::class);
+        (new \ReflectionMethod(RecoverySet::class, 'validateSql'))->invoke(null, $path);
+    }
+
+    public static function savedModeMutations(): array
+    {
+        return [
+            'SET equals' => ["SET @OLD_SQL_MODE='NO_BACKSLASH_ESCAPES';"],
+            'SET colon equals' => ["SET @OLD_SQL_MODE:='NO_BACKSLASH_ESCAPES';"],
+            'same SET equals' => ["SET @OLD_SQL_MODE=@@SQL_MODE, @OLD_SQL_MODE='NO_BACKSLASH_ESCAPES';"],
+            'same SET colon equals' => ["SET @OLD_SQL_MODE=@@SQL_MODE, @OLD_SQL_MODE:='NO_BACKSLASH_ESCAPES';"],
+            'SELECT assignment' => ["SELECT @OLD_SQL_MODE:='NO_BACKSLASH_ESCAPES';"],
+            'SELECT INTO' => ["SELECT 'NO_BACKSLASH_ESCAPES' INTO @OLD_SQL_MODE;"],
+            'quoted variable' => ["SET @'old_sql_mode'='NO_BACKSLASH_ESCAPES';"],
+            'identifier variable' => ["SET @`old_sql_mode`='NO_BACKSLASH_ESCAPES';"],
+            'expression assignment' => ["SET @OLD_SQL_MODE=CONCAT('NO_BACKSLASH_ESCAPES');"],
+        ];
+    }
+
+    #[DataProvider('artifactKinds')]
+    public function test_check_artifacts_rejects_valid_generation_substitution_for_capture_and_copy(string $kind): void
+    {
+        [$p, $old] = $this->checkFixture($kind);
+        $path = $this->artifactPath($p, $old, $kind);
+        $older = $p['root'].'/older.ctbk';
+        file_put_contents($p['root'].'/plain-'.$kind, 'older independent generation');
+        Crypto::encrypt($p['root'].'/plain-'.$kind, $older, file_get_contents($p['keys']['recovery']));
+        Crypto::verify($older, file_get_contents($p['keys']['recovery']));
+        Crypto::verify($path, file_get_contents($p['keys']['recovery']));
+        $this->assertNotSame(hash_file('sha256', $older), hash_file('sha256', $path));
+        copy($older, $path);
+        $this->assertRejectedArtifactCheck($p, $old);
+        Crypto::verify($older, file_get_contents($p['keys']['recovery']));
+    }
+
+    #[DataProvider('artifactKinds')]
+    public function test_check_artifacts_validates_each_receipt_and_authenticated_ciphertext(string $kind): void
+    {
+        foreach (['missing_receipt', 'malformed_json', 'missing_field', 'bad_type', 'wrong_id', 'wrong_hash', 'malformed_hash', 'missing_artifact', 'unreadable_artifact', 'invalid_ciphertext'] as $probe) {
+            [$p, $old] = $this->checkFixture($kind);
+            $artifact = $this->artifactPath($p, $old, $kind);
+            $receipt = dirname($artifact).($kind === 'capture' ? '/capture.json' : '/verified.json');
+            $identity = $kind === 'capture' ? 'id' : 'capture_id';
+            $hash = $kind === 'capture' ? 'artifact_sha256' : 'sha256';
+            $data = json_decode(file_get_contents($receipt), true);
+            switch ($probe) {
+                case 'missing_receipt':
+                    unlink($receipt);
+                    break;
+                case 'malformed_json':
+                    file_put_contents($receipt, '{');
+                    break;
+                case 'missing_field':
+                    unset($data[$hash]);
+                    break;
+                case 'bad_type':
+                    $data[$hash] = [];
+                    break;
+                case 'wrong_id':
+                    $data[$identity] = str_repeat('f', 32);
+                    break;
+                case 'wrong_hash':
+                    $data[$hash] = str_repeat('0', 64);
+                    break;
+                case 'malformed_hash':
+                    $data[$hash] = 'invalid';
+                    break;
+                case 'missing_artifact':
+                    unlink($artifact);
+                    break;
+                case 'unreadable_artifact':
+                    unlink($artifact);
+                    mkdir($artifact);
+                    break;
+                case 'invalid_ciphertext':
+                    file_put_contents($artifact, 'invalid ciphertext');
+                    $data[$hash] = hash_file('sha256', $artifact);
+                    break;
+            }
+            if (! in_array($probe, ['missing_receipt', 'malformed_json'], true)) {
+                file_put_contents($receipt, json_encode($data, JSON_THROW_ON_ERROR));
+            }
+            $this->assertRejectedArtifactCheck($p, $old);
+        }
+    }
+
+    public function test_check_artifacts_accepts_matching_independent_generations_and_null_events(): void
+    {
+        [$p, $old] = $this->checkFixture('capture');
+        $old['copy'] = ['capture_id' => str_repeat('c', 32), 'verified_at' => '2026-01-01T00:00:00Z'];
+        $this->writeCheckArtifact($p, $old, 'copy');
+        $check = new \ReflectionMethod(RecoverySet::class, 'checkArtifacts');
+        $check->invoke(null, $p, $old);
+        $this->assertNotSame($old['capture']['id'], $old['copy']['capture_id']);
+        $check->invoke(null, [], ['capture' => null, 'copy' => null]);
+        $this->assertSame('synthetic prior status', file_get_contents($p['root'].'/status.json'));
+    }
+
+    public static function artifactKinds(): array
+    {
+        return [['capture'], ['copy']];
+    }
+
+    private function checkFixture(string $kind): array
+    {
+        $root = $this->directory.'/check-'.bin2hex(random_bytes(8));
+        mkdir($root);
+        $p = ['root' => $root, 'keys' => ['recovery' => $root.'/recovery.key']];
+        file_put_contents($p['keys']['recovery'], random_bytes(32));
+        file_put_contents($root.'/status.json', 'synthetic prior status');
+        $old = ['capture' => null, 'copy' => null];
+        $old[$kind] = $kind === 'capture'
+            ? ['id' => str_repeat('b', 32), 'completed_at' => '2026-01-01T00:00:00Z']
+            : ['capture_id' => str_repeat('c', 32), 'verified_at' => '2026-01-01T00:00:00Z'];
+        $this->writeCheckArtifact($p, $old, $kind);
+
+        return [$p, $old];
+    }
+
+    private function artifactPath(array $p, array $old, string $kind): string
+    {
+        return $p['root'].($kind === 'capture' ? '/staging/'.$old[$kind]['id'] : '/separate-copy/'.$old[$kind]['capture_id']).'/recovery.ctbk';
+    }
+
+    private function writeCheckArtifact(array $p, array $old, string $kind): void
+    {
+        $artifact = $this->artifactPath($p, $old, $kind);
+        mkdir(dirname($artifact), 0700, true);
+        $plain = $p['root'].'/plain-'.$kind;
+        file_put_contents($plain, 'independent generation '.$kind);
+        Crypto::encrypt($plain, $artifact, file_get_contents($p['keys']['recovery']));
+        $receipt = $old[$kind] + [($kind === 'capture' ? 'artifact_sha256' : 'sha256') => hash_file('sha256', $artifact)];
+        file_put_contents(dirname($artifact).($kind === 'capture' ? '/capture.json' : '/verified.json'), json_encode($receipt, JSON_THROW_ON_ERROR));
+    }
+
+    private function assertRejectedArtifactCheck(array $p, array $old): void
+    {
+        $before = [];
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($p['root'], \FilesystemIterator::SKIP_DOTS)) as $file) {
+            if ($file->isFile()) {
+                $before[$file->getPathname()] = hash_file('sha256', $file->getPathname());
+            }
+        }
+        try {
+            (new \ReflectionMethod(RecoverySet::class, 'checkArtifacts'))->invoke(null, $p, $old);
+        } catch (RuntimeException|\JsonException) {
+            foreach ($before as $path => $hash) {
+                $this->assertSame($hash, hash_file('sha256', $path), 'Failed checks must preserve protected evidence.');
+            }
+
+            return;
+        }
+        $this->fail('An invalid artifact/receipt was accepted.');
     }
 }
