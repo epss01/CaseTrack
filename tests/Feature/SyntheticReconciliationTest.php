@@ -340,8 +340,9 @@ class SyntheticReconciliationTest extends TestCase
 
     public function test_monitoring_failures_and_successful_check_use_actual_isolated_status_store(): void
     {
+        $php = PHP_OS_FAMILY === 'Windows' ? [PHP_BINARY, '-d', 'extension=php_sodium.dll'] : [PHP_BINARY];
         foreach (['retained', 'missing', 'corrupt', 'unwritable', 'success'] as $scenario) {
-            $process = new Process([PHP_BINARY, '-d', 'extension=php_sodium.dll', base_path('tests/Fixtures/SyntheticReconciliationStatus.php'), $scenario, $this->directory], null, ['PHP_INI_SCAN_DIR' => false]);
+            $process = new Process([...$php, base_path('tests/Fixtures/SyntheticReconciliationStatus.php'), $scenario, $this->directory], null, PHP_OS_FAMILY === 'Windows' ? ['PHP_INI_SCAN_DIR' => false] : null);
             $process->run();
             $this->assertSame(0, $process->getExitCode(), $process->getErrorOutput().$process->getOutput());
             $this->assertSame('', $process->getErrorOutput(), 'No raw filesystem warnings may escape.');
@@ -351,7 +352,8 @@ class SyntheticReconciliationTest extends TestCase
 
     public function test_cli_failure_is_generic_and_nonzero_without_a_profile(): void
     {
-        $process = new Process([PHP_BINARY, '-d', 'extension=php_sodium.dll', base_path('deployment/reconcile-synthetic.php')], null, ['PHP_INI_SCAN_DIR' => false]);
+        $php = PHP_OS_FAMILY === 'Windows' ? [PHP_BINARY, '-d', 'extension=php_sodium.dll'] : [PHP_BINARY];
+        $process = new Process([...$php, base_path('deployment/reconcile-synthetic.php')], null, PHP_OS_FAMILY === 'Windows' ? ['PHP_INI_SCAN_DIR' => false] : null);
         $process->run();
         $this->assertSame(1, $process->getExitCode());
         $this->assertSame('', $process->getOutput());
