@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "environment": "casetrack-synthetic-20261129",
+  "root": "C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack/tmp/backup-recovery-20261129",
+  "source": {"host":"127.0.0.1","port":3318,"database":"casetrack_backup_source","user":"root","password":"REPLACE_SYNTHETIC_ONLY","pid":1},
+  "target": {"host":"127.0.0.1","port":3319,"database":"casetrack_backup_restore","user":"root","password":"REPLACE_SYNTHETIC_ONLY","pid":2},
+  "application": {"user":"casetrack_app","source_password":"REPLACE_WITH_RANDOM_48_LOWERCASE_HEX","target_password":"REPLACE_WITH_DIFFERENT_RANDOM_48_LOWERCASE_HEX"},
+  "tools": {"dump":"C:/xampp/mysql/bin/mysqldump.exe","client":"C:/xampp/mysql/bin/mysql.exe"},
+  "source_release": "C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack/tmp/backup-recovery-20261129/source-app/release",
+  "source_config": "C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack/tmp/backup-recovery-20261129/source-app/config",
+  "source_files": "C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack/tmp/backup-recovery-20261129/source-app/persistent",
+  "keys": {
+    "primary":"C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack/tmp/backup-recovery-20261129/keys-primary/backup.key",
+    "recovery":"C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack/tmp/backup-recovery-20261129/keys-recovery/backup.key",
+    "signing":"C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack/tmp/backup-recovery-20261129/keys-primary/status.secret",
+    "public":"C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack/tmp/backup-recovery-20261129/keys-recovery/status.public"
+  }
+}

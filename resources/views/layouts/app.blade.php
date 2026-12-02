@@ -113,6 +113,11 @@
                                        @if (request()->routeIs('admin.audit-logs.*')) aria-current="page" @endif
                                        href="{{ route('admin.audit-logs.index') }}">{{ __('Audit Log') }}</a>
                                 </li>
+                                <li class="nav-item">
+                                    <a class="nav-link @if (request()->routeIs('admin.backup-status')) active @endif"
+                                       @if (request()->routeIs('admin.backup-status')) aria-current="page" @endif
+                                       href="{{ route('admin.backup-status') }}">{{ __('Backup status') }}</a>
+                                </li>
                             @endif
                         @endauth
                     </ul>

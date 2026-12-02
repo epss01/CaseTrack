@@ -112,6 +112,10 @@ class AuditLog extends Model
      */
     public const ACTION_ACCOUNT_PASSWORD_RESET = 'ACCOUNT_PASSWORD_RESET';
 
+    public const ACTION_RECOVERY_RECONCILED = 'RECOVERY_RECONCILED';
+
+    public const ACTION_RECOVERY_WORK_QUARANTINED = 'RECOVERY_WORK_QUARANTINED';
+
     /**
      * A successful authentication — form login or a remember-me cookie
      * resuming a session without one. Fired from a Login event listener
@@ -218,6 +222,8 @@ class AuditLog extends Model
         self::ACTION_ACCOUNT_DEACTIVATED,
         self::ACTION_ACCOUNT_ROLE_CHANGED,
         self::ACTION_ACCOUNT_PASSWORD_RESET,
+        self::ACTION_RECOVERY_RECONCILED,
+        self::ACTION_RECOVERY_WORK_QUARANTINED,
         self::ACTION_LOGIN,
         self::ACTION_ACCOUNT_CREATED,
         self::ACTION_ACCESS_DENIED,

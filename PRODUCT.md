@@ -11,7 +11,7 @@ web
 Three roles, all internal CHR Region VIII staff, no public/external users:
 - **Investigator** — works their own assigned caseload only (intake, timelines, and direct closure/reopening).
 - **Supervisor** — office-wide view; assigns/reassigns cases, sets performance ratings, and monitors case status without controlling closure.
-- **Admin** — never touches case data; approves/rejects registrations and manages accounts (activate/deactivate, role change, password reset).
+- **Admin** — never touches case data; approves/rejects registrations, manages accounts (activate/deactivate, role change, password reset), and reads sanitized backup status to coordinate operator follow-up. Monitoring grants no backup-file, database or restoration privileges.
 
 ## Product Purpose
 

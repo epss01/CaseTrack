@@ -77,7 +77,10 @@ Never show invented remaining attempts or lockout durations.
 Use labeled navy top navigation, gold CT mark, role-specific destinations,
 far-right identity/role/logout, and a labeled Menu below the expanded breakpoint.
 Investigators see Dashboard, Cases, Alerts and Reports; supervisors also see
-Workload. Admins see Dashboard, Registrations, Accounts and Audit Log only.
+Workload. Admins see Dashboard, Registrations, Accounts, Audit Log and Backup status.
+Backup status is read-only. Keep capture, verified-copy and accepted-restore
+outcomes separate. Show missing/stale results and operator follow-up plainly;
+include no operation buttons or sensitive information.
 Import remains contextual to Cases. Backend middleware and policies enforce access.
 
 Dashboard and Alerts banners use a navy identity header with white text and
