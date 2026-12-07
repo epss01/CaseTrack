@@ -2,6 +2,9 @@ import { Collapse, Tooltip } from 'bootstrap';
 
 document.querySelectorAll('[data-filter-toggle], [data-view-toggle], [data-ui-tooltip]').forEach((control) => {
     const tooltip = Tooltip.getOrCreateInstance(control, { trigger: 'hover focus' });
+    if (control.closest('[data-worksheet-zoom]')) {
+        control.addEventListener('click', () => tooltip.hide());
+    }
     control.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') tooltip.hide();
     });

@@ -1052,6 +1052,13 @@ a {
     a { display: inline-flex; min-height: 44px; align-items: center; }
 }
 
+.worksheet-scroll {
+    max-height: 70vh;
+    overflow: auto;
+
+    .chr-worksheet td.worksheet-narrative { min-width: 16rem; }
+}
+
 .record-help > summary {
     min-height: 44px;
     padding: .625rem 0;
