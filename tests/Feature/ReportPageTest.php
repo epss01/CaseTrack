@@ -466,7 +466,7 @@ class ReportPageTest extends TestCase
             ->assertDontSee('2026-06-29');
     }
 
-    public function test_the_status_mix_covers_the_reported_set(): void
+    public function test_the_status_summary_covers_the_reported_set(): void
     {
         $investigator = User::factory()->investigator()->create();
 
@@ -476,7 +476,7 @@ class ReportPageTest extends TestCase
         $this->actingAs($investigator)
             ->get('/reports')
             ->assertOk()
-            ->assertSee(__('Status mix'))
+            ->assertSee(__('Cases by status'))->assertDontSee(__('Status mix'))
             ->assertSeeInOrder([CaseModel::STATUS_DOCKETED, CaseModel::STATUS_CLOSED]);
     }
 
