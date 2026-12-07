@@ -14,6 +14,7 @@ use App\Services\CaseDeadlineService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class CaseController extends Controller
@@ -52,14 +53,17 @@ class CaseController extends Controller
             'search' => ['nullable', 'string', 'max:255'],
             'view' => ['nullable', 'in:folders,list'],
             'classification' => ['nullable', 'in:unknown'],
+            'status' => ['nullable', 'string', Rule::in(array_keys(CaseModel::STATUS_COLOURS))],
         ]);
         $search = $validated['search'] ?? null;
         $classification = $validated['classification'] ?? null;
+        $statusFilter = $validated['status'] ?? null;
         $view = $validated['view'] ?? $request->session()->get('cases_view', 'folders');
         $request->session()->put('cases_view', $view);
 
         $cases = CaseModel::visibleTo($request->user())
             ->search($search)
+            ->filteredBy(['status' => $statusFilter])
             ->when($classification === 'unknown', fn ($query) => $query
                 ->whereNull('is_torture_case')
                 ->orderByRaw('CASE WHEN status = ? THEN 1 ELSE 0 END', [CaseModel::STATUS_CLOSED]))
@@ -72,6 +76,7 @@ class CaseController extends Controller
 
         return view('cases.index', [
             'cases' => $cases, 'search' => $search, 'view' => $view, 'classification' => $classification,
+            'statusFilter' => $statusFilter,
             'unknownTotal' => (clone $unknown)->count(),
             'unknownActive' => $unknown->active()->count(),
         ]);

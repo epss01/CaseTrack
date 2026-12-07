@@ -96,8 +96,8 @@ class DailyWorkflowTest extends TestCase
             '_old_input' => ['from' => '2026-06-30', 'to' => '2026-01-01', 'status' => 'For review'],
             'errors' => (new ViewErrorBag)->put('default', new MessageBag(['to' => 'End must follow start.'])),
         ])->get('/reports/analytics?from=2026-01-01&to=2026-06-30')->assertOk()
-            ->assertSeeInOrder(['01 Jan 2026', '30 Jun 2026', 'data-analytics-filters'], false)
-            ->assertSee('data-has-errors="true"', false)
+            ->assertSeeInOrder(['01 Jan 2026', '30 Jun 2026', 'id="analytics-filters"'], false)
+            ->assertSee('aria-controls="analytics-filters" aria-expanded="true"', false)
             ->assertSee('value="2026-06-30"', false)
             ->assertSee('value="For review"', false)
             ->assertSee('End must follow start.')
