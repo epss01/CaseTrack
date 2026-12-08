@@ -11,6 +11,7 @@ use App\Models\CaseModel;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\CaseDeadlineService;
+use App\Support\AlertsCalendar;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -145,12 +146,23 @@ class CaseController extends Controller
         $alertsPage = $request->user()->isSupervisor()
             ? filter_var($request->query('alerts_page'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
             : false;
+        $alertsMonth = AlertsCalendar::month($request->query('alerts_month'));
+        $alertsDay = $alertsMonth ? AlertsCalendar::day($alertsMonth, $request->query('alerts_day')) : null;
+        $alertsReturnUrl = $alertsPage
+            ? route('alerts.index', ['page' => $alertsPage, 'resume_case' => $case->id]).'#alerts-resume'
+            : null;
+
+        if ($alertsDay) {
+            $alertsReturnUrl = route('alerts.index', [
+                'view' => 'calendar',
+                'month' => $alertsMonth->format('Y-m'),
+                'day' => $alertsDay->toDateString(),
+            ]).'#alerts-day';
+        }
 
         return view('cases.show', [
             'case' => $case,
-            'alertsReturnUrl' => $alertsPage
-                ? route('alerts.index', ['page' => $alertsPage, 'resume_case' => $case->id]).'#alerts-resume'
-                : null,
+            'alertsReturnUrl' => $alertsReturnUrl,
             'nextObligation' => $deadlines->nextOutstandingFor($case->timeline),
             'tortureMilestone' => $deadlines->statusesFor($case->timeline)[CaseDeadlineService::SIXTIETH_DAY] ?? null,
             'extensionHistory' => $case->auditLogs()

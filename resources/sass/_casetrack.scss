@@ -821,6 +821,28 @@ a {
     min-height: 44px;
 }
 
+.alerts-calendar-actions .btn:focus-visible {
+    outline: 3px solid $secondary;
+}
+
+.alerts-calendar {
+    table-layout: fixed;
+
+    &__day {
+        display: flex;
+        flex-direction: column;
+        min-height: 44px;
+        padding: 0.25rem 0.125rem;
+        text-align: center;
+    }
+
+    .alerts-calendar__day:focus-visible {
+        outline: 3px solid currentColor;
+        outline-offset: -3px;
+        box-shadow: none;
+    }
+}
+
 .submit-label {
     display: inline-grid;
 

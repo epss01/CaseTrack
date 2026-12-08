@@ -91,6 +91,16 @@
                 </div>
             </div>
 
+            <nav class="btn-group mb-3 alerts-calendar-actions" aria-label="{{ __('Alerts view') }}">
+                <a href="{{ route('alerts.index') }}" class="btn {{ $calendarMonth ? 'btn-outline-primary' : 'btn-primary' }}"
+                    @unless ($calendarMonth) aria-current="page" @endunless>{{ __('List') }}</a>
+                <a href="{{ route('alerts.index', ['view' => 'calendar']) }}" class="btn {{ $calendarMonth ? 'btn-primary' : 'btn-outline-primary' }}"
+                    @if ($calendarMonth) aria-current="page" @endif>{{ __('Calendar') }}</a>
+            </nav>
+
+            @if ($calendarMonth)
+                @include('alerts.calendar')
+            @else
             <div class="card">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h2 class="h6 mb-0" @if ($resumeCaseId && ! $resumeOnPage) id="alerts-resume" tabindex="-1" @endif>{{ __('Needs attention') }}</h2>
@@ -206,6 +216,7 @@
                     @include('partials.unassessable-deadlines')
                 </div>
             </div>
+            @endif
         </div>
     </div>
 </div>
