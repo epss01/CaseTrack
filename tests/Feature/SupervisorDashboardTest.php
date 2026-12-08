@@ -27,7 +27,7 @@ class SupervisorDashboardTest extends TestCase
             ->assertSeeInOrder(['Active cases', '3'])
             ->assertSeeInOrder(['Closed', '1'])
             ->assertSeeInOrder(['Total cases', '4'])
-            ->assertSee('row-cols-1 row-cols-md-3', false)
+            ->assertSee('class="row row-cols-3 g-3"', false)
             ->assertDontSee('Awaiting approval')
             ->assertDontSee('Awaiting Your Decision');
     }

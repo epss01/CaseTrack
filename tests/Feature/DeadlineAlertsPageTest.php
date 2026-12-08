@@ -159,7 +159,44 @@ class DeadlineAlertsPageTest extends TestCase
             ->get('/alerts')
             ->assertOk()
             ->assertSeeInOrder([__('Cases tracked'), '0'])
-            ->assertSee('1 active case has no timeline recorded');
+            ->assertSee('1 active case has no docket date or timeline')
+            ->assertDontSee('View cases without assessable deadlines');
+    }
+
+    public function test_supervisor_warnings_link_to_the_same_active_cases_without_assessable_deadlines(): void
+    {
+        $supervisor = User::factory()->supervisor()->create();
+        $investigator = User::factory()->investigator()->create();
+        $missingTimeline = CaseModel::factory()->assignedTo($investigator)->create([
+            'status' => CaseModel::STATUS_DOCKETED,
+            'is_torture_case' => false,
+        ]);
+        $closed = CaseModel::factory()->assignedTo($investigator)->create(['status' => CaseModel::STATUS_CLOSED]);
+        $unknown = $this->onTrackCase(assignedTo: $investigator);
+        $unknown->update(['is_torture_case' => null]);
+        $url = route('cases.index', ['deadlines' => 'unassessable']);
+        $label = 'View cases without assessable deadlines';
+
+        $this->actingAs($supervisor);
+        foreach (['/home', '/alerts'] as $page) {
+            $this->get($page)->assertOk()
+                ->assertSee('1 active case has no docket date or timeline')
+                ->assertSee($label)
+                ->assertSee('href="'.$url.'"', false);
+        }
+
+        $this->get($url)->assertOk()
+            ->assertViewHas('cases', fn ($cases) => $cases->total() === 1 && $cases->first()->is($missingTimeline))
+            ->assertSee($missingTimeline->docket_no)
+            ->assertSee($investigator->full_name)
+            ->assertSee(route('cases.show', $missingTimeline))
+            ->assertDontSee($closed->docket_no)
+            ->assertDontSee($unknown->docket_no);
+
+        $missingTimeline->timeline()->create(['date_of_docket' => CarbonImmutable::today()]);
+        foreach (['/home', '/alerts'] as $page) {
+            $this->get($page)->assertOk()->assertDontSee($label);
+        }
     }
 
     public function test_a_filed_fir_takes_a_long_overdue_case_off_the_queue(): void
@@ -273,6 +310,87 @@ class DeadlineAlertsPageTest extends TestCase
             ->assertSee($leastOverdue->docket_no)
             ->assertDontSee($mostOverdue->docket_no)
             ->assertSeeInOrder([__('Cases tracked'), '16']);
+    }
+
+    public function test_the_supervisor_can_return_to_the_same_alert_and_recover_when_the_queue_changes(): void
+    {
+        $supervisor = User::factory()->supervisor()->create();
+        $investigator = User::factory()->investigator()->create();
+        $target = $this->overdueCase(assignedTo: $investigator, docketedDaysAgo: 40);
+        $other = $this->overdueCase(assignedTo: $investigator, docketedDaysAgo: 41);
+        for ($i = 0; $i < 15; $i++) {
+            $this->overdueCase(assignedTo: $investigator, docketedDaysAgo: 42 + $i);
+        }
+
+        $caseUrl = route('cases.show', [$target, 'alerts_page' => 2]);
+        $alertsUrl = route('alerts.index', ['page' => 2, 'resume_case' => $target->id]);
+        $firstPage = route('alerts.index', ['resume_case' => $target->id]);
+
+        $this->actingAs($supervisor)->get(route('alerts.index', ['page' => 2]))
+            ->assertOk()
+            ->assertSee('href="'.e($caseUrl).'"', false);
+        $this->get($caseUrl)->assertOk()
+            ->assertSee('Back to alerts')
+            ->assertSee('href="'.e($alertsUrl.'#alerts-resume').'"', false);
+        $this->get($alertsUrl)->assertOk()
+            ->assertViewHas('resumeOnPage', true)
+            ->assertSee('id="alerts-resume" tabindex="-1"', false);
+
+        $target->timeline->update(['date_fir_submitted' => CarbonImmutable::today()]);
+        $this->get($alertsUrl)->assertOk()
+            ->assertViewHas('resumeOnPage', false)
+            ->assertDontSee($target->docket_no)
+            ->assertSee($other->docket_no)
+            ->assertSee('id="alerts-resume" tabindex="-1"', false);
+
+        $other->timeline->update(['date_fir_submitted' => CarbonImmutable::today()]);
+        $this->get($alertsUrl)->assertRedirect($firstPage.'#alerts-resume');
+        $this->get($firstPage)->assertOk()
+            ->assertViewHas('rows', fn ($rows) => $rows->currentPage() === 1)
+            ->assertSee('id="alerts-resume" tabindex="-1"', false);
+    }
+
+    public function test_case_details_only_use_valid_supervisor_alerts_context(): void
+    {
+        $supervisor = User::factory()->supervisor()->create();
+        $investigator = User::factory()->investigator()->create();
+        $case = $this->overdueCase(assignedTo: $investigator);
+        $caseUrl = route('cases.show', $case);
+
+        $this->actingAs($supervisor);
+        foreach (['', '?alerts_page=0', '?alerts_page=-1', '?alerts_page=1.5', '?alerts_page=1e2', '?alerts_page=999999999999999999999', '?alerts_page%5B%5D=2', '?alerts_page=https%3A%2F%2Fexample.test'] as $query) {
+            $this->get($caseUrl.$query)->assertOk()
+                ->assertSee('Back to cases')
+                ->assertDontSee('Back to alerts');
+        }
+
+        $this->actingAs($investigator)->get($caseUrl.'?alerts_page=2')->assertOk()
+            ->assertSee('Back to cases')
+            ->assertDontSee('Back to alerts');
+    }
+
+    public function test_resume_context_is_supervisor_only_and_tied_deadlines_have_stable_pagination(): void
+    {
+        $owner = User::factory()->investigator()->create();
+        $ids = [];
+        for ($i = 0; $i < 17; $i++) {
+            $ids[] = $this->overdueCase(assignedTo: $owner)->id;
+        }
+        $this->actingAs(User::factory()->supervisor()->create());
+        foreach ([1, 2] as $page) {
+            $this->get(route('alerts.index', ['page' => $page]))->assertOk()
+                ->assertViewHas('rows', fn ($rows) => $rows->getCollection()->pluck('case.id')->all() === array_slice($ids, ($page - 1) * 15, 15));
+        }
+        foreach (['0', '-1', '1.5', '999999999999999999999', ['1'], 'https://example.test'] as $invalid) {
+            $this->get(route('alerts.index', ['resume_case' => $invalid]))->assertOk()
+                ->assertViewHas('resumeCaseId', false)
+                ->assertDontSee('id="alerts-resume"', false);
+        }
+        $this->get(route('alerts.index', ['page' => PHP_INT_MAX, 'resume_case' => $ids[0]]))
+            ->assertRedirect(route('alerts.index', ['resume_case' => $ids[0]]).'#alerts-resume');
+        $this->actingAs($owner)->get(route('alerts.index', ['resume_case' => $ids[0]]))->assertOk()
+            ->assertViewHas('resumeCaseId', false)->assertDontSee('alerts_page=')
+            ->assertDontSee('id="alerts-resume"', false);
     }
 
     // ----------------------------------------------------------------- helpers

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\CaseModel;
 use App\Services\CaseDeadlineService;
 use Illuminate\Contracts\Support\Renderable;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -20,7 +21,7 @@ class AlertController extends Controller
      * is no per-case decision to make on a list page, so no policy class, the
      * same call /workload makes.
      *
-     * @return Renderable
+     * @return Renderable|RedirectResponse
      */
     public function index(Request $request, CaseDeadlineService $deadlines)
     {
@@ -81,23 +82,32 @@ class AlertController extends Controller
             }
         }
 
-        usort($rows, fn (array $a, array $b) => $a['milestone']['days_remaining'] <=> $b['milestone']['days_remaining']);
+        usort($rows, fn (array $a, array $b) => [$a['milestone']['days_remaining'], $a['case']->id] <=> [$b['milestone']['days_remaining'], $b['case']->id]);
 
         // In-memory pagination over the classified rows — see the ponytail:
         // comment above for why this isn't a query-level paginate().
         $perPage = 15;
         $page = LengthAwarePaginator::resolveCurrentPage();
+        $resumeCaseId = $request->user()->isSupervisor()
+            ? filter_var($request->query('resume_case'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
+            : false;
+
+        if ($resumeCaseId && $page > max(1, (int) ceil(count($rows) / $perPage))) {
+            return redirect(route('alerts.index', ['resume_case' => $resumeCaseId]).'#alerts-resume');
+        }
 
         $rows = new LengthAwarePaginator(
             array_slice($rows, ($page - 1) * $perPage, $perPage),
             count($rows),
             $perPage,
             $page,
-            ['path' => $request->url(), 'query' => $request->query()]
+            ['path' => $request->url(), 'query' => $request->except('resume_case')]
         );
 
         return view('alerts.index', [
             'rows' => $rows,
+            'resumeCaseId' => $resumeCaseId,
+            'resumeOnPage' => $resumeCaseId && $rows->getCollection()->contains(fn ($row) => $row['case']->id === $resumeCaseId),
             'overdueCount' => $counts[CaseDeadlineService::STATUS_OVERDUE],
             'dueSoonCount' => $counts[CaseDeadlineService::STATUS_DUE_SOON],
             'onTrackCount' => $counts[CaseDeadlineService::STATUS_ON_TRACK],

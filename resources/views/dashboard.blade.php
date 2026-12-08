@@ -10,7 +10,7 @@
 @endphp
 
 @section('content')
-<div class="container-fluid container-wide">
+<div class="container-fluid container-wide dashboard">
     <div class="row justify-content-center">
         <div class="col-12">
             @include('partials.unclassified-deadlines')
@@ -22,7 +22,7 @@
             @endif
 
             {{-- The investigator, and their caseload in three figures. --}}
-            <div class="identity-bar identity-bar--highlighted mb-3">
+            <div class="identity-bar identity-bar--highlighted mb-4">
                 <div class="identity-bar__heading d-flex flex-wrap justify-content-between align-items-start gap-3">
                     <div class="d-flex align-items-center gap-3">
                         <span class="avatar-initials" aria-hidden="true">{{ mb_strtoupper($initials) }}</span>
@@ -46,7 +46,7 @@
                         </div>
                     </div>
 
-                    <div class="d-flex gap-2">
+                    <div class="d-flex flex-wrap gap-2">
                         @can('create', CaseModel::class)
                             <a href="{{ route('cases.create') }}" class="btn btn-sm btn-primary">{{ __('New Case') }}</a>
                         @endcan
@@ -60,7 +60,6 @@
                 <div class="row row-cols-1 row-cols-md-3 g-3">
                     <div class="col">
                         <div class="stat-tile stat-tile--primary">
-                            <span class="stat-tile__icon">@include('partials.icon', ['name' => 'folder'])</span>
                             <span>
                                 <span class="stat-tile__label">{{ __('Active cases') }}</span>
                                 <span class="stat-tile__value">{{ $activeCount }}</span>
@@ -70,7 +69,6 @@
 
                     <div class="col">
                         <div class="stat-tile">
-                            <span class="stat-tile__icon">@include('partials.icon', ['name' => 'check-circle'])</span>
                             <span>
                                 <span class="stat-tile__label">{{ __('Closed') }}</span>
                                 <span class="stat-tile__value">{{ $closedCount }}</span>
@@ -80,7 +78,6 @@
 
                     <div class="col">
                         <div class="stat-tile">
-                            <span class="stat-tile__icon">@include('partials.icon', ['name' => 'layers'])</span>
                             <span>
                                 <span class="stat-tile__label">{{ __('Total assigned') }}</span>
                                 <span class="stat-tile__value">{{ $totalCount }}</span>
@@ -94,9 +91,9 @@
 
             {{-- The mix within the active caseload. --}}
             @if ($activeByStatus->isNotEmpty())
-                <div class="card mb-3">
+                <div class="card mb-4">
                     <div class="card-body">
-                        <h2 class="h6 mb-3">{{ __('Active caseload by status') }}</h2>
+                        <h2 class="mb-3">{{ __('Active caseload by status') }}</h2>
 
                         @include('partials.status-distribution', [
                             'counts' => $activeByStatus,
@@ -108,7 +105,7 @@
 
             <div class="card">
                 <div class="card-header d-flex justify-content-between align-items-center">
-                    <h2 class="h6 mb-0">{{ __('Active Cases') }}</h2>
+                    <h2 class="mb-0">{{ __('Active Cases') }}</h2>
                     <span class="badge badge-soft-blue">{{ $activeCount }}</span>
                 </div>
 
@@ -118,8 +115,8 @@
                         <p>{{ __('Your active case list is empty. Closed cases remain available in My cases.') }}</p>
                         <a href="{{ route('cases.index') }}">{{ __('My cases') }}</a>
                     @else
-                        <div class="table-responsive">
-                            <table class="table table-striped align-middle">
+                        <div class="table-responsive" tabindex="0" role="region" aria-label="{{ __('Active cases') }}">
+                            <table class="table table-data align-middle mb-0">
                                 <caption class="visually-hidden">
                                     {{ __('Your active cases, with docket number, status, complexity and timeline dates.') }}
                                 </caption>
@@ -141,7 +138,7 @@
                                                  docket number break across four lines on a phone
                                                  costs legibility and buys nothing. --}}
                                             <td class="text-nowrap">{{ $case->docket_no }}</td>
-                                            <td>{{ $case->case_title }}</td>
+                                            <td class="col-title">{{ $case->case_title }}</td>
                                             <td>@include('cases.partials.status-badge', ['status' => $case->status])</td>
                                             <td>
                                                 @include('cases.partials.weight-meter', ['weight' => $case->complexity_weight])
