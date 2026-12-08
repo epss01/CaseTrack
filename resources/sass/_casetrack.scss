@@ -487,6 +487,39 @@ h1, .h1 {
     font-size: 0.875rem;
 }
 
+// Dashboard refinements stay local; Alerts shares the identity and stat components.
+.dashboard {
+    .identity-bar__eyebrow, .stat-tile__value, .analytics-value, h1 {
+        font-weight: 600;
+    }
+
+    .identity-bar__name {
+        font-weight: 400;
+    }
+
+    .identity-bar__heading {
+        margin-bottom: 1.5rem;
+    }
+
+    .stat-tile {
+        display: block;
+        padding: 1rem;
+    }
+
+    .card-body {
+        padding: 1.5rem;
+    }
+
+    .card-header {
+        padding: 1rem 1.5rem;
+    }
+
+    .role-pill {
+        padding: 0.25rem 0.5rem;
+        letter-spacing: normal;
+    }
+}
+
 // -------------------------------------------------------- status distribution
 
 .legend-dot {

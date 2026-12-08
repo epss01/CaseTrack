@@ -10,7 +10,7 @@
 @endphp
 
 @section('content')
-<div class="container-fluid container-wide">
+<div class="container-fluid container-wide dashboard">
     <div class="row justify-content-center">
         <div class="col-12">
             @include('partials.unclassified-deadlines')
@@ -22,7 +22,7 @@
             @endif
 
             {{-- The supervisor, and the whole office's caseload in three figures. --}}
-            <div class="identity-bar identity-bar--highlighted mb-3">
+            <div class="identity-bar identity-bar--highlighted mb-4">
                 <div class="identity-bar__heading d-flex flex-wrap justify-content-between align-items-start gap-3">
                     <div class="d-flex align-items-center gap-3">
                         <span class="avatar-initials" aria-hidden="true">{{ mb_strtoupper($initials) }}</span>
@@ -61,10 +61,9 @@
 
                 <div class="identity-bar__divider"></div>
 
-                <div class="row row-cols-1 row-cols-md-3 g-3">
+                <div class="row row-cols-3 g-3">
                     <div class="col">
                         <div class="stat-tile stat-tile--primary">
-                            <span class="stat-tile__icon">@include('partials.icon', ['name' => 'folder'])</span>
                             <span>
                                 <span class="stat-tile__label">{{ __('Active cases') }}</span>
                                 <span class="stat-tile__value">{{ $activeCount }}</span>
@@ -74,7 +73,6 @@
 
                     <div class="col">
                         <div class="stat-tile">
-                            <span class="stat-tile__icon">@include('partials.icon', ['name' => 'check-circle'])</span>
                             <span>
                                 <span class="stat-tile__label">{{ __('Closed') }}</span>
                                 <span class="stat-tile__value">{{ $closedCount }}</span>
@@ -87,7 +85,6 @@
                              is assigned to someone, so "assigned" would distinguish
                              nothing. --}}
                         <div class="stat-tile">
-                            <span class="stat-tile__icon">@include('partials.icon', ['name' => 'layers'])</span>
                             <span>
                                 <span class="stat-tile__label">{{ __('Total cases') }}</span>
                                 <span class="stat-tile__value">{{ $totalCount }}</span>
@@ -103,7 +100,7 @@
             @if ($activeByStatus->isNotEmpty())
                 <div class="card">
                     <div class="card-body">
-                        <h2 class="h6 mb-3">{{ __('Office caseload by status') }}</h2>
+                        <h2 class="mb-3">{{ __('Office caseload by status') }}</h2>
 
                         @include('partials.status-distribution', [
                             'counts' => $activeByStatus,
@@ -113,7 +110,7 @@
                 </div>
             @else
                 <section class="card"><div class="card-body">
-                    <h2 class="h6">{{ __('No active office cases') }}</h2>
+                    <h2>{{ __('No active office cases') }}</h2>
                     <p>{{ __('There are no active cases in the office caseload.') }}</p>
                     <a href="{{ route('cases.index') }}">{{ __('All cases') }}</a>
                 </div></section>

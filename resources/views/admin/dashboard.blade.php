@@ -3,7 +3,7 @@
 @section('title', __('Admin Dashboard'))
 
 @section('content')
-<div class="container-fluid container-wide">
+<div class="container-fluid container-wide dashboard">
     <div class="page-heading">
         <div>
             <h1>{{ __('Admin dashboard') }}</h1>

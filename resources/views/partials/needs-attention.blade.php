@@ -1,13 +1,13 @@
-<section class="card mb-3" aria-labelledby="attention-heading">
+<section class="card mb-4" aria-labelledby="attention-heading">
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <h2 class="h6 mb-0" id="attention-heading">{{ __('Needs attention') }}</h2>
+        <h2 class="mb-0" id="attention-heading">{{ __('Needs attention') }}</h2>
         <a href="{{ route('alerts.index') }}">{{ __('View all alerts') }}</a>
     </div>
     <div class="card-body">
         <p class="text-muted">{{ __('Up to five cases with overdue obligations or obligations due within 14 days, earliest deadline first.') }}</p>
         @if ($attentionRows)
-            <div class="table-responsive">
-                <table class="table align-middle mb-0">
+            <div class="table-responsive" tabindex="0" role="region" aria-labelledby="attention-heading">
+                <table class="table table-data align-middle mb-0">
                     <caption class="visually-hidden">{{ __('Cases needing attention and their next outstanding obligation.') }}</caption>
                     <thead>
                         <tr>
@@ -22,7 +22,7 @@
                         @foreach ($attentionRows as $row)
                             <tr>
                                 <th scope="row">
-                                    <a href="{{ route('cases.show', $row['case']) }}#case-timeline">{{ $row['case']->docket_no }}</a>
+                                    <a class="text-nowrap" href="{{ route('cases.show', $row['case']) }}#case-timeline">{{ $row['case']->docket_no }}</a>
                                     <span class="d-block fw-normal">{{ $row['case']->case_title }}</span>
                                 </th>
                                 @if ($officeWide)<td>{{ $row['case']->investigator?->full_name ?? '—' }}</td>@endif
