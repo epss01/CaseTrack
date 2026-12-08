@@ -169,19 +169,11 @@ derived from history; that's a build decision, not something the source doc spec
 
 ## Direct investigator-controlled case closure (built)
 
-- Closing and reopening happen through the ordinary case edit form; there are no separate
-  proposal, review, or resolution routes.
-- `CaseModelPolicy::changeClosure()` permits only the currently assigned investigator.
-  Supervisors retain office-wide editing but cannot move a case across the `Closed` boundary.
-- `CaseModel::statusRulesFor()` accepts exactly Docketed, Under investigation, For review,
-  and Closed. The rendered selector narrows those choices by policy without relying on the
-  UI as the authorization boundary.
-- `CaseController::update()` reloads and row-locks the case, re-authorizes ordinary editing,
-  compares the submitted `lock_version`, then authorizes any transition into or out of Closed
-  against that same locked record. Successful edits and reassignments each increment the
-  version once. The edit and all applicable audit entries are in the same transaction.
-- `scopeActive()` excludes only Closed, so a case leaves WCS immediately when its assigned
-  investigator closes it and returns when reopened to any of the three active statuses.
+- Closing and reopening use dedicated confirmation controls and `PUT /cases/{case}/closure` (`cases.closure.update`). Ordinary edits cannot cross the `Closed` boundary. There are no proposal, review, or resolution routes.
+- `CaseModelPolicy::changeClosure()` permits only the currently assigned Investigator. Supervisors retain office-wide non-closure editing; Admins have no case access.
+- `CaseModel::statusRulesFor()` accepts exactly Docketed, Under investigation, For review, and Closed. Reopening explicitly chooses one of the three active statuses. Backend middleware and policies enforce authorization.
+- `CaseController::changeClosure()` reloads and row-locks the case, re-authorizes closure, compares the submitted integer `lock_version`, changes only status, and increments the version once. The edit audit and `CASE_CLOSED` or `CASE_REOPENED` audit share the mutation transaction. Ordinary edits and reassignments retain their own transactional checks and version increments.
+- `scopeActive()` excludes only Closed, so a case leaves WCS immediately when its assigned Investigator closes it and returns when reopened to any of the three active statuses.
 
 ## Roles / access rules
 - **Investigator** — sees and manages only their own assigned cases.
