@@ -159,7 +159,44 @@ class DeadlineAlertsPageTest extends TestCase
             ->get('/alerts')
             ->assertOk()
             ->assertSeeInOrder([__('Cases tracked'), '0'])
-            ->assertSee('1 active case has no timeline recorded');
+            ->assertSee('1 active case has no docket date or timeline')
+            ->assertDontSee('View cases without assessable deadlines');
+    }
+
+    public function test_supervisor_warnings_link_to_the_same_active_cases_without_assessable_deadlines(): void
+    {
+        $supervisor = User::factory()->supervisor()->create();
+        $investigator = User::factory()->investigator()->create();
+        $missingTimeline = CaseModel::factory()->assignedTo($investigator)->create([
+            'status' => CaseModel::STATUS_DOCKETED,
+            'is_torture_case' => false,
+        ]);
+        $closed = CaseModel::factory()->assignedTo($investigator)->create(['status' => CaseModel::STATUS_CLOSED]);
+        $unknown = $this->onTrackCase(assignedTo: $investigator);
+        $unknown->update(['is_torture_case' => null]);
+        $url = route('cases.index', ['deadlines' => 'unassessable']);
+        $label = 'View cases without assessable deadlines';
+
+        $this->actingAs($supervisor);
+        foreach (['/home', '/alerts'] as $page) {
+            $this->get($page)->assertOk()
+                ->assertSee('1 active case has no docket date or timeline')
+                ->assertSee($label)
+                ->assertSee('href="'.$url.'"', false);
+        }
+
+        $this->get($url)->assertOk()
+            ->assertViewHas('cases', fn ($cases) => $cases->total() === 1 && $cases->first()->is($missingTimeline))
+            ->assertSee($missingTimeline->docket_no)
+            ->assertSee($investigator->full_name)
+            ->assertSee(route('cases.show', $missingTimeline))
+            ->assertDontSee($closed->docket_no)
+            ->assertDontSee($unknown->docket_no);
+
+        $missingTimeline->timeline()->create(['date_of_docket' => CarbonImmutable::today()]);
+        foreach (['/home', '/alerts'] as $page) {
+            $this->get($page)->assertOk()->assertDontSee($label);
+        }
     }
 
     public function test_a_filed_fir_takes_a_long_overdue_case_off_the_queue(): void

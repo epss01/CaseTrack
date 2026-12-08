@@ -180,18 +180,7 @@
                         {{ $rows->links() }}
                     @endif
 
-                    {{-- A case with no timeline row cannot be measured at all. Saying so
-                         is the point: leaving it out of every figure would let the page
-                         report that a case is fine when it was never checked. --}}
-                    @if ($untrackedCount > 0)
-                        <p class="text-muted small mb-0 mt-3">
-                            {{ trans_choice(
-                                '{1} :n active case has no timeline recorded and cannot be tracked.|[2,*] :n active cases have no timeline recorded and cannot be tracked.',
-                                $untrackedCount,
-                                ['n' => $untrackedCount]
-                            ) }}
-                        </p>
-                    @endif
+                    @include('partials.unassessable-deadlines')
                 </div>
             </div>
         </div>

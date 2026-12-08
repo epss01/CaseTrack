@@ -38,8 +38,6 @@
             <h3 class="h6">{{ __('No tracked deadlines need attention') }}</h3>
             <p class="mb-0">{{ __('No tracked obligations are overdue or due within 14 days.') }}</p>
         @endif
-        @if ($untrackedCount > 0)
-            <p class="text-muted mb-0 mt-3">{{ trans_choice('{1} :n active case has no docket date or timeline; its deadlines cannot be assessed.|[2,*] :n active cases have no docket date or timeline; their deadlines cannot be assessed.', $untrackedCount, ['n' => $untrackedCount]) }}</p>
-        @endif
+        @include('partials.unassessable-deadlines')
     </div>
 </section>

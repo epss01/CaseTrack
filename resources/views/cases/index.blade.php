@@ -29,6 +29,9 @@
                 <div class="card-body">
                     <form data-submit-feedback method="GET" action="{{ route('cases.index') }}">
                         <input type="hidden" name="view" value="{{ $view }}">
+                        @if ($unassessableDeadlines)
+                            <input type="hidden" name="deadlines" value="unassessable">
+                        @endif
                         <div class="filter-fields">
                             <div class="filter-field">
                                 <label for="search" class="form-label">{{ __('Docket no., title, or party name') }}</label>
@@ -50,7 +53,7 @@
                             </div>
 
                             <div class="filter-actions">
-                                @if (filled($search) || $classification === 'unknown')
+                                @if (filled($search) || $classification === 'unknown' || $unassessableDeadlines)
                                     <a href="{{ route('cases.index', ['view' => $view]) }}" class="btn btn-outline-secondary">
                                         {{ __('Clear filters') }}
                                     </a>
@@ -70,12 +73,15 @@
                         <p class="mb-0">{{ trans_choice('{1} :count case|[0,*] :count cases', $cases->total()) }}</p>
                         <nav class="btn-group" aria-label="{{ __('Case view') }}">
                             @foreach (['folders' => __('Folders'), 'list' => __('List')] as $mode => $label)
-                                <a href="{{ route('cases.index', array_merge(request()->only('search', 'page', 'classification'), ['view' => $mode])) }}"
+                                <a href="{{ route('cases.index', array_merge(request()->only('search', 'page', 'classification', 'deadlines'), ['view' => $mode])) }}"
                                    class="btn {{ $view === $mode ? 'btn-primary' : 'btn-outline-primary' }}"
                                    @if ($view === $mode) aria-current="page" @endif>{{ $label }}</a>
                             @endforeach
                         </nav>
                     </div>
+                    @if ($unassessableDeadlines)
+                        <p class="mb-3">{{ __('Showing active cases with no docket date or timeline.') }}</p>
+                    @endif
                     @if ($classification === 'unknown')
                         <p class="mb-3">{{ __('Active cases are shown first. Use Review classification to check the case records before choosing Yes or No. Otherwise keep Unknown; the 60-day deadline is not evaluated.') }}</p>
                     @endif
@@ -90,12 +96,12 @@
                         @if ($cases->total() > 0)
                             <h2 class="h6">{{ __('No cases on this page') }}</h2>
                             <p>{{ __('Matching cases are available on another page.') }}</p>
-                            <a href="{{ route('cases.index', array_merge(request()->only('search', 'classification', 'view'), ['page' => 1])) }}">{{ __('Return to the first page') }}</a>
-                        @elseif ($classification === 'unknown' && blank($search))
+                            <a href="{{ route('cases.index', array_merge(request()->only('search', 'classification', 'deadlines', 'view'), ['page' => 1])) }}">{{ __('Return to the first page') }}</a>
+                        @elseif ($classification === 'unknown' && blank($search) && ! $unassessableDeadlines)
                             <h2 class="h6">{{ __('No unknown classifications to review') }}</h2>
                             <p>{{ __('No cases in your authorized caseload currently have an Unknown classification.') }}</p>
                             <a href="{{ route('cases.index', ['view' => $view]) }}">{{ __('View all cases') }}</a>
-                        @elseif (filled($search) || $classification === 'unknown')
+                        @elseif (filled($search) || $classification === 'unknown' || $unassessableDeadlines)
                             <h2 class="h6">{{ __('No cases match these filters') }}</h2>
                             <p>{{ __('Try a different search or clear the filters.') }}</p>
                             <a href="{{ route('cases.index', ['view' => $view]) }}">{{ __('Clear filters') }}</a>

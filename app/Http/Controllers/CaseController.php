@@ -52,9 +52,11 @@ class CaseController extends Controller
             'search' => ['nullable', 'string', 'max:255'],
             'view' => ['nullable', 'in:folders,list'],
             'classification' => ['nullable', 'in:unknown'],
+            'deadlines' => ['nullable', 'in:unassessable'],
         ]);
         $search = $validated['search'] ?? null;
         $classification = $validated['classification'] ?? null;
+        $unassessableDeadlines = ($validated['deadlines'] ?? null) === 'unassessable';
         $view = $validated['view'] ?? $request->session()->get('cases_view', 'folders');
         $request->session()->put('cases_view', $view);
 
@@ -63,6 +65,8 @@ class CaseController extends Controller
             ->when($classification === 'unknown', fn ($query) => $query
                 ->whereNull('is_torture_case')
                 ->orderByRaw('CASE WHEN status = ? THEN 1 ELSE 0 END', [CaseModel::STATUS_CLOSED]))
+            ->when($unassessableDeadlines, fn ($query) => $query->active()
+                ->whereDoesntHave('timeline', fn ($timeline) => $timeline->whereNotNull('date_of_docket')))
             ->with(['investigator', 'timeline'])
             ->latest('docket_no')
             ->paginate(15)
@@ -72,6 +76,7 @@ class CaseController extends Controller
 
         return view('cases.index', [
             'cases' => $cases, 'search' => $search, 'view' => $view, 'classification' => $classification,
+            'unassessableDeadlines' => $unassessableDeadlines,
             'unknownTotal' => (clone $unknown)->count(),
             'unknownActive' => $unknown->active()->count(),
         ]);
