@@ -1,4 +1,24 @@
-<div class="table-responsive" tabindex="0" role="region" aria-label="{{ __('CHR monitoring records; scroll horizontally for all columns') }}">
+<div data-worksheet-view>
+    <div data-worksheet-zoom hidden>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <h3 class="h6 mb-0">{{ __('Worksheet view') }}</h3>
+            <div class="d-flex flex-wrap align-items-center gap-2" role="group" aria-label="{{ __('Worksheet zoom controls') }}">
+                <button type="button" class="btn btn-outline-primary icon-control" data-zoom-out data-ui-tooltip
+                        data-bs-fallback-placements='["top","bottom"]'
+                        aria-label="{{ __('Zoom out worksheet') }}" title="{{ __('Zoom out worksheet') }}">
+                    @include('partials.icon', ['name' => 'minus'])
+                </button>
+                <output aria-live="polite" aria-atomic="true" aria-label="{{ __('Worksheet zoom') }}" data-zoom-value>100%</output>
+                <button type="button" class="btn btn-outline-primary icon-control" data-zoom-in data-ui-tooltip
+                        data-bs-fallback-placements='["top","bottom"]'
+                        aria-label="{{ __('Zoom in worksheet') }}" title="{{ __('Zoom in worksheet') }}">
+                    @include('partials.icon', ['name' => 'plus'])
+                </button>
+                <button type="button" class="btn btn-outline-primary" data-zoom-reset>{{ __('Reset') }}</button>
+            </div>
+        </div>
+    </div>
+<div class="table-responsive worksheet-scroll" tabindex="0" role="region" aria-label="{{ __('CHR monitoring records; scroll horizontally for all columns') }}">
     <table class="table table-bordered table-data chr-worksheet">
         <caption>{{ __('CHR monitoring fields, with CaseTrack status and year grouping for context. Scroll horizontally for people and timeline dates. Dashes mean no value is recorded.') }}</caption>
         <thead>
@@ -32,7 +52,8 @@
                         <td>{{ $caseNumber }}</td>
                         <th scope="row"><a href="{{ route('reports.show', $case) }}">{{ $case->docket_no }}</a></th>
                         @foreach (array_slice($values, 2) as $value)
-                            <td>{{ $value === null || $value === '' ? '—' : $value }}</td>
+                            {{-- Title, incident and source follow the CHR worksheet's column order. --}}
+                            <td @class(['worksheet-narrative' => in_array($loop->index, [0, 10, 11])])>{{ $value === null || $value === '' ? '—' : $value }}</td>
                         @endforeach
                         <td>@include('cases.partials.status-badge', ['status' => $case->status])</td>
                         <td>{{ $case->docket_phase ?? '—' }}</td>
@@ -42,4 +63,5 @@
             @endforeach
         </tbody>
     </table>
+</div>
 </div>

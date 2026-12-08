@@ -7,11 +7,17 @@
     $name  — one of the keys below. An unknown name renders nothing.
     $class — optional class for the <svg> element.
 
-    Always aria-hidden: every icon here sits beside its own text label, so
-    announcing it would only repeat that label.
+    Always aria-hidden: the surrounding text or control's accessible name
+    supplies the label.
 --}}
 @php
     $icons = [
+        'minus' => '<line x1="5" y1="12" x2="19" y2="12"/>',
+        'plus' => '<line x1="5" y1="12" x2="19" y2="12"/><line x1="12" y1="5" x2="12" y2="19"/>',
+        'info' => '<circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="12" y1="7" x2="12.01" y2="7"/>',
+        'filter' => '<path d="M3 4h18l-7 8v7l-4 2v-9z"/>',
+        'grid' => '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+        'list' => '<rect x="3" y="3" width="18" height="4" rx="1"/><rect x="3" y="10" width="18" height="4" rx="1"/><rect x="3" y="17" width="18" height="4" rx="1"/>',
         'circle' => '<circle cx="12" cy="12" r="8"/>',
         'square' => '<rect x="4" y="4" width="16" height="16" rx="1"/>',
         'folder' => '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',

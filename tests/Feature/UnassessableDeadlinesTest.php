@@ -41,7 +41,7 @@ class UnassessableDeadlinesTest extends TestCase
         $this->assertSame($auditCount, AuditLog::count());
     }
 
-    public function test_filter_combines_with_search_and_classification_and_survives_pagination_and_view_switching(): void
+    public function test_filter_combines_with_search_classification_and_status_and_survives_pagination_and_view_switching(): void
     {
         $owner = User::factory()->investigator()->create();
         CaseModel::factory()->assignedTo($owner)->count(16)->create([
@@ -49,12 +49,14 @@ class UnassessableDeadlinesTest extends TestCase
         ]);
         $this->caseFor($owner, ['case_title' => 'Synthetic match', 'is_torture_case' => false]);
         $this->caseFor($owner, ['case_title' => 'Different title', 'is_torture_case' => null]);
-        $query = ['search' => 'Synthetic', 'classification' => 'unknown', 'deadlines' => 'unassessable'];
+        $this->caseFor($owner, ['case_title' => 'Synthetic match', 'is_torture_case' => null, 'status' => CaseModel::STATUS_FOR_REVIEW]);
+        $query = ['search' => 'Synthetic', 'classification' => 'unknown', 'status' => CaseModel::STATUS_DOCKETED, 'deadlines' => 'unassessable'];
         $this->actingAs(User::factory()->supervisor()->create());
         foreach (['folders', 'list'] as $view) {
             $response = $this->get(route('cases.index', $query + ['view' => $view]))->assertOk()
                 ->assertViewHas('cases', fn ($cases) => $cases->total() === 16 && $cases->count() === 15)
                 ->assertSee('name="deadlines" value="unassessable"', false)
+                ->assertSee('4 active filters')
                 ->assertSee(route('cases.index', $query + ['view' => 'folders']))
                 ->assertSee(route('cases.index', $query + ['view' => 'list']));
             $response->assertViewHas('cases', function ($cases) use ($query, $view) {
@@ -68,7 +70,7 @@ class UnassessableDeadlinesTest extends TestCase
                 ->assertSee(route('cases.index', $query + ['view' => $view, 'page' => 1]));
             $this->get(route('cases.index', ['view' => $view]))->assertOk()
                 ->assertViewHas('unassessableDeadlines', false)
-                ->assertViewHas('cases', fn ($cases) => $cases->total() === 18)
+                ->assertViewHas('cases', fn ($cases) => $cases->total() === 19)
                 ->assertDontSee('Showing active cases with no docket date or timeline.');
         }
     }

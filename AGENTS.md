@@ -120,9 +120,10 @@ statutory deadlines, case status, and legal decisions remain outside clustering.
   for an externally granted +30-day extension; CaseTrack records the grant,
   never approves it. This assumption still requires CHR validation before adoption.
 - Only the assigned investigator may close or reopen a case through the
-  ordinary case edit form. Supervisors may edit non-closure fields office-wide
-  but cannot change a case across the `Closed` boundary. Closed cases do not
-  count as active for WCS.
+  dedicated closure action (`PUT /cases/{case}/closure`, `cases.closure.update`).
+  Ordinary case edits must not cross the `Closed` boundary. Supervisors may edit
+  non-closure fields office-wide but cannot close or reopen cases. Closed cases
+  do not count as active for WCS.
 
 ## Implementation rules
 
@@ -177,9 +178,26 @@ request delegation where indicated; do not spawn agents just to fill roles.
 - The main agent coordinates, plans proportionally, implements, verifies, and
   integrates. Simple wording changes, isolated low-risk fixes, and minor
   refactors stay with the main agent. Respect "work solo" or disabled roles.
+- Before substantial implementation, follow the
+  [integration preflight](.codex/README.md#integration-preflight): confirm the
+  target checkout, baseline, reference freshness, and dirty/untracked ownership
+  before editing or testing. Keep tiny fixes lightweight.
+- For substantial or interrupted work, use the
+  [compact handoff](.codex/README.md#compact-handoff) and include a ready-to-log
+  checkpoint in substantial completion reports. Logging still needs an explicit
+  request; tiny fixes keep the lightweight path.
 - For bounded features and nontrivial bugs, make a short plan. Request an
   independent `reviewer` for changes to application behavior or material risk.
   Use `researcher` only when a bounded investigation saves substantial reading.
+- For a review of a named pull request, use `pr_reviewer` for draft comments.
+  The coordinator supplies the repository, PR number, and full base and head
+  SHAs. The reviewer verifies that comparison directly through the read-only
+  GitHub connector. Use the dedicated review session in `.codex/README.md`,
+  verify its tool restrictions, and return drafts to the user for posting.
+- Before implementing mutation or recovery changes, select relevant scenarios
+  from [failure and retry planning](.codex/README.md#failure-and-retry-planning).
+  Define persisted state, audit outcome, safe retry and stopping conditions;
+  choose checks according to changed behavior and risk.
 - For authorization, schema, WCS/deadlines, broad architecture, or destructive
   operations, gather evidence and present concrete consequential decisions for
   approval before implementing those decisions. Existing authorization persists;
@@ -187,7 +205,8 @@ request delegation where indicated; do not spawn agents just to fill roles.
   request independent review. An ad-hoc `gpt-6-astra` agent is appropriate only
   for difficult architecture or unresolved substantive findings.
 - Default models: main `gpt-6.1-sol`/medium; `researcher` `gpt-6-luna`/high;
-  `reviewer` `gpt-6.2-sol`/high; `manuscript_writer` `gpt-6.1-sol`/medium.
+  `reviewer` `gpt-6.2-sol`/high; `pr_reviewer` `gpt-6.1-sol`/high;
+  `manuscript_writer` `gpt-6.1-sol`/medium.
   These are explicit model-selection instructions for delegated work. Leave
   the user's chosen main model alone during an active chat.
 - Use at most two subagents concurrently, with no recursive delegation. Give
@@ -195,8 +214,9 @@ request delegation where indicated; do not spawn agents just to fill roles.
   acceptance criteria, and expected output. Prefer fresh contexts for independent
   review and compact handoffs over copying the entire conversation.
 - Use the named agent when supported. If the current client has no named-agent
-  selector, read its `.codex/agents/<name>.toml` and pass its instructions and
-  model explicitly to native delegation. With the collaboration tool, model
+  selector, the other roles can use a fallback. Read the corresponding
+  `.codex/agents/<name>.toml` and pass its instructions and model explicitly to
+  native delegation. With the collaboration tool, model
   overrides require `fork_turns="none"`; include project rules in the handoff.
   Report this fallback rather than claiming automatic agent-file discovery.
 - Only the coordinator writes files by default. Specialists return findings or
@@ -214,6 +234,13 @@ request delegation where indicated; do not spawn agents just to fill roles.
   link, and diff checks rather than the application test suite. Report exactly
   what ran, what passed, and what remains unverified. Never reuse old test counts
   as evidence for the current change.
+- Bind verification and reused results to the actual inputs using the
+  [verification evidence](.codex/README.md#verification-evidence) format. Record
+  dirty inputs and relevant execution context; never attribute old-head results
+  to a new head or present synthetic checks as CHR evaluation.
+- Use the [human-decision index](.codex/README.md#human-decision-index) to find
+  authoritative open decisions and follow-ups. Keep unknown human owners and
+  approvals explicit; technical success does not close CHR decisions.
 - Use `manuscript_writer` for requested academic drafting or substantial
   revisions, not routine session summaries. Identify the current target/version
   before edits; the local July PDF is only a baseline. Provide evidence and
@@ -228,8 +255,5 @@ request delegation where indicated; do not spawn agents just to fill roles.
 - Do not commit, push, deploy, or change external services without authorization.
   Preserve Claude tooling, existing skills, hooks, and user changes. Reuse domain
   checklists only after checking for outdated assumptions.
-- Known conflict: the closure instruction above describes ordinary-form closure,
-  while current code and the wiki describe a dedicated closure endpoint. Flag
-  this when relevant; do not change application behavior or rewrite either
-  source silently. Historical wiki stack descriptions and Claude audit
-  exceptions are not evidence of current implementation.
+- Historical wiki stack descriptions and Claude audit exceptions are not
+  evidence of current implementation.

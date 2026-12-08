@@ -3,7 +3,7 @@
 @section('title', __('Case profiles'))
 
 @section('content')
-<div class="container-fluid container-wide">
+<div class="container-fluid container-wide record-spacing">
     @include('reports.partials.navigation')
     <div class="page-heading">
         <div>
@@ -13,8 +13,10 @@
                 &middot; {{ __(':eligible of :submitted FIR submissions eligible', ['eligible' => number_format($report['eligible']), 'submitted' => number_format($report['submitted'])]) }}
             </p>
         </div>
+        @include('reports.partials.filter-controls', ['panelId' => 'profile-filters', 'clearUrl' => route('reports.case-profiles'), 'filters' => ['from' => $from, 'to' => $to], 'investigators' => collect()])
     </div>
-    <form data-submit-feedback method="GET" action="{{ route('reports.case-profiles') }}" class="card filter-panel mb-3">
+    <div id="profile-filters" class="collapse @if ($errors->any()) show @endif">
+    <form data-submit-feedback method="GET" action="{{ route('reports.case-profiles') }}" class="card filter-panel mb-4">
         <fieldset class="card-body">
             <legend class="h6">{{ __('FIR submission period') }}</legend>
             <div class="filter-fields">
@@ -39,7 +41,8 @@
             </div>
         </fieldset>
     </form>
-    <section class="card mb-3">
+    </div>
+    <section class="card mb-4">
         <div class="card-body">
             <h2>{{ __('Profile comparison') }}</h2>
             @if ($report['reason'])
@@ -93,7 +96,7 @@
         </div>
     </section>
     @if ($report['profiles'])
-        <section class="card mb-3">
+        <section class="card mb-4">
             <div class="card-body">
                 <h2>{{ __('Cases by profile') }}</h2>
                 @foreach ($report['profiles'] as $profile)

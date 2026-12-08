@@ -39,7 +39,10 @@ class AnalyticsController extends Controller
             ->withCount(['victims', 'respondents', 'complainants'])
             ->get());
 
-        return view('reports.case-profiles', $dates + ['report' => $profiles->report($cases)]);
+        return view('reports.case-profiles', $dates + [
+            'report' => $profiles->report($cases),
+            'filterDefaults' => ['from' => $today->startOfYear()->toDateString(), 'to' => $today->toDateString()],
+        ]);
     }
 
     /**
@@ -69,6 +72,7 @@ class AnalyticsController extends Controller
 
         return view('reports.analytics', [
             'filters' => $filters,
+            'filterDefaults' => ['from' => $today->startOfYear()->toDateString(), 'to' => $today->toDateString()],
             'metrics' => $analytics->clearanceAndDisposition($cases, $from, $to),
             'periodFrom' => $from,
             'periodTo' => $to,
