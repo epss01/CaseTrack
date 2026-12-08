@@ -3,6 +3,8 @@
 @section('title', $case->docket_no)
 
 @php
+    $returnUrl = $alertsReturnUrl ?? route('cases.index');
+    $returnLabel = $alertsReturnUrl ? __('Back to alerts') : __('Back to cases');
     $timeline = $case->timeline;
 
     $timelineFields = [
@@ -25,7 +27,7 @@
     <div class="row justify-content-center">
         <div class="col-12 case-record">
 
-            <a href="{{ route('cases.index') }}" class="d-inline-block mb-2">{{ __('Back to cases') }}</a>
+            <a href="{{ $returnUrl }}" class="d-inline-block mb-2">{{ $returnLabel }}</a>
 
             @if (session('status'))
                 <div class="alert alert-success" role="alert">
@@ -290,7 +292,7 @@
 
             </div>
 
-            <p><a href="{{ route('cases.index') }}">{{ __('Back to cases') }}</a></p>
+            <p><a href="{{ $returnUrl }}">{{ $returnLabel }}</a></p>
         </div>
     </div>
 </div>

@@ -132,13 +132,20 @@ class CaseController extends Controller
     /**
      * Show the Case Profile Matrix: the whole case on one read-only page.
      */
-    public function show(CaseModel $case, CaseDeadlineService $deadlines)
+    public function show(Request $request, CaseModel $case, CaseDeadlineService $deadlines)
     {
         $case->load(['investigator', 'complainants', 'victims', 'respondents', 'timeline']);
         $case->timeline?->setRelation('case', $case);
 
+        $alertsPage = $request->user()->isSupervisor()
+            ? filter_var($request->query('alerts_page'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
+            : false;
+
         return view('cases.show', [
             'case' => $case,
+            'alertsReturnUrl' => $alertsPage
+                ? route('alerts.index', ['page' => $alertsPage, 'resume_case' => $case->id]).'#alerts-resume'
+                : null,
             'nextObligation' => $deadlines->nextOutstandingFor($case->timeline),
             'tortureMilestone' => $deadlines->statusesFor($case->timeline)[CaseDeadlineService::SIXTIETH_DAY] ?? null,
             'extensionHistory' => $case->auditLogs()

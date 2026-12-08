@@ -8,13 +8,14 @@
 
     $user = Auth::user();
     $officeWide = $user->isSupervisor();
+    $tableColumn = $officeWide ? 'd-none d-md-table-cell' : '';
 @endphp
 
 @section('content')
 {{-- Wider than the app's default shell, matching /reports: this page is a
      table first, and .container's 1320px cap left a third of a wide screen
      empty. --}}
-<div class="container-fluid container-wide">
+<div class="container-fluid container-wide alerts-page">
     <div class="row justify-content-center">
         <div class="col-12">
             @include('partials.unclassified-deadlines')
@@ -73,7 +74,7 @@
                             <span>
                                 <span class="stat-tile__label">{{ __('On track') }}</span>
                                 <span class="stat-tile__value">{{ $onTrackCount }}</span>
-                                <span class="stat-tile__note">{{ __('nothing outstanding') }}</span>
+                                <span class="stat-tile__note">{{ __('No evaluated deadlines overdue or due within :n days.', ['n' => CaseDeadlineService::WARNING_WINDOW_DAYS]) }}</span>
                             </span>
                         </div>
                     </div>
@@ -92,7 +93,7 @@
 
             <div class="card">
                 <div class="card-header d-flex justify-content-between align-items-center">
-                    <h2 class="h6 mb-0">{{ __('Needs attention') }}</h2>
+                    <h2 class="h6 mb-0" @if ($resumeCaseId && ! $resumeOnPage) id="alerts-resume" tabindex="-1" @endif>{{ __('Needs attention') }}</h2>
                     <span class="badge badge-soft-blue">{{ $rows->total() }}</span>
                 </div>
 
@@ -108,23 +109,26 @@
                             <a href="{{ route('cases.index') }}">{{ __('View cases') }}</a>
                         @endif
                     @else
-                        <div class="table-responsive">
+                        <div class="table-responsive" tabindex="0" role="region" aria-label="{{ __('Deadline alerts') }}">
                             <table class="table table-striped align-middle table-data">
                                 <caption class="visually-hidden">
                                     {{ __('Cases with a statutory deadline that has passed or falls within the next :n days, soonest first.', ['n' => CaseDeadlineService::WARNING_WINDOW_DAYS]) }}
                                 </caption>
                                 <thead>
                                     <tr>
-                                        <th scope="col">{{ __('Docket No.') }}</th>
-                                        <th scope="col" class="col-title">{{ __('Title') }}</th>
                                         @if ($officeWide)
-                                            <th scope="col">{{ __('Investigator') }}</th>
+                                            <th scope="col" class="d-md-none">{{ __('Case and deadline') }}</th>
                                         @endif
-                                        <th scope="col">{{ __('Milestone') }}</th>
-                                        <th scope="col">{{ __('Deadline') }}</th>
-                                        <th scope="col">{{ __('Due') }}</th>
-                                        <th scope="col">{{ __('Alert') }}</th>
-                                        <th scope="col"><span class="visually-hidden">{{ __('Actions') }}</span></th>
+                                        <th scope="col" class="{{ $tableColumn }}">{{ __('Docket No.') }}</th>
+                                        <th scope="col" class="col-title {{ $tableColumn }}">{{ __('Title') }}</th>
+                                        @if ($officeWide)
+                                            <th scope="col" class="{{ $tableColumn }}">{{ __('Investigator') }}</th>
+                                        @endif
+                                        <th scope="col" class="{{ $tableColumn }}">{{ __('Milestone') }}</th>
+                                        <th scope="col" class="{{ $tableColumn }}">{{ __('Deadline') }}</th>
+                                        <th scope="col" class="{{ $tableColumn }}">{{ __('Due') }}</th>
+                                        <th scope="col" class="{{ $tableColumn }}">{{ __('Alert') }}</th>
+                                        <th scope="col" class="{{ $tableColumn }}"><span class="visually-hidden">{{ __('Actions') }}</span></th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -133,41 +137,60 @@
                                             $case = $row['case'];
                                             $milestone = $row['milestone'];
                                             $remaining = $milestone['days_remaining'];
+                                            $deadline = $milestone['deadline']->format('d M Y');
+                                            $relativeTiming = match (true) {
+                                                $remaining < 0 => trans_choice('{1} :n day late|[2,*] :n days late', abs($remaining), ['n' => abs($remaining)]),
+                                                $remaining === 0 => __('Today'),
+                                                default => trans_choice('{1} in :n day|[2,*] in :n days', $remaining, ['n' => $remaining]),
+                                            };
+                                            $caseUrl = route('cases.show', $officeWide ? [$case, 'alerts_page' => $rows->currentPage()] : $case);
                                         @endphp
                                         <tr @class([
                                             'row-pending table-danger' => $milestone['status'] === CaseDeadlineService::STATUS_OVERDUE,
-                                        ])>
+                                        ]) @if ($resumeCaseId === $case->id) id="alerts-resume" tabindex="-1" @endif>
+                                            @if ($officeWide)
+                                                <td class="d-md-none">
+                                                    <div class="fw-semibold text-break">{{ $case->docket_no }}</div>
+                                                    <div class="mb-2 text-break">{{ $case->case_title }}</div>
+                                                    <dl class="mb-2">
+                                                        <dt>{{ __('Investigator') }}</dt>
+                                                        <dd class="text-break">{{ $case->investigator?->full_name ?? '—' }}</dd>
+                                                        <dt>{{ __('Deadline') }}</dt>
+                                                        <dd class="mb-0">
+                                                            <div>{{ __($milestone['label']) }}</div>
+                                                            {{ $deadline }} &middot; {{ $relativeTiming }}
+                                                        </dd>
+                                                    </dl>
+                                                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                                        @include('partials.deadline-badge', ['status' => $milestone['status']])
+                                                        <a href="{{ $caseUrl }}" class="btn btn-sm btn-outline-primary">
+                                                            {{ __('View') }}<span class="visually-hidden"> {{ __('case') }} {{ $case->docket_no }}</span>
+                                                        </a>
+                                                    </div>
+                                                </td>
+                                            @endif
+
                                             {{-- nowrap only where breaking the value costs more
                                                  than the width does: a docket number is an
                                                  identifier and reads badly split. A name is not,
                                                  and holding it on one line cost ~90px that the
                                                  title column was paying for. --}}
-                                            <td class="text-nowrap">
+                                            <td class="text-nowrap {{ $tableColumn }}">
                                                 @if ($milestone['status'] === CaseDeadlineService::STATUS_OVERDUE)
                                                     <span class="row-flag row-flag--red">@include('partials.icon', ['name' => 'alert-triangle'])</span>
                                                 @endif
                                                 {{ $case->docket_no }}
                                             </td>
-                                            <td class="col-title">{{ $case->case_title }}</td>
+                                            <td class="col-title {{ $tableColumn }}">{{ $case->case_title }}</td>
                                             @if ($officeWide)
-                                                <td>{{ $case->investigator?->full_name ?? '—' }}</td>
+                                                <td class="{{ $tableColumn }}">{{ $case->investigator?->full_name ?? '—' }}</td>
                                             @endif
-                                            <td class="text-nowrap">{{ __($milestone['label']) }}</td>
-                                            <td class="text-nowrap">{{ $milestone['deadline']->format('d M Y') }}</td>
-                                            {{-- days_remaining is already computed by
-                                                 CaseDeadlineService; this only words it. --}}
-                                            <td class="text-nowrap">
-                                                @if ($remaining < 0)
-                                                    {{ trans_choice('{1} :n day late|[2,*] :n days late', abs($remaining), ['n' => abs($remaining)]) }}
-                                                @elseif ($remaining === 0)
-                                                    {{ __('Today') }}
-                                                @else
-                                                    {{ trans_choice('{1} in :n day|[2,*] in :n days', $remaining, ['n' => $remaining]) }}
-                                                @endif
-                                            </td>
-                                            <td>@include('partials.deadline-badge', ['status' => $milestone['status']])</td>
-                                            <td class="text-end">
-                                                <a href="{{ route('cases.show', $case) }}" class="btn btn-sm btn-outline-primary">
+                                            <td class="text-nowrap {{ $tableColumn }}">{{ __($milestone['label']) }}</td>
+                                            <td class="text-nowrap {{ $tableColumn }}">{{ $deadline }}</td>
+                                            <td class="text-nowrap {{ $tableColumn }}">{{ $relativeTiming }}</td>
+                                            <td class="{{ $tableColumn }}">@include('partials.deadline-badge', ['status' => $milestone['status']])</td>
+                                            <td class="text-end {{ $tableColumn }}">
+                                                <a href="{{ $caseUrl }}" class="btn btn-sm btn-outline-primary">
                                                     {{ __('View') }}<span class="visually-hidden"> {{ __('case') }} {{ $case->docket_no }}</span>
                                                 </a>
                                             </td>
