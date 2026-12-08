@@ -120,9 +120,10 @@ statutory deadlines, case status, and legal decisions remain outside clustering.
   for an externally granted +30-day extension; CaseTrack records the grant,
   never approves it. This assumption still requires CHR validation before adoption.
 - Only the assigned investigator may close or reopen a case through the
-  ordinary case edit form. Supervisors may edit non-closure fields office-wide
-  but cannot change a case across the `Closed` boundary. Closed cases do not
-  count as active for WCS.
+  dedicated closure action (`PUT /cases/{case}/closure`, `cases.closure.update`).
+  Ordinary case edits must not cross the `Closed` boundary. Supervisors may edit
+  non-closure fields office-wide but cannot close or reopen cases. Closed cases
+  do not count as active for WCS.
 
 ## Implementation rules
 
@@ -254,8 +255,5 @@ request delegation where indicated; do not spawn agents just to fill roles.
 - Do not commit, push, deploy, or change external services without authorization.
   Preserve Claude tooling, existing skills, hooks, and user changes. Reuse domain
   checklists only after checking for outdated assumptions.
-- Known conflict: the closure instruction above describes ordinary-form closure,
-  while current code and the wiki describe a dedicated closure endpoint. Flag
-  this when relevant; do not change application behavior or rewrite either
-  source silently. Historical wiki stack descriptions and Claude audit
-  exceptions are not evidence of current implementation.
+- Historical wiki stack descriptions and Claude audit exceptions are not
+  evidence of current implementation.

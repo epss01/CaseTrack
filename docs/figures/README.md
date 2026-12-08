@@ -22,8 +22,10 @@ it replaces the obsolete `status_before_closure` field with classification and
 version fields and includes the actual-date and extension columns.
 
 The dedicated assigned-Investigator closure endpoint is depicted as implemented.
-The conflicting ordinary-form closure wording in AGENTS.md is still flagged;
-no application behavior was changed to reconcile it.
+The November 12 warning about conflicting ordinary-form wording is historical.
+This documentation correction on 8 December 2026 aligns
+[AGENTS.md](../../AGENTS.md#data-and-business-rules) with the existing dedicated
+closure action. Application behavior and these figure assets are unchanged.
 
 Regenerate from the repository root with a Python runtime containing Pillow:
 

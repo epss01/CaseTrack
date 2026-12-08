@@ -540,9 +540,11 @@ documents outside your authorization. Existing Claude configuration and Impeccab
 hooks are preserved. Claude-specific hook payloads are not treated as Codex hooks.
 Codex hooks require trust review; their presence is not proof that they executed.
 
-The ordinary-form closure wording in AGENTS.md conflicts with the dedicated
-closure implementation. Flag this when relevant; older wiki stack descriptions
-and Claude audit exceptions require current evidence.
+The current closure rule is in [AGENTS.md](../AGENTS.md#data-and-business-rules).
+Closing and reopening use the dedicated assigned-investigator action; ordinary
+edits cannot cross the `Closed` boundary. The older ordinary-form conflict is
+historical. Older wiki stack descriptions and Claude audit exceptions require
+current evidence.
 
 ## Change models or disable delegation
 
