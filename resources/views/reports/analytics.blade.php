@@ -8,7 +8,7 @@
 @endphp
 
 @section('content')
-<div class="container-fluid container-wide">
+<div class="container-fluid container-wide record-spacing">
     <div class="row justify-content-center">
         <div class="col-12">
             @include('reports.partials.navigation')
@@ -17,14 +17,17 @@
                     <h1>{{ __('Analytics') }}</h1>
                     <p class="text-muted mb-0">{{ $officeWide ? __('Office-wide') : __('My cases') }} · {{ $user->office_region }}</p>
                 </div>
+                <div class="d-flex flex-wrap align-items-center gap-3">
                 <p class="mb-0 text-muted">
                     {{ $periodFrom->translatedFormat('d M Y') }} &ndash; {{ $periodTo->translatedFormat('d M Y') }}
                     · {{ trans_choice('{1} :n day|[2,*] :n days', $metrics['period_days'], ['n' => $metrics['period_days']]) }}
                 </p>
+                    @include('reports.partials.filter-controls', ['panelId' => 'analytics-filters', 'clearUrl' => route('reports.analytics')])
+                </div>
             </div>
 
-            <details class="card filter-panel analytics-filters mb-3" open data-analytics-filters data-has-errors="{{ $errors->any() ? 'true' : 'false' }}">
-                <summary class="d-md-none">{{ __('Filters') }}</summary>
+            <div id="analytics-filters" class="collapse @if ($errors->any()) show @endif">
+            <div class="card filter-panel mb-4">
                 <div class="card-body">
                     <form data-submit-feedback method="GET" action="{{ route('reports.analytics') }}">
                         <div class="filter-fields">
@@ -91,7 +94,8 @@
                         </div>
                     </form>
                 </div>
-            </details>
+            </div>
+            </div>
 
             <div class="analytics-overview mb-4">
                 <section class="analytics-lead" aria-labelledby="clearance-title">
@@ -110,7 +114,7 @@
                 </section>
             </div>
 
-            <div class="row g-3 mb-3" aria-label="{{ __('Period totals') }}">
+            <div class="row g-4 mb-4" aria-label="{{ __('Period totals') }}">
                 @foreach ([
                     ['label' => __('Cases received'), 'value' => $metrics['incoming'], 'note' => __('Cases docketed in this period.')],
                     ['label' => __('Cases resolved'), 'value' => $metrics['resolved'], 'note' => __('Cases with an FIR submitted in this period.')],
@@ -119,8 +123,8 @@
                     <div class="col-md-4">
                         <section class="card h-100">
                             <div class="card-body">
-                                <h2 class="h6 mb-1">{{ $metric['label'] }}</h2>
-                                <p class="analytics-value mb-1">{{ number_format($metric['value']) }}</p>
+                                <h2 class="h6 mb-2">{{ $metric['label'] }}</h2>
+                                <p class="analytics-value mb-2">{{ number_format($metric['value']) }}</p>
                                 <p class="text-muted mb-0">{{ $metric['note'] }}</p>
                             </div>
                         </section>
@@ -128,7 +132,7 @@
                 @endforeach
             </div>
 
-            <div class="row g-3 mb-3">
+            <div class="row g-4 mb-4">
                 <div class="col-lg-8">
                     <figure class="card h-100 mb-0" aria-labelledby="flow-chart-title" aria-describedby="flow-chart-note">
                         <div class="card-body">
@@ -139,7 +143,7 @@
                             @endphp
                             @foreach ([__('Received') => 'incoming', __('Resolved · FIR submitted') => 'resolved'] as $label => $key)
                                 <div class="mb-3">
-                                    <div class="d-flex justify-content-between gap-3 mb-1">
+                                    <div class="d-flex justify-content-between gap-3 mb-2">
                                         <span>{{ $label }}</span>
                                         <strong>{{ number_format($metrics[$key]) }}</strong>
                                     </div>
@@ -243,17 +247,3 @@
     </div>
 </div>
 @endsection
-
-@push('scripts')
-<script>
-    const analyticsFilters = document.querySelector('[data-analytics-filters]');
-    const desktopFilters = window.matchMedia('(min-width: 768px)');
-    const updateFilters = () => {
-        analyticsFilters.open = desktopFilters.matches
-            || analyticsFilters.dataset.hasErrors === 'true'
-            || analyticsFilters.contains(document.activeElement);
-    };
-    updateFilters();
-    desktopFilters.addEventListener('change', updateFilters);
-</script>
-@endpush

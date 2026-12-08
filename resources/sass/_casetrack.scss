@@ -1052,8 +1052,126 @@ a {
     a { display: inline-flex; min-height: 44px; align-items: center; }
 }
 
+.worksheet-scroll {
+    max-height: 70vh;
+    overflow: auto;
+
+    .chr-worksheet td.worksheet-narrative { min-width: 16rem; }
+}
+
 .record-help > summary {
     min-height: 44px;
     padding: .625rem 0;
     cursor: pointer;
+}
+
+// Spacing-only refinement for the Cases list and Reports screens.
+.record-spacing {
+    --record-space-sm: 8px;
+    --record-space-md: 16px;
+    --record-space-lg: 24px;
+    padding-inline: var(--record-space-md);
+
+    @media (min-width: 768px) {
+        padding-inline: var(--record-space-lg);
+    }
+
+    @media (max-width: 575.98px) {
+        // Two padded metric tiles leave too little room for their labels on phones.
+        .identity-bar .row > .col { width: 100%; }
+    }
+
+    .page-heading, .section-nav {
+        gap: var(--record-space-sm);
+        margin-bottom: var(--record-space-lg);
+    }
+
+    h1, h2, h3, legend, .form-label {
+        margin-bottom: var(--record-space-sm);
+    }
+
+    .card-body, .card-header, .identity-bar, .stat-tile,
+    .case-folder, .analytics-lead, .analytics-context {
+        padding: var(--record-space-md);
+    }
+
+    .filter-fields, .case-folder, .stat-tile {
+        gap: var(--record-space-sm);
+    }
+
+    .filter-fields .form-label {
+        margin-bottom: var(--record-space-sm);
+    }
+
+    .case-folders {
+        gap: var(--record-space-lg);
+    }
+
+    .case-folder__title { margin-bottom: 0; }
+    .identity-bar__divider { margin-block: var(--record-space-lg); }
+    .identity-bar__meta { margin-top: var(--record-space-sm); }
+    .analytics-chart-empty { margin-block: var(--record-space-lg); }
+
+    .analytics-pie-legend > div {
+        gap: var(--record-space-sm);
+        margin-bottom: var(--record-space-sm);
+    }
+
+    .btn, .page-link, .section-nav a, summary, .chr-worksheet a {
+        min-height: 48px;
+        padding-block: var(--record-space-sm);
+    }
+
+    .btn, .page-link, .section-nav a {
+        padding-inline: var(--record-space-md);
+    }
+
+    .btn-group, .pagination {
+        flex-wrap: wrap;
+        gap: var(--record-space-sm);
+    }
+
+    .btn-group > .btn + .btn, .page-item .page-link { margin-left: 0; }
+    .table > :not(caption) > * > * { padding: var(--record-space-md); }
+    .legend-dot { margin-right: var(--record-space-sm); }
+    .deadline-badge { gap: var(--record-space-sm); }
+
+    .icon-control {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 48px;
+        min-height: 48px;
+        padding: var(--record-space-sm);
+    }
+
+    #case-status { min-height: 48px; }
+    #worksheet-filter-summary { margin-bottom: var(--record-space-md); }
+    .worksheet-status-summary {
+        dl > div { max-width: 100%; }
+        .badge { white-space: normal; overflow-wrap: anywhere; }
+    }
+
+    .filter-controls, .filter-summary { min-width: 0; }
+    // Keep filters and help readable until the enhancement has initialized.
+    &:not(.filters-ready) {
+        .collapse { display: block; }
+        [data-bs-toggle="collapse"], [data-filter-summary] { display: none !important; }
+    }
+    .filter-summary { overflow-wrap: anywhere; }
+    .filter-summary[hidden] { display: none !important; }
+
+    .report-title h1 { margin-bottom: 0; }
+    .report-header-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: var(--record-space-lg);
+
+        > .filter-controls { display: contents !important; }
+        .filter-summary { flex-basis: 100%; order: 1; }
+    }
+    .report-downloads { min-width: 0; max-width: 100%; }
+    .report-help p { margin: 0 0 var(--record-space-sm) !important; }
+    .report-help p:last-child { margin-bottom: 0 !important; }
 }

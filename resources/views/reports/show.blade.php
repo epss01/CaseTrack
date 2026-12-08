@@ -8,11 +8,11 @@
      each label away from its own value. Width helps a table; it does not help
      a form. The navbar above is on that wide shell and this content is not —
      also deliberate, and measured: the card here does not move. --}}
-<div class="container">
+<div class="container record-spacing">
     <div class="row justify-content-center">
         <div class="col-lg-11 col-xl-10">
 
-            <div class="identity-bar mb-3">
+            <div class="identity-bar mb-4">
                 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
                     <div>
                         <h1 class="identity-bar__title">
@@ -25,7 +25,7 @@
                         </div>
                     </div>
 
-                    <div class="d-flex gap-2">
+                    <div class="d-flex flex-wrap gap-2">
                         {{-- The report is a read of the case, so editing stays
                              where editing lives. --}}
                         <a href="{{ route('cases.show', $case) }}" class="btn btn-sm btn-outline-primary">
@@ -83,7 +83,7 @@
                 </div>
             </div>
 
-            <div class="card mb-3">
+            <div class="card mb-4">
                 <div class="card-header">
                     <h2 class="h6 mb-0">{{ __('Reported fields') }}</h2>
                 </div>
@@ -108,7 +108,7 @@
                 </div>
             </div>
 
-            <div class="card mb-3">
+            <div class="card mb-4">
                 <div class="card-header">
                     <h2 class="h6 mb-0">{{ __('Statutory deadlines') }}</h2>
                 </div>
