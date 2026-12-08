@@ -1,0 +1,14 @@
+.env*
+vendor/
+node_modules/
+public/build/
+public/hot
+storage/app/private/*
+!storage/app/private/.gitignore
+storage/logs/*.log
+database/*.sqlite*
+.git/
+.github/
+.agents/
+.claude/
+.codex/

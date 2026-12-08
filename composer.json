@@ -34,6 +34,13 @@
         }
     },
     "scripts": {
+        "vercel": [
+            "@php -r \"echo 'Vercel PHP ', PHP_VERSION, PHP_EOL; exit(PHP_VERSION_ID >= 80427 && PHP_VERSION_ID < 80500 ? 0 : 1);\"",
+            "@composer check-platform-reqs --no-dev",
+            "@php artisan package:discover --ansi",
+            "npm ci --include=dev",
+            "npm run build"
+        ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"
