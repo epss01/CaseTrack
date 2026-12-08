@@ -132,5 +132,6 @@ a disconnected mockup as proof of fidelity.
 Preserve the Laravel/Blade/Bootstrap/Sass/Vite stack. Dark mode, new filters,
 deadline previews, timeline visualizations and a framework migration are outside
 this redesign. Schema, authorization, auditing, WCS and statutory arithmetic do
-not change. The AGENTS.md ordinary-form closure instruction conflicts with current
-code/wiki; preserve the implemented dedicated closure endpoint and flag the conflict.
+not change. Preserve the dedicated assigned-investigator closure action described
+in [AGENTS.md](AGENTS.md#data-and-business-rules). Ordinary edits cannot cross
+the `Closed` boundary.
