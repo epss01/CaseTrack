@@ -18,14 +18,14 @@ and concurrency rules. Work solo overrides this default.
 This repo has a companion Obsidian vault at:
 
 ```
-C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack_Vault/CaseTrack
+C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack_Vault/CaseTrack-Vault
 ```
 
 Before implementing or modifying anything related to the database schema, the
 WCS assignment logic, or architecture decisions, read:
 
 ```
-C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack_Vault/CaseTrack/wiki/_master-index.md
+C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack_Vault/CaseTrack-Vault/wiki/_master-index.md
 ```
 
 Then follow links to the relevant page(s) if one exists. Treat the wiki as
@@ -41,7 +41,7 @@ it directly.
 When asked to log the session, write the session note directly to:
 
 ```
-C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack_Vault/CaseTrack/raw/sessions/YYYY-MM-DD.md
+C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack_Vault/CaseTrack-Vault/raw/sessions/YYYY-MM-DD.md
 ```
 
 Create the file if it does not exist for today; otherwise append to today’s

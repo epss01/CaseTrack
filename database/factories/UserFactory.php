@@ -27,7 +27,6 @@ class UserFactory extends Factory
             'first_name' => fake()->firstName(),
             'last_name' => fake()->lastName(),
             'office_region' => 'CHR Region VIII',
-            'is_staff' => false,
             // Unrated: (2 - 1.0) = 1.0, so WCS is the plain sum of weights.
             'performance_rating' => 1.0,
             'role_id' => fn () => Role::default()->id,
@@ -53,9 +52,7 @@ class UserFactory extends Factory
      */
     public function supervisor(): static
     {
-        return $this->withRole(Role::SUPERVISOR)->state(fn (array $attributes) => [
-            'is_staff' => true,
-        ]);
+        return $this->withRole(Role::SUPERVISOR);
     }
 
     /**

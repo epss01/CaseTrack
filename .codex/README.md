@@ -382,7 +382,7 @@ the wiki, or turn every code change into a manuscript revision.
 The existing vault is:
 
 ```text
-C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack_Vault/CaseTrack
+C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack_Vault/CaseTrack-Vault
 ```
 
 Direct Markdown access is sufficient; no additional Obsidian integration is
@@ -453,12 +453,12 @@ into this index. Updates to the vault require separate authority.
   keep CHR storage/custody and office acceptance open. Do not treat this source
   walkthrough as a new drill, CI result or CHR decision.
 
-[dec-questions]: C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack_Vault/CaseTrack/wiki/project/chr-open-questions.md
-[dec-next]: C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack_Vault/CaseTrack/wiki/project/next-steps-and-issues.md
-[dec-recovery]: C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack_Vault/CaseTrack/wiki/project/archiving-and-recovery-plan.md
-[dec-rollout]: C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack_Vault/CaseTrack/wiki/project/chr-rollout-record.md
-[dec-evaluation]: C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack_Vault/CaseTrack/wiki/project/evaluation-plan.md
-[dec-session]: C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack_Vault/CaseTrack/raw/sessions/2026-11-30.md
+[dec-questions]: C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack_Vault/CaseTrack-Vault/wiki/project/chr-open-questions.md
+[dec-next]: C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack_Vault/CaseTrack-Vault/wiki/project/next-steps-and-issues.md
+[dec-recovery]: C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack_Vault/CaseTrack-Vault/wiki/project/archiving-and-recovery-plan.md
+[dec-rollout]: C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack_Vault/CaseTrack-Vault/wiki/project/chr-rollout-record.md
+[dec-evaluation]: C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack_Vault/CaseTrack-Vault/wiki/project/evaluation-plan.md
+[dec-session]: C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack_Vault/CaseTrack-Vault/raw/sessions/2026-11-30.md
 [dec-implementation]: ../deployment/BACKUP_IMPLEMENTATION.md
 [dec-runbook]: ../deployment/BACKUP_RECOVERY.md
 [dec-narrator]: ../deployment/STAGE5_ACCEPTANCE.md

@@ -321,7 +321,6 @@ class DemoDataSeeder extends Seeder
                 'username' => $person['username'],
                 'first_name' => $person['first'],
                 'last_name' => $person['last'],
-                'is_staff' => $roleName === Role::SUPERVISOR,
                 'performance_rating' => $person['rating'] ?? 1.0,
                 'password' => $password,
             ]);

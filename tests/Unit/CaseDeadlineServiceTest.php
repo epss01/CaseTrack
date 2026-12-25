@@ -527,6 +527,14 @@ class CaseDeadlineServiceTest extends TestCase
         $this->assertSame('2026-04-01', $this->deadlines->statusesFor($timeline, $this->today())[60]['deadline']->format('Y-m-d'));
     }
 
+    public function test_half_open_date_bounds_cross_month_leap_and_year_boundaries(): void
+    {
+        $this->assertSame('2026-03-01', CaseDeadlineService::inclusiveStartDate('2026-03-01'));
+        $this->assertSame('2026-04-01', CaseDeadlineService::exclusiveEndDate('2026-03-31'));
+        $this->assertSame('2024-03-01', CaseDeadlineService::exclusiveEndDate('2024-02-29'));
+        $this->assertSame('2027-01-01', CaseDeadlineService::exclusiveEndDate(CarbonImmutable::parse('2026-12-31 23:59:59')));
+    }
+
     private function today(): CarbonImmutable
     {
         return CarbonImmutable::parse(self::TODAY);

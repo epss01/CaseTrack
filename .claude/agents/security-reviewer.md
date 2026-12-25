@@ -76,10 +76,11 @@ not to re-describe them.
 - **Listing vs. record checks.** A policy protects one record; a listing needs
   `visibleTo()`. Find any query returning multiple cases that skips it.
 - **Mass assignment.** Examine every model's `$fillable` against what each
-  form actually submits. `User` has `role_id`, `is_staff` and
-  `performance_rating` fillable — determine whether any request path lets a
-  user set those on themselves. This is the privilege-escalation route worth
-  the most attention.
+  form actually submits. `User` has `role_id`, `registration_status`,
+  `is_active`, and `performance_rating` fillable (legacy `is_staff` was
+  dropped) — determine whether any request path lets a user set those on
+  themselves. This is the privilege-escalation route worth the most
+  attention.
 - **Self-registration.** `Auth::routes()` is registered and the nav offers
   Register. Work out who can create an account, what role they land in, and
   what a freshly self-registered account can reach. Judge that against a

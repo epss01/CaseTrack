@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\CaseTimeline;
 use Carbon\CarbonImmutable;
+use DateTimeInterface;
 
 /**
  * The statutory deadline countdown.
@@ -318,6 +319,27 @@ class CaseDeadlineService
     public static function daysInPeriod(CarbonImmutable $from, CarbonImmutable $to): int
     {
         return (int) $from->startOfDay()->diffInDays($to->startOfDay()) + 1;
+    }
+
+    /**
+     * Inclusive lower date bound ('YYYY-MM-DD') for a sargable date-range query.
+     */
+    public static function inclusiveStartDate(DateTimeInterface|string $date): string
+    {
+        return CarbonImmutable::parse($date)->startOfDay()->toDateString();
+    }
+
+    /**
+     * Exclusive next-day upper bound ('YYYY-MM-DD') for a sargable half-open
+     * date-range query (`>= start` and `< nextDay`).
+     *
+     * Matches both MariaDB DATE/DATETIME columns and SQLite's
+     * `'YYYY-MM-DD 00:00:00'` date-cast strings without wrapping the indexed
+     * column in a SQL function.
+     */
+    public static function exclusiveEndDate(DateTimeInterface|string $date): string
+    {
+        return CarbonImmutable::parse($date)->startOfDay()->addDay()->toDateString();
     }
 
     /**

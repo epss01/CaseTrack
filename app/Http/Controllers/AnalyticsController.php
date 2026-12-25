@@ -7,6 +7,7 @@ use App\Models\CaseModel;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\CaseAnalyticsService;
+use App\Services\CaseDeadlineService;
 use App\Services\CaseProfileService;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Support\Renderable;
@@ -32,8 +33,8 @@ class AnalyticsController extends Controller
         $cases = DB::transaction(fn () => CaseModel::query()
             ->visibleTo($request->user())
             ->whereHas('timeline', fn ($timeline) => $timeline
-                ->whereDate('date_fir_submitted', '>=', $dates['from'])
-                ->whereDate('date_fir_submitted', '<=', $dates['to']))
+                ->where('date_fir_submitted', '>=', CaseDeadlineService::inclusiveStartDate($dates['from']))
+                ->where('date_fir_submitted', '<', CaseDeadlineService::exclusiveEndDate($dates['to'])))
             ->select(['id', 'docket_no', 'complexity_weight'])
             ->with('timeline:case_id,date_of_docket,date_fir_submitted')
             ->withCount(['victims', 'respondents', 'complainants'])

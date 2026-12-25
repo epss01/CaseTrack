@@ -12,7 +12,7 @@
 <text x="620.0" y="120" text-anchor="middle" font-family="Arial" font-size="27" font-weight="bold" fill="#111">users</text>
 <text x="415" y="157" text-anchor="start" font-family="Arial" font-size="22" font-weight="normal" fill="#111">PK id; username (unique)</text>
 <text x="415" y="187" text-anchor="start" font-family="Arial" font-size="22" font-weight="normal" fill="#111">password; first_name; last_name</text>
-<text x="415" y="217" text-anchor="start" font-family="Arial" font-size="22" font-weight="normal" fill="#111">office_region; is_staff (legacy)</text>
+<text x="415" y="217" text-anchor="start" font-family="Arial" font-size="22" font-weight="normal" fill="#111">office_region</text>
 <text x="415" y="247" text-anchor="start" font-family="Arial" font-size="22" font-weight="normal" fill="#111">FK role_id; performance_rating</text>
 <text x="415" y="277" text-anchor="start" font-family="Arial" font-size="22" font-weight="normal" fill="#111">registration_status; is_active</text>
 <text x="415" y="307" text-anchor="start" font-family="Arial" font-size="22" font-weight="normal" fill="#111">FK approved_by (nullable)</text>
