@@ -1,0 +1,286 @@
+name: Prepare main checkpoint PR
+
+on:
+  workflow_dispatch:
+    inputs:
+      milestone:
+        description: 'Checkpoint tag name (for example: v0.2-pilot-ready)'
+        required: true
+        type: string
+      checkpoint_title:
+        description: 'Optional PR title (defaults to "Promote develop to main (<milestone>)")'
+        required: false
+        default: ''
+        type: string
+      dry_run:
+        description: 'Verify merge, stripping, and parity without pushing or opening a PR'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: prepare-checkpoint-pr
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Prepare stripped checkpoint PR
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Validate workflow inputs
+        env:
+          RAW_MILESTONE: ${{ inputs.milestone }}
+          RAW_TITLE: ${{ inputs.checkpoint_title }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import sys
+
+          milestone = os.environ["RAW_MILESTONE"].strip()
+          if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", milestone):
+              sys.exit(
+                  "Invalid milestone name. Use 1-64 ASCII letters, digits, '.', '_' or '-' "
+                  "starting with a letter or digit."
+              )
+          if ".." in milestone or milestone.endswith(".") or milestone.endswith(".lock"):
+              sys.exit("Invalid milestone name for a Git branch or tag.")
+
+          raw_title = os.environ["RAW_TITLE"].strip()
+          if "\n" in raw_title or "\r" in raw_title:
+              sys.exit("checkpoint_title must be a single line.")
+          title = raw_title or f"Promote develop to main ({milestone})"
+
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as fh:
+              fh.write(f"MILESTONE={milestone}\n")
+              fh.write(f"BRANCH_NAME=release/{milestone}\n")
+              fh.write(f"PR_TITLE={title}\n")
+          PY
+
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.CHECKPOINT_PR_TOKEN || github.token }}
+
+      - name: Verify develop is ahead of main and target refs are free
+        run: |
+          git fetch origin main develop --tags
+
+          if git merge-base --is-ancestor origin/develop origin/main; then
+            echo "::error::origin/develop has no new commits ahead of origin/main."
+            exit 1
+          fi
+
+          if git show-ref --verify --quiet "refs/remotes/origin/${BRANCH_NAME}"; then
+            echo "::error::Remote branch origin/${BRANCH_NAME} already exists."
+            exit 1
+          fi
+
+          if git show-ref --verify --quiet "refs/tags/${MILESTONE}"; then
+            echo "::error::Tag ${MILESTONE} already exists."
+            exit 1
+          fi
+
+          DEVELOP_SHA="$(git rev-parse --short origin/develop)"
+          MAIN_SHA="$(git rev-parse --short origin/main)"
+          COMMIT_COUNT="$(git rev-list --count origin/main..origin/develop)"
+          {
+            echo "DEVELOP_SHA=${DEVELOP_SHA}"
+            echo "MAIN_SHA=${MAIN_SHA}"
+            echo "COMMIT_COUNT=${COMMIT_COUNT}"
+          } >> "$GITHUB_ENV"
+
+      - name: Merge develop and strip dev-only tooling
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git checkout -b "${BRANCH_NAME}" origin/main
+
+          set +e
+          git merge --no-ff --no-commit origin/develop
+          MERGE_EXIT=$?
+          set -e
+
+          python3 - "$MERGE_EXIT" <<'PY'
+          import os
+          import subprocess
+          import sys
+
+          merge_exit = int(sys.argv[1])
+          script_src = subprocess.check_output(
+              ["git", "show", "origin/develop:.github/scripts/check-checkpoint.py"],
+              text=True,
+          )
+          checker = {}
+          exec(compile(script_src, "origin/develop:.github/scripts/check-checkpoint.py", "exec"), checker)
+          is_dev_tooling_path = checker["is_dev_tooling_path"]
+
+          unmerged_raw = subprocess.check_output(["git", "diff", "--name-only", "-z", "--diff-filter=U"])
+          unmerged = [os.fsdecode(p) for p in unmerged_raw.split(b"\0") if p]
+
+          if merge_exit != 0 and not unmerged:
+              sys.exit("git merge failed without unmerged conflict paths; aborting.")
+
+          unexpected = [p for p in unmerged if not is_dev_tooling_path(p)]
+          if unexpected:
+              print("Merge conflicts found outside dev-only tooling paths:", file=sys.stderr)
+              for path in unexpected:
+                  print(f"  - {path}", file=sys.stderr)
+              sys.exit(1)
+
+          if unmerged:
+              develop_tree_raw = subprocess.check_output(["git", "ls-tree", "-rz", "--name-only", "origin/develop"])
+              develop_paths = {os.fsdecode(p) for p in develop_tree_raw.split(b"\0") if p}
+              to_checkout = [p for p in unmerged if p in develop_paths]
+              to_remove = [p for p in unmerged if p not in develop_paths]
+              for i in range(0, len(to_checkout), 100):
+                  batch = to_checkout[i:i + 100]
+                  subprocess.check_call(["git", "checkout", "origin/develop", "--", *batch])
+                  subprocess.check_call(["git", "add", "--", *batch])
+              for i in range(0, len(to_remove), 100):
+                  batch = to_remove[i:i + 100]
+                  subprocess.check_call(["git", "rm", "-f", "--ignore-unmatch", "--", *batch])
+          PY
+
+          git commit -m "Merge branch 'develop' into ${BRANCH_NAME}"
+
+          python3 - <<'PY'
+          import os
+          import runpy
+          import subprocess
+          from pathlib import Path
+
+          checker = runpy.run_path(Path(".github/scripts/check-checkpoint.py"))
+          is_dev_tooling_path = checker["is_dev_tooling_path"]
+
+          tree_raw = subprocess.check_output(["git", "ls-tree", "-rz", "--name-only", "HEAD"])
+          tracked = [os.fsdecode(p) for p in tree_raw.split(b"\0") if p]
+          to_strip = [p for p in tracked if is_dev_tooling_path(p)]
+
+          for i in range(0, len(to_strip), 100):
+              subprocess.check_call(["git", "rm", "-q", "-f", "--", *to_strip[i:i + 100]])
+
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as fh:
+              fh.write(f"STRIPPED_COUNT={len(to_strip)}\n")
+          PY
+
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: remove dev-only tooling files for deployment checkpoint"
+          fi
+
+      - name: Verify checkpoint tree and parity with develop
+        run: |
+          python3 .github/scripts/test_checkpoint.py
+          python3 .github/scripts/check-checkpoint.py
+
+          python3 - <<'PY'
+          import os
+          import runpy
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          checker = runpy.run_path(Path(".github/scripts/check-checkpoint.py"))
+          is_dev_tooling_path = checker["is_dev_tooling_path"]
+
+          diff_raw = subprocess.check_output(
+              ["git", "diff", "--no-renames", "--name-status", "-z", "origin/develop", "HEAD"]
+          )
+          tokens = [os.fsdecode(t) for t in diff_raw.split(b"\0") if t]
+          if len(tokens) % 2 != 0:
+              sys.exit("Unexpected git diff --name-status output.")
+
+          bad = []
+          for idx in range(0, len(tokens), 2):
+              status, path = tokens[idx], tokens[idx + 1]
+              if status != "D" or not is_dev_tooling_path(path):
+                  bad.append((status, path))
+
+          if bad:
+              print("Unexpected differences vs origin/develop:", file=sys.stderr)
+              for status, path in bad:
+                  print(f"  {status}\t{path}", file=sys.stderr)
+              sys.exit(1)
+
+          print("Verified exact parity with origin/develop outside stripped dev-only tooling.")
+          PY
+
+      - name: Push branch and open pull request
+        if: ${{ inputs.dry_run != true }}
+        env:
+          GH_TOKEN: ${{ secrets.CHECKPOINT_PR_TOKEN || github.token }}
+          USING_CUSTOM_TOKEN: ${{ secrets.CHECKPOINT_PR_TOKEN != '' }}
+        run: |
+          if [ "${USING_CUSTOM_TOKEN}" != "true" ] && [ -n "$(git diff --name-only origin/main HEAD -- .github/workflows/)" ]; then
+            echo "::error::This promotion changes files under .github/workflows/, which the default GITHUB_TOKEN cannot push. Configure CHECKPOINT_PR_TOKEN with Workflows: Read and write (plus Contents and Pull requests: Read and write), or use the manual promotion steps in CONTRIBUTING.md."
+            exit 1
+          fi
+
+          git push -u origin "HEAD:${BRANCH_NAME}"
+
+          cat > "${RUNNER_TEMP}/pr-body.md" <<EOF
+          ## Summary
+
+          Promotes \`develop\` (\`${DEVELOP_SHA}\`) into \`main\` (from \`${MAIN_SHA}\`, ${COMMIT_COUNT} commits) for checkpoint \`${MILESTONE}\`, following \`CONTRIBUTING.md\`.
+
+          - Stripped **${STRIPPED_COUNT}** dev-only tooling files matching \`.github/scripts/check-checkpoint.py\` (\`CLAUDE.md\`, \`AGENTS.md\`, \`.claude/\`, \`.codex/\`, \`.agents/\`, \`.impeccable/\`).
+          - Verified \`test_checkpoint.py\`, \`check-checkpoint.py\`, and exact file parity with \`origin/develop\` outside stripped dev tooling.
+
+          ## Merge & tag instructions
+
+          1. Confirm all required checks pass before merging.
+          2. Merge using **Create a merge commit** (not squash or rebase) so \`main\` keeps \`--no-ff\` ancestry with \`develop\`.
+          3. After merging, tag \`main\`:
+
+          \`\`\`bash
+          git checkout main
+          git pull origin main
+          git tag -a ${MILESTONE} -m "Checkpoint ${MILESTONE}"
+          git push origin ${MILESTONE}
+          \`\`\`
+          EOF
+
+          if [ "${USING_CUSTOM_TOKEN}" != "true" ]; then
+            cat >> "${RUNNER_TEMP}/pr-body.md" <<'EOF'
+
+          > **Note:** This PR was created using the default `GITHUB_TOKEN`. If GitHub Actions does not auto-start `pull_request` workflows on this PR, close and reopen the PR once (or configure repository secret `CHECKPOINT_PR_TOKEN`).
+          EOF
+          fi
+
+          PR_URL="$(gh pr create \
+            --base main \
+            --head "${BRANCH_NAME}" \
+            --title "${PR_TITLE}" \
+            --body-file "${RUNNER_TEMP}/pr-body.md")"
+
+          {
+            echo "### Checkpoint PR prepared"
+            echo ""
+            echo "- **PR:** ${PR_URL}"
+            echo "- **Branch:** \`${BRANCH_NAME}\`"
+            echo "- **Source:** \`origin/develop\` (\`${DEVELOP_SHA}\`, ${COMMIT_COUNT} commits ahead of \`${MAIN_SHA}\`)"
+            echo "- **Stripped dev-tooling files:** ${STRIPPED_COUNT}"
+            if [ "${USING_CUSTOM_TOKEN}" != "true" ]; then
+              echo "- **Checks note:** Opened with default \`GITHUB_TOKEN\`. Close and reopen the PR once (or add \`CHECKPOINT_PR_TOKEN\`) if \`pull_request\` workflows do not auto-trigger."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Dry-run summary
+        if: ${{ inputs.dry_run == true }}
+        run: |
+          {
+            echo "### Checkpoint PR dry run succeeded"
+            echo ""
+            echo "- **Candidate branch (not pushed):** \`${BRANCH_NAME}\`"
+            echo "- **Source:** \`origin/develop\` (\`${DEVELOP_SHA}\`, ${COMMIT_COUNT} commits ahead of \`${MAIN_SHA}\`)"
+            echo "- **Stripped dev-tooling files:** ${STRIPPED_COUNT}"
+            echo "- \`test_checkpoint.py\`, \`check-checkpoint.py\`, and \`origin/develop\` parity checks passed."
+          } >> "$GITHUB_STEP_SUMMARY"
