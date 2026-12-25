@@ -14,11 +14,15 @@ class CaseTimeline extends Model
         'date_of_docket',
         'date_submission_rop',
         'extension_30_days',
+        'extension_60th_days',
         'submission_60th_day',
+        'date_submission_60th_day_rorp',
         'submission_120th_day',
         'target_date_fir',
         'date_fir_submitted',
         'date_submitted_to',
+        'date_extension_30_days_requested',
+        'date_submission_120th_day_rop',
     ];
 
     protected function casts(): array
@@ -27,10 +31,14 @@ class CaseTimeline extends Model
             'date_of_docket' => 'date',
             'date_submission_rop' => 'date',
             'extension_30_days' => 'date',
+            'extension_60th_days' => 'date',
             'submission_60th_day' => 'date',
+            'date_submission_60th_day_rorp' => 'date',
             'submission_120th_day' => 'date',
             'target_date_fir' => 'date',
             'date_fir_submitted' => 'date',
+            'date_extension_30_days_requested' => 'date',
+            'date_submission_120th_day_rop' => 'date',
         ];
     }
 
@@ -66,9 +74,13 @@ class CaseTimeline extends Model
         return [
             'date_submission_rop' => $after,
             'extension_30_days' => $after,
+            'extension_60th_days' => $after,
             'submission_60th_day' => $after,
+            'date_submission_60th_day_rorp' => $after,
             'submission_120th_day' => $after,
             'target_date_fir' => $after,
+            'date_extension_30_days_requested' => $after,
+            'date_submission_120th_day_rop' => $after,
             'date_fir_submitted' => $after,
         ];
     }

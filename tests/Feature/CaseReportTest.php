@@ -8,7 +8,6 @@ use App\Models\Complainant;
 use App\Models\Respondent;
 use App\Models\User;
 use App\Models\Victim;
-use App\Services\CaseDeadlineService;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -163,15 +162,10 @@ class CaseReportTest extends TestCase
     }
 
     /**
-     * The 60th day binds only torture cases and no case-type column exists, so
-     * CaseDeadlineService gates it out of everything a user can see.
+     * Unknown classification does not manufacture a torture-case deadline.
      */
-    public function test_the_sixtieth_day_appears_nowhere(): void
+    public function test_unclassified_cases_do_not_show_sixtieth_day_milestones(): void
     {
-        if (CaseDeadlineService::SIXTY_DAY_ENABLED) {
-            $this->markTestSkipped('The 60-day milestone has been enabled; this gate no longer applies.');
-        }
-
         $investigator = User::factory()->investigator()->create();
         $case = $this->caseFor($investigator, docketedOn: '2026-01-01');
 
@@ -180,6 +174,19 @@ class CaseReportTest extends TestCase
             ->assertOk()
             ->assertDontSee('60th day')
             ->assertDontSee('RORP');
+    }
+
+    public function test_sixtieth_day_appears_in_report_for_torture_case_when_flag_is_on(): void
+    {
+        $actor = User::factory()->investigator()->create();
+        $case = $this->caseFor($actor, docketedOn: '2026-01-01', attributes: ['is_torture_case' => true]);
+        $this->actingAs($actor)->get(route('reports.show', $case))->assertOk()
+            ->assertSee('60th day (RORP)')->assertSee('02 Mar 2026');
+        $actor = User::factory()->investigator()->create();
+        $case = $this->caseFor($actor, docketedOn: '2026-01-01', attributes: ['is_torture_case' => true]);
+        $this->actingAs($actor)->get(route('reports.show', $case))->assertOk()
+            ->assertSee('60th day (RORP)')->assertSee('02 Mar 2026');
+
     }
 
     // ------------------------------------------------------------ parties

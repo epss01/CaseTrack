@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', __('Reports'))
+@section('title', __('CHR monitoring worksheet'))
 
 @php
     $user = Auth::user();
@@ -10,36 +10,53 @@
 @section('content')
 {{-- Wider than the app's default shell: this page is a table first, and
      .container's 1320px cap left a third of a wide screen empty. --}}
-<div class="container-fluid container-wide">
+<div class="container-fluid container-wide record-spacing">
     <div class="row justify-content-center">
         <div class="col-12">
+            @include('reports.partials.navigation')
 
             {{-- Same identity bar and stat tiles as the dashboards and /alerts:
                  a report is a fourth view of the same caseload, not a different
                  product. The tiles describe the filtered set, so they change
                  with the filter and always match the table below. --}}
-            <div class="identity-bar mb-3">
+            <div class="identity-bar mb-4">
                 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
                     <div>
+                        <div class="report-title d-flex align-items-center gap-2">
                         <h1 class="identity-bar__title">
-                            <span class="identity-bar__eyebrow">{{ __('Reports') }}</span>
                             <span class="identity-bar__name">
-                                {{ $officeWide ? __('Office-wide') : __('My cases') }}
-                                <span class="role-pill">{{ $user->role?->role_name }}</span>
+                                {{ __('CHR monitoring worksheet') }}
                             </span>
                         </h1>
+                        @include('partials.info-toggle', ['helpId' => 'report-about', 'helpLabel' => __('About this report')])
+                        </div>
 
                         <div class="identity-bar__meta">
-                            {{ $user->office_region }} &middot; {{ now()->translatedFormat('l, d F Y') }}
+                            {{ $user->office_region }} &middot; {{ $officeWide ? __('Office-wide') : __('My cases') }}
                         </div>
                     </div>
 
-                    {{-- A link rather than a second submit button: the filters are
-                         already in the URL, so the download is the same request
-                         with a different ending. --}}
-                    <a href="{{ route('reports.export', $filters) }}" class="btn btn-sm btn-outline-light">
-                        {{ __('Download CSV') }}
-                    </a>
+                    <div class="report-header-actions">
+                        <div class="report-downloads">
+                        <div class="d-flex flex-wrap gap-2">
+                        <a href="{{ route('reports.export-excel', $filters) }}" class="btn btn-sm btn-primary">{{ __('Download CHR Excel') }}</a>
+                        {{-- The filters are already in the URL, so the download
+                             is the same request with a different ending. --}}
+                        <a href="{{ route('reports.export', $filters) }}" class="btn btn-sm btn-outline-primary">
+                            {{ __('Download CSV') }}
+                        </a>
+                        </div>
+                        <p class="small mt-2 mb-0">{{ __('Downloads include all matching cases.') }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="report-about" class="collapse">
+                    <div class="report-help pt-3">
+                        <p>{{ __('Review the CHR monitoring fields below, or download every matching case as an Excel workbook with one worksheet per investigator. The table is paginated; downloads include all matching cases.') }}</p>
+                        <p class="small">{{ __('About downloads and re-importing') }}</p>
+                        <p class="small mb-0">{{ __('CHR Excel follows the office template, including extra rows for people and recorded submission dates. It omits CaseTrack-only fields such as progress status and complexity and is not a complete backup. Import reads the active worksheet only, previews new cases, and rejects existing docket numbers. The simpler CSV download retains its existing eleven columns.') }}</p>
+                    </div>
                 </div>
 
                 <div class="identity-bar__divider"></div>
@@ -83,202 +100,148 @@
                 </div>
             </div>
 
-            <div class="card mb-3">
-                <div class="card-header">
-                    <h2 class="h6 mb-0">{{ __('Filter') }}</h2>
+            <div class="card" id="monitoring-records">
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <h2 class="h6 mb-0">{{ __('Monitoring records') }}</h2>
+                        @include('partials.info-toggle', ['helpId' => 'report-record-help', 'helpLabel' => __('What do status and year grouping mean?')])
+                    </div>
+                    <div class="d-flex align-items-center gap-2 ms-auto">
+                        <span class="badge badge-soft-blue">{{ $caseCount }}</span>
+                        @include('reports.partials.filter-controls', ['panelId' => 'worksheet-filters', 'clearUrl' => route('reports.index'), 'summaryTarget' => 'worksheet-filter-summary'])
+                    </div>
                 </div>
 
                 <div class="card-body">
-                    <form method="GET" action="{{ route('reports.index') }}">
-                        <div class="row g-3 align-items-end">
-                            <div class="col-sm-6 col-lg-3">
-                                <label for="from" class="form-label">{{ __('Docketed from') }}</label>
-                                {{-- Native date input: the browser supplies the
-                                     picker, the locale and the keyboard support. --}}
-                                <input type="date" class="form-control @error('from') is-invalid @enderror"
-                                       id="from" name="from" value="{{ $filters['from'] ?? '' }}">
-                                @error('from')
-                                    <span class="invalid-feedback" role="alert">{{ $message }}</span>
-                                @enderror
-                            </div>
+                    @include('reports.partials.filter-controls', ['panelId' => 'worksheet-filters', 'clearUrl' => route('reports.index'), 'summaryOnly' => true, 'summaryTarget' => 'worksheet-filter-summary'])
 
-                            <div class="col-sm-6 col-lg-3">
-                                <label for="to" class="form-label">{{ __('Docketed to') }}</label>
-                                <input type="date" class="form-control @error('to') is-invalid @enderror"
-                                       id="to" name="to" value="{{ $filters['to'] ?? '' }}">
-                                @error('to')
-                                    <span class="invalid-feedback" role="alert">{{ $message }}</span>
-                                @enderror
-                            </div>
+                    <div id="worksheet-filters" class="collapse @if ($errors->any()) show @endif">
+                    <div class="card filter-panel mb-4">
+                        <div class="card-body">
+                            <p class="mb-3">{{ __('Filters apply to the entire report and downloads.') }}</p>
+                            <form data-submit-feedback method="GET" action="{{ route('reports.index') }}">
+                                <div class="filter-fields">
+                                    <div class="filter-field">
+                                        <label for="from" class="form-label">{{ __('Docketed from') }}</label>
+                                        {{-- Native date input: the browser supplies the
+                                             picker, the locale and the keyboard support. --}}
+                                        <input type="date" class="form-control @error('from') is-invalid @enderror"
+                                               id="from" name="from" value="{{ old('from', $filters['from'] ?? '') }}">
+                                        @error('from')
+                                            <span class="invalid-feedback" role="alert">{{ $message }}</span>
+                                        @enderror
+                                    </div>
 
-                            @if ($officeWide)
-                                <div class="col-sm-6 col-lg-3">
-                                    <label for="investigator_id" class="form-label">{{ __('Investigator') }}</label>
-                                    <select class="form-select @error('investigator_id') is-invalid @enderror"
-                                            id="investigator_id" name="investigator_id">
-                                        <option value="">{{ __('All investigators') }}</option>
-                                        @foreach ($investigators as $investigator)
-                                            <option value="{{ $investigator->id }}"
-                                                @selected(($filters['investigator_id'] ?? null) == $investigator->id)>
-                                                {{ $investigator->full_name }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                    @error('investigator_id')
-                                        <span class="invalid-feedback" role="alert">{{ $message }}</span>
-                                    @enderror
-                                </div>
-                            @endif
+                                    <div class="filter-field">
+                                        <label for="to" class="form-label">{{ __('Docketed to') }}</label>
+                                        <input type="date" class="form-control @error('to') is-invalid @enderror"
+                                               id="to" name="to" value="{{ old('to', $filters['to'] ?? '') }}">
+                                        @error('to')
+                                            <span class="invalid-feedback" role="alert">{{ $message }}</span>
+                                        @enderror
+                                    </div>
 
-                            <div class="col-sm-6 col-lg-3">
-                                <label for="status" class="form-label">{{ __('Status') }}</label>
-                                {{-- Free text, not a select. cases.status has no
-                                     ratified vocabulary yet, so a fixed list of
-                                     options here would invent one. --}}
-                                <input type="text" class="form-control @error('status') is-invalid @enderror"
-                                       id="status" name="status" value="{{ $filters['status'] ?? '' }}"
-                                       list="report-status-options" autocomplete="off">
-                                <datalist id="report-status-options">
-                                    @foreach ($byStatus->keys() as $status)
-                                        <option value="{{ $status }}"></option>
-                                    @endforeach
-                                </datalist>
-                                @error('status')
-                                    <span class="invalid-feedback" role="alert">{{ $message }}</span>
-                                @enderror
-                            </div>
+                                    @if ($officeWide)
+                                        <div class="filter-field">
+                                            <label for="investigator_id" class="form-label">{{ __('Investigator') }}</label>
+                                            <select class="form-select @error('investigator_id') is-invalid @enderror"
+                                                    id="investigator_id" name="investigator_id">
+                                                <option value="">{{ __('All investigators') }}</option>
+                                                @foreach ($investigators as $investigator)
+                                                    <option value="{{ $investigator->id }}"
+                                                        @selected(old('investigator_id', $filters['investigator_id'] ?? null) == $investigator->id)>
+                                                        {{ $investigator->full_name }}
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                            @error('investigator_id')
+                                                <span class="invalid-feedback" role="alert">{{ $message }}</span>
+                                            @enderror
+                                        </div>
+                                    @endif
 
-                            {{-- Clear then Apply, with Apply furthest right: the
-                                 form reads left to right and ends on the action
-                                 that submits it. --}}
-                            <div class="col-12 d-flex gap-2 justify-content-end">
-                                @if ($filters !== [])
-                                    <a href="{{ route('reports.index') }}" class="btn btn-outline-secondary">
-                                        {{ __('Clear') }}
-                                    </a>
-                                @endif
-                                <button type="submit" class="btn btn-primary">{{ __('Apply') }}</button>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-            </div>
+                                    <div class="filter-field">
+                                        <label for="status" class="form-label">{{ __('Status') }}</label>
+                                        {{-- Free text, not a select. cases.status has no
+                                             ratified vocabulary yet, so a fixed list of
+                                             options here would invent one. --}}
+                                        <input type="text" class="form-control @error('status') is-invalid @enderror"
+                                               id="status" name="status" value="{{ old('status', $filters['status'] ?? '') }}"
+                                               list="report-status-options" autocomplete="off">
+                                        <datalist id="report-status-options">
+                                            @foreach ($byStatus->keys() as $status)
+                                                <option value="{{ $status }}"></option>
+                                            @endforeach
+                                        </datalist>
+                                        @error('status')
+                                            <span class="invalid-feedback" role="alert">{{ $message }}</span>
+                                        @enderror
+                                    </div>
 
-            @if ($caseCount > 0)
-                <div class="card mb-3">
-                    <div class="card-header">
-                        <h2 class="h6 mb-0">{{ __('Status mix') }}</h2>
-                    </div>
-                    <div class="card-body">
-                        {{-- The distribution of what the report covers, closed
-                             cases included — unlike the dashboards, which show
-                             the active mix only. A report over a period that
-                             hid the work finished in it would misreport it. --}}
-                        @include('partials.status-distribution', ['counts' => $byStatus, 'total' => $caseCount])
-                    </div>
-                </div>
-            @endif
-
-            <div class="card">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <h2 class="h6 mb-0">{{ __('Case listing') }}</h2>
-                    <span class="badge badge-soft-blue">{{ $caseCount }}</span>
-                </div>
-
-                <div class="card-body">
-                    @if ($rows->isEmpty())
-                        <p class="mb-0">{{ __('No cases match this filter.') }}</p>
-                    @else
-                        {{-- The listing shows the columns that carry information at a
-                             readable width; the CSV carries all eleven. Office Region is
-                             the same value on every row of a single-region deployment and
-                             is already in the identity bar above, and each deadline is
-                             paired with the submission that discharges it rather than
-                             given a column of its own. Eleven separate columns needed
-                             1281px inside an 893px wrapper, which is what pushed the View
-                             button out of reach and squeezed Title to 79px. --}}
-                        <div class="table-responsive">
-                            <table class="table table-sm table-striped align-middle table-data">
-                                <caption class="visually-hidden">
-                                    {{ __('Cases in this report, with their statutory deadlines and the submissions that discharge them. The full set of columns is in the CSV download.') }}
-                                </caption>
-                                <thead>
-                                    <tr>
-                                        <th scope="col">{{ __('Docket No.') }}</th>
-                                        <th scope="col">{{ __('Title') }}</th>
-                                        <th scope="col">{{ __('Status') }}</th>
-                                        <th scope="col">{{ __('Phase') }}</th>
-                                        {{-- Shown only where there is more than one
-                                             caseload in view, exactly as /alerts does. --}}
-                                        @if ($officeWide)
-                                            <th scope="col">{{ __('Investigator') }}</th>
+                                    {{-- Clear then Apply, with Apply furthest right: the
+                                         form reads left to right and ends on the action
+                                         that submits it. --}}
+                                    <div class="filter-actions">
+                                        @if ($filters !== [])
+                                            <a href="{{ route('reports.index') }}" class="btn btn-outline-secondary">
+                                                {{ __('Clear filters') }}
+                                            </a>
                                         @endif
-                                        <th scope="col">{{ __('Complexity') }}</th>
-                                        <th scope="col">{{ __('Docketed') }}</th>
-                                        <th scope="col">{{ __('30-day (ROP)') }}</th>
-                                        <th scope="col">{{ __('120-day (FIR)') }}</th>
-                                        <th scope="col"><span class="visually-hidden">{{ __('Actions') }}</span></th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach ($rows as $row)
-                                        @php $fields = $row['fields']; @endphp
-                                        <tr>
-                                            {{-- text-nowrap only where breaking the value
-                                                 costs more than the width does: identifiers,
-                                                 dates and badges. Everything else wraps, so
-                                                 the table answers to its container. --}}
-                                            <td class="text-nowrap">{{ $fields['docket_no'] }}</td>
-                                            <td>{{ $fields['case_title'] }}</td>
-                                            <td class="text-nowrap">
-                                                @include('cases.partials.status-badge', ['status' => $fields['status']])
-                                            </td>
-                                            <td>{{ $row['case']->docket_phase ?? '—' }}</td>
-                                            @if ($officeWide)
-                                                <td>{{ $fields['investigator'] ?? '—' }}</td>
-                                            @endif
-                                            <td>{{ $fields['complexity_weight'] }}</td>
-                                            <td class="text-nowrap">{{ $fields['date_of_docket'] ?: '—' }}</td>
-
-                                            {{-- Deadline over the submission that discharges
-                                                 it: one fact about the case, so one cell. --}}
-                                            <td class="text-nowrap">
-                                                {{ $fields['thirty_day_deadline'] ?: '—' }}
-                                                <span class="cell-sub text-muted">
-                                                    {{ $fields['rop_submitted']
-                                                        ? __('filed :date', ['date' => $fields['rop_submitted']])
-                                                        : __('not filed') }}
-                                                </span>
-                                            </td>
-                                            <td class="text-nowrap">
-                                                {{ $fields['hundred_twentieth_day_deadline'] ?: '—' }}
-                                                <span class="cell-sub text-muted">
-                                                    {{ $fields['fir_submitted']
-                                                        ? __('filed :date', ['date' => $fields['fir_submitted']])
-                                                        : __('not filed') }}
-                                                </span>
-                                            </td>
-
-                                            <td class="text-end">
-                                                {{-- Into this case's report, not its edit
-                                                     profile: the listing is a report and the
-                                                     row below it should be one too. The
-                                                     report links on to the profile. --}}
-                                                <a href="{{ route('reports.show', $row['case']) }}" class="btn btn-sm btn-outline-primary">
-                                                    {{ __('View') }}<span class="visually-hidden"> {{ __('report for case') }} {{ $row['case']->docket_no }}</span>
-                                                </a>
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
+                                        <button type="submit" class="btn btn-primary">
+                                            @include('partials.submit-label', ['label' => __('Apply'), 'pending' => __('Applying…')])
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
                         </div>
+                    </div>
 
+                    </div>
+
+                    <div id="report-record-help" class="collapse">
+                        <div class="report-help small pb-3">
+                            @include('cases.partials.record-label-help', ['contentOnly' => true])
+                        </div>
+                    </div>
+                    <section class="worksheet-status-summary mb-4" aria-labelledby="worksheet-status-title">
+                        <h3 class="h6 mb-2" id="worksheet-status-title">{{ __('Cases by status') }} &middot; {{ __(':count total', ['count' => number_format($caseCount)]) }}</h3>
+                        @if ($caseCount > 0)
+                            @php
+                                $statusCounts = array_fill_keys(array_keys(App\Models\CaseModel::STATUS_COLOURS), 0);
+                                $statusCounts = array_replace($statusCounts, $byStatus->all());
+                            @endphp
+                            <dl class="d-flex flex-wrap gap-2 mb-0">
+                                @foreach ($statusCounts as $statusLabel => $statusCount)
+                                    <div class="d-flex align-items-center gap-2">
+                                        <dt>@include('cases.partials.status-badge', ['status' => $statusLabel])</dt>
+                                        <dd class="mb-0"><strong>{{ number_format($statusCount) }}</strong></dd>
+                                    </div>
+                                @endforeach
+                            </dl>
+                        @else
+                            <p class="small mb-0">{{ __('No matching cases.') }}</p>
+                        @endif
+                    </section>
+
+                    @if ($rows->isEmpty())
+                        @if ($rows->total() > 0)
+                            <h3 class="h6">{{ __('No results on this page') }}</h3>
+                            <p>{{ __('Results are available on another page.') }}</p>
+                            <a href="{{ route('reports.index', $filters) }}">{{ __('Return to first page') }}</a>
+                        @else
+                            @if ($filters)
+                                <h3 class="h6">{{ __('No cases match these filters') }}</h3>
+                                <p>{{ __('Change the selected filters or clear them to view your available cases.') }}</p>
+                                <a href="{{ route('reports.index') }}">{{ __('Clear filters') }}</a>
+                            @else
+                                <h3 class="h6">{{ __('No cases available for reporting') }}</h3>
+                                <p>{{ __('No cases are available in your authorized caseload.') }}</p>
+                                <a href="{{ route('cases.index') }}">{{ __('View cases') }}</a>
+                            @endif
+                        @endif
+                    @else
+                        @include('reports.partials.worksheet')
                         {{ $rows->links() }}
-
-                        <p class="text-muted small mb-0 mt-3">
-                            {{ __('Office region and the exact submission dates are included in the CSV download.') }}
-                        </p>
                     @endif
 
                     {{-- The date range reads through to case_timelines, so a case

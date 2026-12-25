@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\CaseModel;
 use App\Models\Role;
 use App\Models\User;
+use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -73,7 +74,7 @@ class CaseAccessControlTest extends TestCase
     public function test_an_investigator_can_update_their_own_case(): void
     {
         $investigator = User::factory()->investigator()->create();
-        $case = CaseModel::factory()->assignedTo($investigator)->create();
+        $case = CaseModel::factory()->assignedTo($investigator)->create(['status' => CaseModel::STATUS_DOCKETED]);
 
         $this->actingAs($investigator)
             ->put(route('cases.update', $case), [
@@ -82,7 +83,7 @@ class CaseAccessControlTest extends TestCase
                 'source_info' => 'Walk-in',
                 'status' => 'Under investigation',
                 'complexity_weight' => 3,
-                'updated_at' => $case->updated_at->format('Y-m-d H:i:s'),
+                'lock_version' => $case->lock_version,
             ])
             ->assertRedirect(route('cases.show', $case));
 
@@ -92,7 +93,7 @@ class CaseAccessControlTest extends TestCase
     public function test_a_supervisor_can_view_and_edit_any_case_in_the_office(): void
     {
         $supervisor = User::factory()->supervisor()->create();
-        $case = CaseModel::factory()->create();
+        $case = CaseModel::factory()->create(['status' => CaseModel::STATUS_UNDER_INVESTIGATION]);
 
         $this->actingAs($supervisor)
             ->get(route('cases.show', $case))
@@ -105,7 +106,7 @@ class CaseAccessControlTest extends TestCase
                 'incident_details' => $case->incident_details,
                 'status' => 'For review',
                 'complexity_weight' => $case->complexity_weight,
-                'updated_at' => $case->updated_at->format('Y-m-d H:i:s'),
+                'lock_version' => $case->lock_version,
                 // A supervisor editing a case they aren't assigned to must
                 // state why (CHR-Answers-2026-08-01, item 6).
                 'reason' => 'Covering while the assigned investigator is on leave.',
@@ -173,7 +174,7 @@ class CaseAccessControlTest extends TestCase
 
     public function test_role_names_are_the_three_the_office_uses(): void
     {
-        $this->seed(\Database\Seeders\RoleSeeder::class);
+        $this->seed(RoleSeeder::class);
 
         $this->assertSame(
             [Role::ADMIN, Role::INVESTIGATOR, Role::SUPERVISOR],

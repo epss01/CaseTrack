@@ -1,14 +1,18 @@
 <?php
 
 use App\Http\Controllers\AlertController;
+use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\BackupStatusController;
 use App\Http\Controllers\CaseController;
 use App\Http\Controllers\CaseImportController;
 use App\Http\Controllers\CaseTimelineController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\RegistrationApprovalController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\UserAccountController;
 use App\Http\Controllers\WorkloadController;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -19,17 +23,15 @@ Route::get('/', function () {
 // verification flows are disabled. Password confirmation is still registered.
 Auth::routes(['reset' => false, 'verify' => false]);
 
-Route::get('/home', [App\Http\Controllers\HomeController::class, 'index'])->name('home');
+Route::get('/home', [HomeController::class, 'index'])->name('home');
 
-// Bulk case intake (CSV/XLSX) — Supervisor-only, unlike the general case
-// routes below: import creates cases and assigns investigators, and reads as
-// bulk data entry rather than ordinary casework (CLAUDE.md, Registration
-// approval and account management / Roles). Registered before
+// Bulk case intake (CSV/XLSX). Investigators import into their own caseload;
+// Supervisors may assign imported cases to eligible investigators. Registered before
 // Route::resource('cases', ...) below: GET cases/import is the same
 // two-segment shape as GET cases/{case} (show), and Laravel matches route
 // definitions in registration order, so the wildcard would otherwise swallow
 // "import" as a case id first.
-Route::middleware(['auth', 'role:Supervisor'])->prefix('cases')->name('cases.')->group(function () {
+Route::middleware(['auth', 'role:Investigator,Supervisor'])->prefix('cases')->name('cases.')->group(function () {
     Route::get('import', [CaseImportController::class, 'create'])->name('import.create');
     Route::post('import/preview', [CaseImportController::class, 'preview'])->name('import.preview');
     Route::post('import', [CaseImportController::class, 'store'])->name('import.store');
@@ -38,8 +40,11 @@ Route::middleware(['auth', 'role:Supervisor'])->prefix('cases')->name('cases.')-
 // The middleware keeps anyone without a case-handling role out entirely;
 // CaseModelPolicy then decides which individual cases are reachable.
 Route::middleware(['auth', 'role:Investigator,Supervisor'])->group(function () {
+    Route::put('cases/{case}/closure', [CaseController::class, 'changeClosure'])
+        ->name('cases.closure.update');
     Route::resource('cases', CaseController::class)
-        ->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy']);
+        ->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy'])
+        ->withTrashed(['destroy']);
 
     // Supervisor-only, enforced by CaseModelPolicy::delete()/reassign().
     // Deletion goes through a confirmation page rather than a JS dialog so the
@@ -50,17 +55,6 @@ Route::middleware(['auth', 'role:Investigator,Supervisor'])->group(function () {
         ->name('cases.reassign.edit');
     Route::put('cases/{case}/reassign', [CaseController::class, 'reassign'])
         ->name('cases.reassign.update');
-
-    // Maker-checker on case closure: the assigned investigator proposes, a
-    // supervisor decides. CaseModelPolicy::proposeClosure()/resolveClosure()
-    // split the two halves; the decision runs through a confirmation page for
-    // the same reason deletion does.
-    Route::put('cases/{case}/closure', [CaseController::class, 'proposeClosure'])
-        ->name('cases.closure.propose');
-    Route::get('cases/{case}/closure', [CaseController::class, 'closureReview'])
-        ->name('cases.closure.review');
-    Route::put('cases/{case}/closure/resolve', [CaseController::class, 'resolveClosure'])
-        ->name('cases.closure.resolve');
 
     // The timeline milestones are filled in after intake, as they happen.
     Route::get('cases/{case}/timeline/edit', [CaseTimelineController::class, 'edit'])
@@ -81,6 +75,10 @@ Route::middleware(['auth', 'role:Investigator,Supervisor'])->group(function () {
     // export is registered first so it is matched as its own path rather than
     // read as a report identifier.
     Route::get('reports/export', [ReportController::class, 'export'])->name('reports.export');
+    Route::get('reports/export/chr-excel', [ReportController::class, 'exportExcel'])->name('reports.export-excel');
+    Route::get('reports/analytics', [AnalyticsController::class, 'index'])->name('reports.analytics');
+    Route::get('reports/analytics/case-profiles', [AnalyticsController::class, 'caseProfiles'])
+        ->name('reports.case-profiles');
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
 
     // The one report that resolves a single case, so the one gated by
@@ -101,6 +99,7 @@ Route::middleware(['auth', 'role:Supervisor'])->group(function () {
 // management. Admin-only, middleware alone carries it — like /workload,
 // nothing here is a per-case decision for CaseModelPolicy to make.
 Route::middleware(['auth', 'role:Admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('backup-status', BackupStatusController::class)->name('backup-status');
     Route::get('registrations', [RegistrationApprovalController::class, 'index'])->name('registrations.index');
     Route::put('registrations/{user}/approve', [RegistrationApprovalController::class, 'approve'])->name('registrations.approve');
     Route::put('registrations/{user}/reject', [RegistrationApprovalController::class, 'reject'])->name('registrations.reject');

@@ -7,7 +7,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\CaseModel>
+ * @extends Factory<CaseModel>
  */
 class CaseModelFactory extends Factory
 {
@@ -33,6 +33,7 @@ class CaseModelFactory extends Factory
                 CaseModel::STATUS_CLOSED,
             ]),
             'complexity_weight' => fake()->numberBetween(1, 5),
+            'lock_version' => 0,
         ];
     }
 
