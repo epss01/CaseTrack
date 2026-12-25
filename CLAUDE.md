@@ -120,11 +120,12 @@ in the vault for the full as-designed vs. as-built comparison.
   does. `Role::ALL` (all three) exists solely for `RoleSeeder`.
 - `users` — investigator/staff/admin accounts. `username` (unique), `password` (hashed),
   `first_name`, `last_name`, `office_region` (default 'CHR Region VIII'),
-  `is_staff` (bool, see note below), `performance_rating` (decimal 2,1, default 1.0),
-  `role_id` FK → `roles.id`. No email column — auth is username-based. Added 2026-07-31:
-  `registration_status` (string, default `'pending'`; constants `User::REGISTRATION_PENDING`
-  / `_APPROVED` / `_REJECTED`), `approved_by` (nullable FK → `users.id`, `nullOnDelete`),
-  `approved_at` (nullable timestamp), `is_active` (bool, default `true`).
+  `performance_rating` (decimal 2,1, default 1.0), `role_id` FK → `roles.id`.
+  No email column — auth is username-based. Legacy `is_staff` was dropped on 2026-12-25.
+  Added 2026-07-31: `registration_status` (string, default `'pending'`; constants
+  `User::REGISTRATION_PENDING` / `_APPROVED` / `_REJECTED`), `approved_by` (nullable
+  FK → `users.id`, `nullOnDelete`), `approved_at` (nullable timestamp), `is_active`
+  (bool, default `true`).
 - `cases` — core case record. Model is `CaseModel`, not `Case` (reserved PHP word);
   `protected $table = 'cases'`. Fields: `docket_no` (unique), `case_title`,
   `incident_details`, `source_info` (nullable), `investigator_id` FK → `users.id`,
@@ -184,9 +185,8 @@ derived from history; that's a build decision, not something the source doc spec
   role change, password reset). Gated by `role:Admin` middleware alone, no policy class —
   same convention as `/workload`, since nothing here is a per-case decision.
 - Authorization is driven by `roles`/`role_id`, via `User::hasRole()` /
-  `isSupervisor()` / `isInvestigator()` / `isAdmin()`. **`is_staff` still exists on `users`
-  but nothing reads it for authorization** — it's only written by the factory/seeder and
-  asserted in one auth test. Don't add new logic that branches on it; use roles.
+  `isSupervisor()` / `isInvestigator()` / `isAdmin()`. The legacy `is_staff` column was
+  dropped on 2026-12-25; do not reintroduce or branch on it — use roles.
 - Two enforcement layers, both backend, never UI-only:
   - `EnsureUserHasRole` middleware, aliased `role` — coarse route gate,
     e.g. `role:Investigator,Supervisor` on the case group, `role:Supervisor` on `/workload`,

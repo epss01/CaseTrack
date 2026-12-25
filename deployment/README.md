@@ -218,6 +218,29 @@ Run `php artisan up` only after the release gate passes and the approved changes
 are ready. Keep normal users out while performing authorized post-update smoke
 checks; reopen normal access only after acceptance is recorded.
 
+### Scheduled ephemeral housekeeping
+
+CaseTrack stores form-submission receipts in `submission_receipts` and
+throttling keys in the database-backed `cache` and `cache_locks` tables. To
+prevent unbounded growth over time, run `php artisan casetrack:prune-ephemeral`
+on a recurring schedule (registered daily at `02:00` in `APP_TIMEZONE` via
+`routes/console.php`, with `withoutOverlapping()`):
+
+- It deletes only completed `submission_receipts` rows older than 30 days
+  (`--receipt-days=30` by default) and strictly expired `cache` / `cache_locks`
+  rows (`expiration <= now`).
+- In-flight submissions (`completed_at IS NULL`), active cache/lock entries,
+  cases, timelines, user accounts, and audit logs are never modified.
+- Operators can preview counts without deleting rows using
+  `php artisan casetrack:prune-ephemeral --dry-run`.
+- This package creates no scheduled tasks automatically. CHR IT should register
+  a Windows Scheduled Task under the approved service account to invoke
+  `php artisan schedule:run` every minute using the installed PHP 8.4.27+ binary
+  from the production directory (preferred, because `schedule:run` automatically
+  skips scheduled pruning while `php artisan down` is active). If invoking
+  `php artisan casetrack:prune-ephemeral` directly on a daily task instead,
+  pause that scheduled task during maintenance, backup, and restore windows.
+
 Acceptance from an office client: HTTP redirects to the exact HTTPS hostname;
 certificate SAN/chain/date and browser trust pass without exceptions; `/up` and
 login work; cookies have Secure/HttpOnly; unauthorized case access remains denied;

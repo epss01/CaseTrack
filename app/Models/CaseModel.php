@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\CaseDeadlineService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -166,29 +167,34 @@ class CaseModel extends Model
      * rather than let the cases vanish silently — the same call /alerts makes
      * with its untracked tile.
      *
-     * The dates arrive as validated strings and are handed to the query as
-     * they are. Parsing them here would be date math on a case_timelines
-     * column outside CaseDeadlineService (CLAUDE.md, Conventions).
-     *
-     * whereDate() rather than a plain comparison, and it is not cosmetic: the
-     * date cast on CaseTimeline stores date_of_docket as '2026-03-31 00:00:00',
-     * which string-compares greater than '2026-03-31' and drops the last day of
-     * every range. MySQL's real DATE column hides that; the SQLite the tests
-     * run on does not. whereDate() normalizes both sides on either driver.
+     * The dates arrive as validated strings (or date instances) and are
+     * converted via CaseDeadlineService into sargable half-open bounds
+     * (`>= YYYY-MM-DD` and `< next-day YYYY-MM-DD`). That keeps date math in
+     * CaseDeadlineService (CLAUDE.md, Conventions), handles both MariaDB
+     * DATE/DATETIME columns and SQLite's `'YYYY-MM-DD 00:00:00'` date-cast
+     * strings accurately through the full final day, and avoids wrapping
+     * `date_of_docket` in `date()` so MariaDB can use
+     * `case_timelines_date_of_docket_idx`.
      *
      * @param  array<string, mixed>  $filters
      */
     public function scopeFilteredBy(Builder $query, array $filters): Builder
     {
+        $from = $filters['from'] ?? null;
+        $to = $filters['to'] ?? null;
+
         return $query
             ->when($filters['investigator_id'] ?? null, fn (Builder $q, $id) => $q->where('investigator_id', $id))
             ->when($filters['status'] ?? null, fn (Builder $q, $status) => $q->where('status', $status))
-            ->when($filters['from'] ?? null, fn (Builder $q, $from) => $q->whereHas(
-                'timeline', fn (Builder $timeline) => $timeline->whereDate('date_of_docket', '>=', $from)
-            ))
-            ->when($filters['to'] ?? null, fn (Builder $q, $to) => $q->whereHas(
-                'timeline', fn (Builder $timeline) => $timeline->whereDate('date_of_docket', '<=', $to)
-            ));
+            ->when($from || $to, fn (Builder $q) => $q->whereHas('timeline', function (Builder $timeline) use ($from, $to) {
+                if ($from) {
+                    $timeline->where('date_of_docket', '>=', CaseDeadlineService::inclusiveStartDate($from));
+                }
+
+                if ($to) {
+                    $timeline->where('date_of_docket', '<', CaseDeadlineService::exclusiveEndDate($to));
+                }
+            }));
     }
 
     /**

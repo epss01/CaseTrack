@@ -37,7 +37,6 @@ class User extends Authenticatable
         'first_name',
         'last_name',
         'office_region',
-        'is_staff',
         'performance_rating',
         'role_id',
         'registration_status',
@@ -70,7 +69,6 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
-            'is_staff' => 'boolean',
             'performance_rating' => 'float',
             'password' => 'hashed',
             'is_active' => 'boolean',

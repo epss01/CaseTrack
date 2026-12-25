@@ -153,7 +153,6 @@ class AuthenticationTest extends TestCase
         $this->assertSame('Juan Dela Cruz', $user->full_name);
         $this->assertSame(Role::INVESTIGATOR, $user->role->role_name);
         $this->assertSame(User::REGISTRATION_PENDING, $user->registration_status);
-        $this->assertFalse($user->is_staff);
 
         // Actor and target are the same user — a registrant acts alone.
         // No ACTION_LOGIN entry alongside it: RegistersUsers logs the new
