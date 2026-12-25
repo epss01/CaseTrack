@@ -1,5 +1,18 @@
 # Project instructions
 
+## Default orchestration
+
+Act as the orchestrator by default. This is a standing request to
+delegate suitable work; do not wait for me to ask for subagents.
+
+For substantial tasks, assign bounded research or implementation
+work to suitable agents and request independent review of behavior
+changes. The main agent owns coordination, integration, verification,
+and the final report.
+
+Handle trivial tasks directly. Follow the existing role, ownership,
+and concurrency rules. Work solo overrides this default.
+
 ## Project knowledge base
 
 This repo has a companion Obsidian vault at:
