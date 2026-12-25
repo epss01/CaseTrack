@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ChangeCaseClosureRequest;
 use App\Http\Requests\ReassignCaseRequest;
 use App\Http\Requests\StoreCaseRequest;
+use App\Http\Requests\UpdateCaseRequest;
 use App\Models\AuditLog;
 use App\Models\CaseModel;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\CaseDeadlineService;
+use App\Support\AlertsCalendar;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -26,12 +30,17 @@ class CaseController extends Controller
      * another investigator's case by URL.
      *
      * It does not cover the custom actions (confirmDelete, reassignForm,
-     * reassign) — those authorize explicitly.
+     * reassign, changeClosure) — those authorize explicitly.
      */
     public function __construct()
     {
         $this->middleware('auth');
         $this->authorizeResource(CaseModel::class, 'case');
+        $this->middleware('submission:create')->only('store');
+        $this->middleware('submission:update')->only('update');
+        $this->middleware('submission:delete')->only('destroy');
+        $this->middleware('submission:changeClosure')->only('changeClosure');
+        $this->middleware('submission:reassign')->only('reassign');
     }
 
     /**
@@ -40,19 +49,43 @@ class CaseController extends Controller
      */
     public function index(Request $request)
     {
-        $search = $request->validate([
+        $validated = $request->validate([
             // max:255 bounds the LIKE — a trust-boundary guard, not a UX one.
             'search' => ['nullable', 'string', 'max:255'],
-        ])['search'] ?? null;
+            'view' => ['nullable', 'in:folders,list'],
+            'classification' => ['nullable', 'in:unknown'],
+            'deadlines' => ['nullable', 'in:unassessable'],
+            'status' => ['nullable', 'string', Rule::in(array_keys(CaseModel::STATUS_COLOURS))],
+        ]);
+        $search = $validated['search'] ?? null;
+        $classification = $validated['classification'] ?? null;
+        $unassessableDeadlines = ($validated['deadlines'] ?? null) === 'unassessable';
+        $statusFilter = $validated['status'] ?? null;
+        $view = $validated['view'] ?? $request->session()->get('cases_view', 'folders');
+        $request->session()->put('cases_view', $view);
 
         $cases = CaseModel::visibleTo($request->user())
             ->search($search)
+            ->filteredBy(['status' => $statusFilter])
+            ->when($classification === 'unknown', fn ($query) => $query
+                ->whereNull('is_torture_case')
+                ->orderByRaw('CASE WHEN status = ? THEN 1 ELSE 0 END', [CaseModel::STATUS_CLOSED]))
+            ->when($unassessableDeadlines, fn ($query) => $query->active()
+                ->whereDoesntHave('timeline', fn ($timeline) => $timeline->whereNotNull('date_of_docket')))
             ->with(['investigator', 'timeline'])
             ->latest('docket_no')
             ->paginate(15)
             ->withQueryString();
 
-        return view('cases.index', ['cases' => $cases, 'search' => $search]);
+        $unknown = CaseModel::visibleTo($request->user())->whereNull('is_torture_case');
+
+        return view('cases.index', [
+            'cases' => $cases, 'search' => $search, 'view' => $view, 'classification' => $classification,
+            'unassessableDeadlines' => $unassessableDeadlines,
+            'statusFilter' => $statusFilter,
+            'unknownTotal' => (clone $unknown)->count(),
+            'unknownActive' => $unknown->active()->count(),
+        ]);
     }
 
     /**
@@ -105,11 +138,44 @@ class CaseController extends Controller
     /**
      * Show the Case Profile Matrix: the whole case on one read-only page.
      */
-    public function show(CaseModel $case)
+    public function show(Request $request, CaseModel $case, CaseDeadlineService $deadlines)
     {
         $case->load(['investigator', 'complainants', 'victims', 'respondents', 'timeline']);
+        $case->timeline?->setRelation('case', $case);
 
-        return view('cases.show', ['case' => $case]);
+        $alertsPage = $request->user()->isSupervisor()
+            ? filter_var($request->query('alerts_page'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
+            : false;
+        $alertsMonth = AlertsCalendar::month($request->query('alerts_month'));
+        $alertsDay = $alertsMonth ? AlertsCalendar::day($alertsMonth, $request->query('alerts_day')) : null;
+        $alertsReturnUrl = $alertsPage
+            ? route('alerts.index', ['page' => $alertsPage, 'resume_case' => $case->id]).'#alerts-resume'
+            : null;
+
+        if ($alertsDay) {
+            $alertsReturnUrl = route('alerts.index', [
+                'view' => 'calendar',
+                'month' => $alertsMonth->format('Y-m'),
+                'day' => $alertsDay->toDateString(),
+            ]).'#alerts-day';
+        }
+
+        return view('cases.show', [
+            'case' => $case,
+            'alertsReturnUrl' => $alertsReturnUrl,
+            'nextObligation' => $deadlines->nextOutstandingFor($case->timeline),
+            'tortureMilestone' => $deadlines->statusesFor($case->timeline)[CaseDeadlineService::SIXTIETH_DAY] ?? null,
+            'extensionHistory' => $case->auditLogs()
+                ->whereIn('action_performed', [
+                    AuditLog::ACTION_TORTURE_EXTENSION_RECORDED,
+                    AuditLog::ACTION_TORTURE_EXTENSION_RECALCULATED,
+                    AuditLog::ACTION_TORTURE_EXTENSION_REMOVED,
+                ])
+                ->with('user:id,first_name,last_name')
+                ->latest('timestamp')->latest('id')
+                ->paginate(10, ['*'], 'extension_history_page')
+                ->withQueryString()->fragment('extension-history'),
+        ]);
     }
 
     /**
@@ -117,6 +183,8 @@ class CaseController extends Controller
      */
     public function edit(Request $request, CaseModel $case)
     {
+        $case->load(['victims', 'respondents', 'complainants']);
+
         return view('cases.edit', [
             'case' => $case,
             'onBehalf' => $request->user()->isSupervisor() && $case->investigator_id !== $request->user()->id,
@@ -128,11 +196,9 @@ class CaseController extends Controller
      *
      * docket_no and investigator_id are deliberately not editable here:
      * reassigning a case is a supervisory action, not part of casework, and
-     * lives in reassign() below. The closure states are off limits for the
-     * same reason — see CaseModel::statusRulesFor().
+     * lives in reassign() below. Closure and reopening use changeClosure().
      *
-     * Audited as ACTION_EDIT rather than ACTION_UPDATE, which reassign() has
-     * already taken.
+     * Audited as ACTION_EDIT rather than ACTION_CASE_REASSIGNED.
      *
      * A supervisor editing a case they are not the assigned investigator on
      * must state why (CHR-Answers-2026-08-01, item 6): no hard technical
@@ -141,43 +207,114 @@ class CaseController extends Controller
      * own cases stay exactly as unconditional as before — CaseModelPolicy is
      * untouched.
      */
-    public function update(Request $request, CaseModel $case)
+    public function update(UpdateCaseRequest $request, CaseModel $case)
     {
-        $onBehalf = $request->user()->isSupervisor() && $case->investigator_id !== $request->user()->id;
+        $validated = $request->validated();
 
-        $validated = $request->validate([
-            'case_title' => ['required', 'string', 'max:255'],
-            'incident_details' => ['required', 'string'],
-            'source_info' => ['nullable', 'string', 'max:255'],
-            'status' => CaseModel::statusRulesFor($case),
-            'complexity_weight' => CaseModel::complexityWeightRules(),
-            'updated_at' => ['required', 'string'],
-            'reason' => $onBehalf ? ['required', 'string', 'max:500'] : ['nullable', 'string', 'max:500'],
-        ]);
-
-        DB::transaction(function () use ($request, $case, $validated, $onBehalf) {
+        DB::transaction(function () use ($request, $case, $validated) {
             // Optimistic lock: lockForUpdate() so the compare-then-write can't
             // race a concurrent save between the read and the write below.
             $fresh = CaseModel::whereKey($case->getKey())->lockForUpdate()->firstOrFail();
 
-            if ($fresh->updated_at->format('Y-m-d H:i:s') !== $validated['updated_at']) {
+            $this->authorize('update', $fresh);
+
+            if ($fresh->lock_version !== (int) $validated['lock_version']) {
                 throw ValidationException::withMessages([
-                    'updated_at' => __('This case was updated by someone else while you were editing. Reload the page to see the latest version before saving again.'),
+                    'lock_version' => __('This case was updated by someone else while you were editing. Reload the page to see the latest version before saving again.'),
                 ]);
             }
 
-            $case->update(collect($validated)->except(['updated_at', 'reason'])->all());
+            $onBehalf = $request->user()->isSupervisor() && $fresh->investigator_id !== $request->user()->id;
+
+            if ($fresh->status !== $validated['status']
+                && ($fresh->status === CaseModel::STATUS_CLOSED || $validated['status'] === CaseModel::STATUS_CLOSED)) {
+                $this->authorize('changeClosure', $fresh);
+                throw ValidationException::withMessages([
+                    'status' => __('Use Close case or Reopen case on case details to change the closure status.'),
+                ]);
+            }
+
+            $previousClassification = $fresh->is_torture_case;
+            $fresh->fill(collect($validated)->except(['lock_version', 'reason', 'victims', 'respondents', 'complainants'])->all());
+            if ($fresh->isDirty('is_torture_case') && $fresh->is_torture_case !== true && $fresh->timeline?->extension_60th_days !== null) {
+                throw ValidationException::withMessages([
+                    'is_torture_case' => __('Clear the recorded external extension in the timeline editor before changing this classification to No or Unknown.'),
+                ]);
+            }
+            $fresh->lock_version++;
+            $fresh->save();
+
+            foreach (['victims', 'respondents', 'complainants'] as $group) {
+                foreach ($validated[$group] ?? [] as $row) {
+                    $person = isset($row['id']) ? $fresh->{$group}()->findOrFail($row['id']) : $fresh->{$group}()->make();
+                    if ($row['_remove'] ?? false) {
+                        $person->delete();
+                        AuditLog::record($request->user(), $fresh, AuditLog::ACTION_PEOPLE_REMOVED, notes: $group.':'.$person->id);
+
+                        continue;
+                    }
+                    $new = ! $person->exists;
+                    $person->fill(collect($row)->except(['id', '_remove'])->all());
+                    if ($new || $person->isDirty()) {
+                        $person->save();
+                        AuditLog::record($request->user(), $fresh, $new ? AuditLog::ACTION_PEOPLE_ADDED : AuditLog::ACTION_PEOPLE_UPDATED, notes: $group.':'.$person->id);
+                    }
+                }
+            }
+
+            if ($previousClassification !== $fresh->is_torture_case) {
+                AuditLog::record($request->user(), $fresh, AuditLog::ACTION_CLASSIFICATION_CHANGED,
+                    notes: json_encode(['from' => $previousClassification, 'to' => $fresh->is_torture_case], JSON_THROW_ON_ERROR));
+            }
 
             if ($onBehalf) {
-                AuditLog::record($request->user(), $case, AuditLog::ACTION_EDIT_ON_BEHALF, notes: $validated['reason']);
+                AuditLog::record($request->user(), $fresh, AuditLog::ACTION_EDIT_ON_BEHALF, notes: $validated['reason']);
             } else {
-                AuditLog::record($request->user(), $case, AuditLog::ACTION_EDIT);
+                AuditLog::record($request->user(), $fresh, AuditLog::ACTION_EDIT);
             }
         });
 
         return redirect()
-            ->route('cases.show', $case)
+            ->route($request->query('classification') === 'unknown' ? 'cases.index' : 'cases.show',
+                $request->query('classification') === 'unknown' ? ['classification' => 'unknown'] : $case)
             ->with('status', __('Case updated.'));
+    }
+
+    public function changeClosure(ChangeCaseClosureRequest $request, CaseModel $case)
+    {
+        $this->authorize('changeClosure', $case);
+        $validated = $request->validated();
+
+        DB::transaction(function () use ($request, $case, $validated) {
+            $fresh = CaseModel::whereKey($case->getKey())->lockForUpdate()->firstOrFail();
+            $this->authorize('changeClosure', $fresh);
+
+            if ($fresh->lock_version !== (int) $validated['lock_version']) {
+                throw ValidationException::withMessages([
+                    'lock_version' => __('This case has changed. Review the latest case details before trying again.'),
+                ]);
+            }
+
+            $closing = $validated['status'] === CaseModel::STATUS_CLOSED;
+            if (($fresh->status === CaseModel::STATUS_CLOSED) === $closing) {
+                throw ValidationException::withMessages([
+                    'status' => __('Choose an active status when reopening, or use Edit case for ordinary status changes.'),
+                ]);
+            }
+
+            $fresh->status = $validated['status'];
+            $fresh->lock_version++;
+            $fresh->save();
+
+            AuditLog::record($request->user(), $fresh, AuditLog::ACTION_EDIT);
+            AuditLog::record($request->user(), $fresh, $closing
+                ? AuditLog::ACTION_CASE_CLOSED
+                : AuditLog::ACTION_CASE_REOPENED);
+        });
+
+        return to_route('cases.show', $case)->with('status', $validated['status'] === CaseModel::STATUS_CLOSED
+            ? __('Case closed.')
+            : __('Case reopened.'));
     }
 
     /**
@@ -212,99 +349,6 @@ class CaseController extends Controller
     }
 
     /**
-     * Ask a supervisor to close this case.
-     *
-     * The Maker half of maker-checker. Proposing decides nothing on its own,
-     * so it needs no confirmation page of its own — the case simply parks at
-     * STATUS_PENDING_CLOSURE until a supervisor rules on it.
-     */
-    public function proposeClosure(Request $request, CaseModel $case)
-    {
-        $this->authorize('proposeClosure', $case);
-
-        // Proposing twice would copy "Pending Closure" into
-        // status_before_closure and destroy the value a rejection has to
-        // restore. A double submit is a slip, not an attack, so it is turned
-        // away with a message rather than a 403.
-        if (in_array($case->status, [CaseModel::STATUS_PENDING_CLOSURE, CaseModel::STATUS_CLOSED], true)) {
-            return redirect()
-                ->route('cases.show', $case)
-                ->with('status', __('This case is already :status.', ['status' => $case->status]));
-        }
-
-        DB::transaction(function () use ($request, $case) {
-            $case->update([
-                'status_before_closure' => $case->status,
-                'status' => CaseModel::STATUS_PENDING_CLOSURE,
-            ]);
-
-            AuditLog::record($request->user(), $case, AuditLog::ACTION_CLOSURE_PROPOSED);
-        });
-
-        return redirect()
-            ->route('cases.show', $case)
-            ->with('status', __('Closure proposed. A supervisor has to confirm it before the case closes.'));
-    }
-
-    /**
-     * Show a supervisor the proposed closure they are being asked to rule on.
-     *
-     * A real page rather than a scripted dialog, following confirm-delete:
-     * the confirmation step has to survive with scripting off.
-     */
-    public function closureReview(CaseModel $case)
-    {
-        $this->authorize('resolveClosure', $case);
-
-        // Authorized first, so someone who may not rule on closures gets a 403
-        // either way and learns nothing about whether one is pending.
-        abort_unless($case->status === CaseModel::STATUS_PENDING_CLOSURE, 404);
-
-        return view('cases.confirm-closure', ['case' => $case]);
-    }
-
-    /**
-     * Confirm or reject a proposed closure.
-     *
-     * The Checker half. Rejecting puts the case back exactly where it was,
-     * which is what status_before_closure exists for — a case that was under
-     * investigation should not look like it regressed to intake because
-     * someone asked to close it.
-     */
-    public function resolveClosure(Request $request, CaseModel $case)
-    {
-        $this->authorize('resolveClosure', $case);
-
-        abort_unless($case->status === CaseModel::STATUS_PENDING_CLOSURE, 404);
-
-        $decision = $request->validate([
-            'decision' => ['required', Rule::in(['confirm', 'reject'])],
-        ])['decision'];
-
-        DB::transaction(function () use ($request, $case, $decision) {
-            $case->update([
-                // The fallback only bites on a case parked at Pending Closure
-                // by something other than propose() — seed data, or a hand
-                // edit in the database.
-                'status' => $decision === 'confirm'
-                    ? CaseModel::STATUS_CLOSED
-                    : ($case->status_before_closure ?? CaseModel::STATUS_DOCKETED),
-                'status_before_closure' => null,
-            ]);
-
-            AuditLog::record($request->user(), $case, $decision === 'confirm'
-                ? AuditLog::ACTION_CLOSURE_CONFIRMED
-                : AuditLog::ACTION_CLOSURE_REJECTED);
-        });
-
-        return redirect()
-            ->route('cases.show', $case)
-            ->with('status', $decision === 'confirm'
-                ? __('Case closed.')
-                : __('Closure rejected. The case is back with its investigator.'));
-    }
-
-    /**
      * Show the reassignment form.
      */
     public function reassignForm(Request $request, CaseModel $case)
@@ -326,9 +370,15 @@ class CaseController extends Controller
         $this->authorize('reassign', $case);
 
         DB::transaction(function () use ($request, $case) {
-            $case->update($request->validated());
+            $fresh = CaseModel::whereKey($case->getKey())->lockForUpdate()->firstOrFail();
 
-            AuditLog::record($request->user(), $case, AuditLog::ACTION_UPDATE);
+            $this->authorize('reassign', $fresh);
+
+            $fresh->fill($request->validated());
+            $fresh->lock_version++;
+            $fresh->save();
+
+            AuditLog::record($request->user(), $case, AuditLog::ACTION_CASE_REASSIGNED);
         });
 
         return redirect()
@@ -352,7 +402,7 @@ class CaseController extends Controller
      * enforces the same set server-side, so a rejected/pending/deactivated
      * id can't be POSTed straight past this list either.
      *
-     * @return \Illuminate\Database\Eloquent\Collection<int, User>
+     * @return Collection<int, User>
      */
     protected function assignableInvestigators(User $user)
     {

@@ -77,7 +77,7 @@ class CaseSupervisorActionsTest extends TestCase
         $this->actingAs($supervisor)
             ->get(route('cases.index'))
             ->assertOk()
-            ->assertSee('No cases to show.');
+            ->assertSee('No cases available');
 
         $this->actingAs($supervisor)
             ->get(route('cases.index'))
@@ -157,7 +157,7 @@ class CaseSupervisorActionsTest extends TestCase
         $this->assertDatabaseHas('audit_logs', [
             'user_id' => $supervisor->id,
             'case_id' => $case->id,
-            'action_performed' => AuditLog::ACTION_UPDATE,
+            'action_performed' => AuditLog::ACTION_CASE_REASSIGNED,
         ]);
     }
 
@@ -232,7 +232,7 @@ class CaseSupervisorActionsTest extends TestCase
         $case->refresh();
 
         $this->assertSame($investigator->id, $case->investigator_id);
-        $this->assertDatabaseMissing('audit_logs', ['action_performed' => AuditLog::ACTION_UPDATE]);
+        $this->assertDatabaseMissing('audit_logs', ['action_performed' => AuditLog::ACTION_CASE_REASSIGNED]);
         $this->assertSame(2, AuditLog::where('user_id', $investigator->id)
             ->where('case_id', $case->id)
             ->where('action_performed', AuditLog::ACTION_ACCESS_DENIED)
@@ -243,7 +243,9 @@ class CaseSupervisorActionsTest extends TestCase
     {
         $investigator = User::factory()->investigator()->create();
         $colleague = User::factory()->investigator()->create();
-        $case = CaseModel::factory()->assignedTo($investigator)->create(['docket_no' => 'CHR-VIII-2026-0400']);
+        $case = CaseModel::factory()->assignedTo($investigator)->create([
+            'docket_no' => 'CHR-VIII-2026-0400', 'status' => CaseModel::STATUS_DOCKETED,
+        ]);
 
         $this->actingAs($investigator)
             ->put(route('cases.update', $case), [
@@ -253,7 +255,7 @@ class CaseSupervisorActionsTest extends TestCase
                 'complexity_weight' => 2,
                 'investigator_id' => $colleague->id,
                 'docket_no' => 'CHR-VIII-2026-9999',
-                'updated_at' => $case->updated_at->format('Y-m-d H:i:s'),
+                'lock_version' => $case->lock_version,
             ])
             ->assertRedirect(route('cases.show', $case));
 
@@ -274,7 +276,7 @@ class CaseSupervisorActionsTest extends TestCase
                 'incident_details' => 'Corrected details',
                 'status' => 'Under investigation',
                 'complexity_weight' => 4,
-                'updated_at' => $case->updated_at->format('Y-m-d H:i:s'),
+                'lock_version' => $case->lock_version,
             ])
             ->assertRedirect(route('cases.show', $case))
             ->assertSessionHasNoErrors();
@@ -290,7 +292,7 @@ class CaseSupervisorActionsTest extends TestCase
 
     /**
      * The two acts stay apart in the trail. Collapsing ACTION_EDIT back into
-     * ACTION_UPDATE would leave "the title was corrected" and "the case
+     * ACTION_CASE_REASSIGNED would leave "the title was corrected" and "the case
      * changed hands" reading identically.
      */
     public function test_an_edit_and_a_reassignment_are_not_the_same_entry(): void
@@ -306,7 +308,7 @@ class CaseSupervisorActionsTest extends TestCase
             ])
             ->assertSessionHasNoErrors();
 
-        $this->assertDatabaseHas('audit_logs', ['action_performed' => AuditLog::ACTION_UPDATE]);
+        $this->assertDatabaseHas('audit_logs', ['action_performed' => AuditLog::ACTION_CASE_REASSIGNED]);
         $this->assertDatabaseMissing('audit_logs', ['action_performed' => AuditLog::ACTION_EDIT]);
     }
 

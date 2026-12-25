@@ -6,6 +6,8 @@ use App\Models\AuditLog;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 /**
@@ -16,6 +18,34 @@ use Tests\TestCase;
 class AdminUserAccountTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_array_role_validation_error_can_be_corrected(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $target = User::factory()->investigator()->create();
+        $roleId = $target->role_id;
+        $this->actingAs($admin)->from(route('admin.users.index'))
+            ->put(route('admin.users.role', $target), ['_feedback_form' => 'role-'.$target->id, 'role_id' => ['invalid']])
+            ->assertRedirect(route('admin.users.index'))->assertSessionHasErrors('role_id');
+        $this->get(route('admin.users.index'))->assertOk()->assertSee('aria-invalid="true"', false);
+        $this->assertSame($roleId, $target->fresh()->role_id);
+    }
+
+    public function test_old_role_input_is_restored_only_in_the_submitted_row(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $target = User::factory()->investigator()->create();
+        $other = User::factory()->investigator()->create();
+        $role = User::factory()->supervisor()->create()->role;
+        $response = $this->actingAs($admin)->withSession(['_old_input' => [
+            '_feedback_form' => 'role-'.$target->id, 'role_id' => $role->id,
+        ]])->get(route('admin.users.index'))->assertOk();
+        $html = $response->getContent();
+        preg_match('/<select id="role_id_'.$target->id.'"[^>]*>(.*?)<\/select>/s', $html, $targetSelect);
+        preg_match('/<select id="role_id_'.$other->id.'"[^>]*>(.*?)<\/select>/s', $html, $otherSelect);
+        $this->assertMatchesRegularExpression('/value="'.$role->id.'" selected/', $targetSelect[1]);
+        $this->assertDoesNotMatchRegularExpression('/value="'.$role->id.'" selected/', $otherSelect[1]);
+    }
 
     public function test_non_admins_get_403_on_every_admin_route(): void
     {
@@ -171,10 +201,21 @@ class AdminUserAccountTest extends TestCase
         $this->assertTrue($admin->fresh()->is_active);
     }
 
-    public function test_password_reset_actually_changes_the_credential(): void
+    public function test_password_reset_changes_the_credential_and_revokes_existing_logins(): void
     {
         $admin = User::factory()->admin()->create();
-        $investigator = User::factory()->investigator()->create(['username' => 'reset-me', 'password' => 'password']);
+        $investigator = User::factory()->investigator()->create([
+            'username' => 'reset-me',
+            'password' => 'password',
+            'remember_token' => 'old-remember-token',
+        ]);
+
+        DB::table('sessions')->insert([
+            'id' => 'target-session',
+            'user_id' => $investigator->id,
+            'payload' => 'x',
+            'last_activity' => time(),
+        ]);
 
         $this->actingAs($admin)
             ->put(route('admin.users.password', $investigator), [
@@ -182,6 +223,12 @@ class AdminUserAccountTest extends TestCase
                 'password_confirmation' => 'brand-new-password',
             ])
             ->assertRedirect(route('admin.users.index'));
+
+        $investigator->refresh();
+
+        $this->assertTrue(Hash::check('brand-new-password', $investigator->password));
+        $this->assertNotSame('old-remember-token', $investigator->remember_token);
+        $this->assertDatabaseMissing('sessions', ['user_id' => $investigator->id]);
 
         $this->post('/logout');
 
@@ -199,5 +246,8 @@ class AdminUserAccountTest extends TestCase
             'case_id' => null,
             'action_performed' => AuditLog::ACTION_ACCOUNT_PASSWORD_RESET,
         ]);
+        $this->assertSame(1, AuditLog::where('action_performed', AuditLog::ACTION_ACCOUNT_PASSWORD_RESET)
+            ->where('target_user_id', $investigator->id)
+            ->count());
     }
 }

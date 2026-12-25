@@ -4,9 +4,10 @@
 // override its output. Everything here is app-specific and has no Bootstrap
 // equivalent worth bending into shape.
 
-// Cards sit on a tinted body background, so a hairline border alone reads flat.
+// Flat panels keep dense records distinct without decorative elevation.
 .card {
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    box-shadow: none;
+    border-radius: $border-radius-lg;
 }
 
 // The first Tab stop was the brand link on every page, with no way past the nav.
@@ -35,36 +36,245 @@
     align-items: center;
     gap: 0.5rem;
     font-weight: 700;
+    font-family: $headings-font-family;
 }
 
 .brand-mark {
-    display: grid;
+    display: inline-grid;
     place-items: center;
-    width: 1.75rem;
-    height: 1.75rem;
-    border-radius: 0.5rem;
-    background: linear-gradient(135deg, $casetrack-navy, $primary);
-    color: #fff;
-    font-size: 0.8rem;
+    width: 2rem;
+    height: 2rem;
+    flex-shrink: 0;
+    border-radius: $border-radius-sm;
+    background: $casetrack-gold;
+    color: $casetrack-navy;
+    font-size: 1rem;
+}
+
+h1, .h1 {
     font-weight: 700;
 }
 
-.navbar-light .navbar-nav .nav-link {
-    border-radius: $border-radius-sm;
-    padding-inline: 0.75rem;
+.form-label, .table-data th {
+    font-weight: 600;
+}
 
-    &.active {
-        color: $primary;
-        background-color: rgba($primary, 0.08);
+.form-guidance, .import-help p, .import-help .form-text {
+    max-width: 70ch;
+    text-wrap: pretty;
+}
+
+.filter-panel > .card-body {
+    padding: 0.75rem;
+}
+
+.filter-fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.5rem;
+
+    > .filter-field {
+        flex: 1 1 11rem;
+        min-width: 0;
     }
+
+    .form-label {
+        margin-bottom: 0.25rem;
+    }
+}
+
+.filter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.account-role-form {
+    .form-select {
+        width: 10rem;
+        flex: 0 0 10rem;
+    }
+
+    .btn {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+}
+
+.accounts-table {
+    min-width: 64rem;
+
+    .btn, .badge {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+}
+
+.calculation-details summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.workspace-nav {
+    background: $casetrack-navy;
+
+    .navbar-brand {
+        color: $casetrack-gold;
+        padding-block: 0.6rem;
+    }
+
+    .nav-link {
+        color: #fff;
+        border-radius: $border-radius-sm;
+        padding: 0.65rem 0.75rem;
+
+        &:hover, &:focus-visible {
+            color: #fff;
+            background: $casetrack-navy-light;
+        }
+
+        &.active {
+            color: #fff;
+            background: $primary;
+            text-decoration: underline;
+            text-underline-offset: 0.3em;
+        }
+    }
+
+    .navbar-toggler {
+        color: #fff;
+        border-color: rgba(255, 255, 255, 0.6);
+        font-size: 1rem;
+        min-height: 44px;
+    }
+
+    :focus-visible {
+        outline: 3px solid $casetrack-gold;
+        outline-offset: 3px;
+    }
+
+    .dropdown-menu :focus-visible {
+        outline-color: $primary;
+        outline-offset: -3px;
+    }
+}
+
+.account-toggle {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 0.5rem;
+    background: transparent;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-width: 20rem;
+
+    span {
+        grid-column: 1;
+    }
+
+    &::after {
+        grid-column: 2;
+        grid-row: 1 / 3;
+    }
+}
+
+.account-role {
+    display: block;
+    font-size: 0.875rem;
+}
+
+.account-identity {
+    max-width: 20rem;
+    overflow-wrap: anywhere;
+}
+
+.page-heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+
+    h1 {
+        font-size: $h1-font-size;
+        font-weight: 700;
+        margin-bottom: 0.25rem;
+        overflow-wrap: anywhere;
+    }
+}
+
+.section-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    border-bottom: 1px solid $card-border-color;
+    margin-bottom: 1.25rem;
+
+    a {
+        padding: 0.65rem 0.25rem;
+        font-weight: 600;
+
+        &[aria-current] {
+            border-bottom: 3px solid $primary;
+        }
+    }
+}
+
+.case-section {
+    scroll-margin-top: 1rem;
+}
+
+.case-record dd, .case-record p {
+    overflow-wrap: anywhere;
+}
+
+.table-responsive:focus-visible, .case-section:focus-visible {
+    outline: 3px solid $primary;
+    outline-offset: 3px;
+}
+
+// Keep absolutely positioned screen-reader labels inside the scrolling region.
+.table-responsive {
+    position: relative;
+}
+
+// Both bars share one zero-based scale; labels and values remain plain text.
+.analytics-bar-track {
+    height: 1.5rem;
+    background: $casetrack-slate-bg;
+    border-radius: $border-radius-sm;
+    overflow: hidden;
+}
+
+.analytics-bar {
+    height: 100%;
+    background: $primary;
+}
+
+.analytics-bar--resolved {
+    background: $casetrack-navy;
+}
+
+.analytics-value {
+    font-size: 2rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: $casetrack-navy;
 }
 
 // ---------------------------------------------------------------- identity bar
 
 .identity-bar {
-    background: linear-gradient(135deg, $casetrack-navy 0%, $casetrack-navy-light 100%);
+    background: #fff;
+    border: 1px solid $card-border-color;
     border-radius: $border-radius-lg;
-    color: #fff;
+    color: $casetrack-navy;
     padding: 1.5rem;
 }
 
@@ -77,11 +287,10 @@
 
 .identity-bar__eyebrow {
     display: block;
-    color: rgba(255, 255, 255, 0.72);
-    font-size: 0.72rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    color: $casetrack-navy;
+    font-size: $h1-font-size;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
 }
 
 .identity-bar__name {
@@ -89,29 +298,118 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
-    font-size: 1.5rem;
+    font-size: $h2-font-size;
     font-weight: 700;
     line-height: 1.25;
 }
 
 .identity-bar__meta {
-    color: rgba(255, 255, 255, 0.72);
-    font-size: 0.8rem;
+    color: $text-muted;
+    font-size: 0.875rem;
 }
 
 .identity-bar__divider {
-    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    border-top: 1px solid $card-border-color;
     margin: 1.25rem 0 1rem;
+}
+
+// A strong page anchor above a light, readable strip of caseload figures.
+.identity-bar--highlighted {
+    .identity-bar__heading {
+        margin: -1.5rem -1.5rem 1.25rem;
+        padding: 1.5rem;
+        border-radius: $border-radius-lg $border-radius-lg 0 0;
+        background: $casetrack-navy;
+        color: #fff;
+    }
+
+    .identity-bar__eyebrow {
+        color: #fff;
+    }
+
+    .identity-bar__meta {
+        color: rgba(255, 255, 255, 0.85);
+    }
+
+    .identity-bar__divider {
+        display: none;
+    }
+
+    .avatar-initials {
+        background: $casetrack-gold;
+        border-color: $casetrack-gold;
+        color: $casetrack-navy;
+    }
+
+    .role-pill {
+        background: $casetrack-navy-light;
+        border-color: rgba(255, 255, 255, 0.4);
+    }
+
+    .btn-primary {
+        background: #fff;
+        border-color: #fff;
+        color: $casetrack-navy;
+
+        &:hover, &:active {
+            background: $casetrack-slate-bg;
+            border-color: $casetrack-slate-bg;
+            color: $casetrack-navy;
+        }
+    }
+
+    .btn-outline-primary {
+        color: #fff;
+        border-color: #fff;
+
+        &:hover, &:active {
+            color: $casetrack-navy;
+            background: #fff;
+        }
+    }
+
+    .identity-bar__heading :focus-visible {
+        outline: 3px solid $casetrack-gold;
+        outline-offset: 3px;
+    }
+
+    .stat-tile {
+        height: 100%;
+        padding: 0.75rem;
+        border-radius: $border-radius-sm;
+    }
+
+    .stat-tile--primary {
+        background: $casetrack-slate-bg;
+    }
+
+    .stat-tile--overdue {
+        background: $casetrack-red-bg;
+        color: $casetrack-red;
+
+        .stat-tile__label, .stat-tile__icon svg {
+            color: $casetrack-red;
+        }
+    }
+
+    .stat-tile--due-soon {
+        background: $casetrack-amber-bg;
+        color: $casetrack-amber;
+
+        .stat-tile__label, .stat-tile__note, .stat-tile__icon svg {
+            color: $casetrack-amber;
+        }
+    }
 }
 
 // A role pill, not a Bootstrap badge — those are too heavy on the dark ground.
 .role-pill {
     display: inline-block;
     padding: 0.15rem 0.6rem;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    background-color: rgba(255, 255, 255, 0.12);
-    font-size: 0.72rem;
+    border-radius: $border-radius-sm;
+    border: 1px solid $card-border-color;
+    background-color: $body-bg;
+    font-size: 0.875rem;
     font-weight: 600;
     letter-spacing: 0.02em;
 }
@@ -124,8 +422,8 @@
     width: 2.75rem;
     height: 2.75rem;
     border-radius: 50%;
-    background-color: rgba(255, 255, 255, 0.16);
-    border: 1px solid rgba(255, 255, 255, 0.25);
+    background-color: $body-bg;
+    border: 1px solid $card-border-color;
     font-weight: 700;
     font-size: 0.95rem;
 }
@@ -133,52 +431,93 @@
 // ------------------------------------------------------------------ stat tiles
 
 .stat-tile {
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    column-gap: 0.7rem;
+
+    > span:last-child {
+        display: contents;
+    }
 }
 
 .stat-tile__icon {
+    // Center beside the label and count; supporting notes must not lower the icon.
+    grid-column: 1;
+    grid-row: 1 / 3;
+    align-self: center;
     display: grid;
     place-items: center;
     flex: 0 0 auto;
     width: 2.25rem;
     height: 2.25rem;
     border-radius: $border-radius-sm;
-    background-color: rgba(255, 255, 255, 0.12);
+    background-color: $body-bg;
 
     svg {
         width: 1.1rem;
         height: 1.1rem;
-        color: rgba(255, 255, 255, 0.85);
+        color: $casetrack-navy;
     }
 }
 
 .stat-tile__label {
+    grid-column: 2;
+    grid-row: 1;
     display: block;
-    color: rgba(255, 255, 255, 0.72);
-    font-size: 0.72rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    color: $text-muted;
+    font-size: 0.875rem;
+
 }
 
 .stat-tile__value {
+    grid-column: 2;
+    grid-row: 2;
     display: block;
-    font-size: 1.35rem;
+    font-size: 2rem;
+    font-variant-numeric: tabular-nums;
     font-weight: 700;
     line-height: 1.2;
 }
 
-// Awaiting approval is a subset of the active count, never an addition to it.
-//
-// .72 rather than a fainter tint: at .55 this measured 4.45:1 against the
-// gradient at the leftmost tile position — a real 1.4.3 failure at 375px, where
-// the bar is narrowest and the ground darkest. Font size carries the hierarchy
-// here instead of opacity.
 .stat-tile__note {
+    grid-column: 2;
+    grid-row: 3;
     display: block;
-    color: rgba(255, 255, 255, 0.72);
-    font-size: 0.68rem;
+    color: $text-muted;
+    font-size: 0.875rem;
+}
+
+// Dashboard refinements stay local; Alerts shares the identity and stat components.
+.dashboard {
+    .identity-bar__eyebrow, .stat-tile__value, .analytics-value, h1 {
+        font-weight: 600;
+    }
+
+    .identity-bar__name {
+        font-weight: 400;
+    }
+
+    .identity-bar__heading {
+        margin-bottom: 1.5rem;
+    }
+
+    .stat-tile {
+        display: block;
+        padding: 1rem;
+    }
+
+    .card-body {
+        padding: 1.5rem;
+    }
+
+    .card-header {
+        padding: 1rem 1.5rem;
+    }
+
+    .role-pill {
+        padding: 0.25rem 0.5rem;
+        letter-spacing: normal;
+    }
 }
 
 // -------------------------------------------------------- status distribution
@@ -218,16 +557,32 @@
     background-color: $casetrack-red-bg;
 }
 
-// The stat tile promises that N cases await approval; without this the table
-// gives those rows nothing to distinguish them and the promise goes unmet.
-//
-// The row tint itself is Bootstrap's .table-warning, applied in the markup:
+// The alerts stat tile promises N overdue cases; without something in the
+// table those rows have nothing to distinguish them. The row tint itself is
+// Bootstrap's .table-warning, applied in the markup alongside .row-pending —
 // striping sets --bs-table-bg-type through a higher-specificity selector
-// (.table-striped > tbody > tr:nth-of-type(odd) > *), so a custom box-shadow
-// here loses to it silently. Bootstrap's own row variant is designed to compose
-// with striping, so this only adds the edge accent on top of it.
-.row-pending > :first-child {
-    border-left: 3px solid $casetrack-amber;
+// (.table-striped > tbody > tr:nth-of-type(odd) > *), so that tint already
+// survives striping on its own and needs nothing added here.
+//
+// This used to add a 3px border-left in the docket cell — the single most
+// recognizable "AI-generated UI" tell there is, per the design detector, and
+// it was wrong in one more way besides: hardcoded to amber, so /alerts'
+// Overdue rows (a red-meaning state) got an amber edge. A row-flag icon in
+// the same cell replaces it, reusing the alert-triangle glyph the stat tile
+// uses instead of inventing a second visual language.
+.row-flag {
+    display: inline-flex;
+    margin-right: 0.35rem;
+    vertical-align: -2px;
+
+    svg {
+        width: 0.85rem;
+        height: 0.85rem;
+    }
+
+    &--red {
+        color: $casetrack-red;
+    }
 }
 
 // ------------------------------------------------------------------ wide pages
@@ -244,7 +599,7 @@
 // would otherwise leave only the 12px gutter.
 .container-wide {
     max-width: 1400px;
-    padding-inline: 2rem;
+    padding-inline: clamp(1rem, 3vw, 2.5rem);
 }
 
 // ----------------------------------------------------------------- data tables
@@ -269,6 +624,16 @@
         overflow-wrap: anywhere;
     }
 
+    // Without a floor, an ordinary multi-word title absorbs the same squeeze
+    // .text-nowrap was fixed for above: at 375–704px it shrank to where
+    // overflow-wrap: anywhere broke every word into single characters, because
+    // nothing forced the table past the wrapper's width to trigger its scroll
+    // first. This floor is sized for a normal title to keep wrapping at spaces;
+    // .table-responsive still takes over for anything that needs more.
+    td.col-title {
+        min-width: 14rem;
+    }
+
     // The action column takes its content's width and no more. `width: 1%` is
     // the auto-layout idiom for "give this column its minimum" — the browser
     // cannot honour 1% without breaking the content, so it settles at the button.
@@ -285,7 +650,7 @@
 // say something the reader then had to reassemble.
 .cell-sub {
     display: block;
-    font-size: 0.78rem;
+    font-size: 0.875rem;
 }
 
 // --------------------------------------------------------------- weight meter
@@ -320,4 +685,548 @@
     width: 1.125rem;
     height: 1.125rem;
     vertical-align: -0.125em;
+}
+
+// Shared institutional treatment, including reports, imports and account pages.
+.analytics-overview {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    border: 1px solid $card-border-color;
+    border-radius: $border-radius-lg;
+    overflow: hidden;
+}
+
+.analytics-lead, .analytics-context {
+    padding: clamp(1.5rem, 3vw, 2.5rem);
+
+    h2 {
+        font-size: 1.25rem;
+        margin-bottom: 1rem;
+    }
+}
+
+.analytics-lead {
+    color: #fff;
+    background: $casetrack-navy;
+
+    > p:last-child {
+        color: rgba(255, 255, 255, 0.85);
+        max-width: 48ch;
+    }
+}
+
+.analytics-lead__value {
+    font-family: $headings-font-family;
+    font-size: clamp(2.5rem, 5vw, 3.5rem);
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 1rem;
+    overflow-wrap: anywhere;
+}
+
+.analytics-context {
+    background: #fff;
+}
+
+.analytics-pie {
+    display: block;
+    width: min(100%, 14rem);
+    margin: 1.5rem auto;
+}
+
+.analytics-pie__pending {
+    fill: #cbd5e1;
+}
+
+.analytics-pie__resolved {
+    stroke: $casetrack-navy;
+}
+
+.analytics-pie-legend {
+    font-size: 0.875rem;
+
+    > div {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 0.25rem 0.75rem;
+        margin-bottom: 0.75rem;
+    }
+
+    dt {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-weight: 400;
+    }
+
+    dd {
+        margin: 0;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.analytics-swatch {
+    width: 0.75rem;
+    height: 0.75rem;
+    flex-shrink: 0;
+    border: 1px solid $casetrack-slate;
+    border-radius: 2px;
+
+    &--resolved { background: $casetrack-navy; }
+    &--pending { background: #cbd5e1; }
+}
+
+.analytics-chart-empty {
+    margin-block: 2rem;
+}
+
+@media (max-width: 767.98px) {
+    .analytics-overview { grid-template-columns: minmax(0, 1fr); }
+}
+
+::selection {
+    background: $casetrack-navy;
+    color: #fff;
+}
+
+body {
+    accent-color: $primary;
+    scrollbar-color: $casetrack-slate #eef2f7;
+}
+
+a {
+    text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+    outline: 3px solid $secondary;
+    outline-offset: 3px;
+}
+
+.form-control, .form-select {
+    caret-color: $primary;
+}
+
+.form-control:focus-visible, .form-select:focus-visible, .form-check-input:focus-visible {
+    border-color: $secondary;
+    outline: 3px solid $secondary;
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+.btn, .page-link, .dropdown-item {
+    min-height: 44px;
+}
+
+.alerts-calendar-actions .btn:focus-visible {
+    outline: 3px solid $secondary;
+}
+
+.alerts-calendar {
+    table-layout: fixed;
+
+    &__day {
+        display: flex;
+        flex-direction: column;
+        min-height: 44px;
+        padding: 0.25rem 0.125rem;
+        text-align: center;
+    }
+
+    .alerts-calendar__day:focus-visible {
+        outline: 3px solid currentColor;
+        outline-offset: -3px;
+        box-shadow: none;
+    }
+}
+
+.submit-label {
+    display: inline-grid;
+
+    > span { grid-area: 1 / 1; }
+    [data-label-pending] { visibility: hidden; }
+}
+
+[data-submitting] .submit-label {
+    [data-label-normal] { visibility: hidden; }
+    [data-label-pending] { visibility: visible; }
+}
+
+[data-submit-feedback] [aria-disabled="true"] {
+    opacity: $btn-disabled-opacity;
+    cursor: wait;
+}
+
+.btn-sm {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.card-header {
+    padding: 1rem 1.25rem;
+    color: $casetrack-navy;
+    font-weight: 600;
+    border-bottom-color: $card-border-color;
+}
+
+.card-body {
+    padding: 1.25rem;
+}
+
+.table {
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    --bs-table-striped-bg: #f7f8fa;
+
+    > :not(caption) > * > * {
+        padding: 0.75rem;
+    }
+
+    thead th {
+        color: $casetrack-navy;
+        background: $body-bg;
+        font-weight: 600;
+    }
+}
+
+.table-responsive {
+    border-radius: $border-radius-sm;
+}
+
+.badge {
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
+    border-radius: $border-radius-sm;
+}
+
+.deadline-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    white-space: nowrap;
+
+    .ct-icon {
+        width: 0.875rem;
+        height: 0.875rem;
+    }
+}
+
+.case-profile-grid {
+    display: grid;
+    gap: 0 1.5rem;
+    align-items: start;
+}
+
+.case-profile-main, .case-profile-grid > section {
+    min-width: 0;
+}
+
+@media (min-width: 1200px) {
+    .case-profile-grid {
+        grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    }
+}
+
+.auth-layout {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: grid;
+}
+
+.auth-identity {
+    background: $casetrack-navy;
+    color: #fff;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+
+    .navbar-brand {
+        color: #fff;
+        align-self: flex-start;
+        text-decoration: none;
+    }
+
+    a:focus-visible {
+        outline-color: $casetrack-gold;
+    }
+}
+
+.auth-identity__message {
+    display: none;
+    margin-top: auto;
+    padding-top: 6rem;
+    max-width: 31rem;
+
+    h2 {
+        font-size: clamp(1.65rem, 2.3vw, 2.4rem);
+        line-height: 1.3;
+        font-weight: 700;
+        margin-bottom: 1.25rem;
+    }
+
+    > p {
+        color: rgba(255, 255, 255, 0.8);
+        margin-bottom: 2rem;
+    }
+
+    .auth-identity__notice {
+        margin: 1.5rem 0 0;
+        font-size: 0.875rem;
+    }
+}
+
+.auth-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.3);
+    font-size: 0.875rem;
+
+    span {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+}
+
+.auth-content {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 2.5rem 1.25rem;
+    min-width: 0;
+}
+
+.auth-form {
+    width: 100%;
+    max-width: 25rem;
+}
+
+.auth-heading {
+    margin-bottom: 1.75rem;
+
+    h1 {
+        color: $casetrack-navy;
+        margin-bottom: 0.75rem;
+    }
+
+    p {
+        color: $text-muted;
+        margin: 0;
+    }
+}
+
+.auth-panel {
+    background: #fff;
+    padding: 1.5rem;
+    border: 1px solid $card-border-color;
+    border-radius: $border-radius-lg;
+}
+
+.auth-help, .auth-footer {
+    font-size: 0.875rem;
+    margin: 1.25rem 0 0;
+    color: $text-muted;
+}
+
+.auth-heading p, .auth-help, .auth-identity__message p {
+    text-wrap: pretty;
+}
+
+.auth-footer {
+    padding-top: 1.25rem;
+    border-top: 1px solid $card-border-color;
+}
+
+@media (min-width: 992px) {
+    .auth-layout {
+        grid-template-columns: 45% 55%;
+    }
+
+    .auth-identity {
+        padding: 3rem;
+    }
+
+    .auth-identity__message {
+        display: block;
+    }
+
+    .auth-content {
+        padding: 3rem;
+    }
+}
+.form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    margin-top: 1.5rem;
+}
+
+.analytics-filters > summary {
+    padding: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+// Folder view keeps the case identifier and workflow state readable at every size.
+.case-folders {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    gap: 1rem;
+}
+
+.case-folder {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .35rem;
+    height: 100%;
+    padding: 1.25rem;
+    border: 1px solid $border-color;
+    border-radius: .5rem;
+    color: $primary;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+
+    &:hover { background: $body-bg; border-color: $primary; }
+    &:focus-visible { outline: 3px solid $primary; outline-offset: 3px; }
+    &__icon svg { width: 52px; height: 52px; }
+    &__docket { font-weight: 700; }
+    &__title { color: $body-color; font-weight: 600; margin-bottom: .35rem; }
+}
+
+.chr-worksheet {
+    th { min-width: 9rem; vertical-align: middle; }
+    td { min-width: 9rem; white-space: normal; overflow-wrap: anywhere; }
+    a { display: inline-flex; min-height: 44px; align-items: center; }
+}
+
+.worksheet-scroll {
+    max-height: 70vh;
+    overflow: auto;
+
+    .chr-worksheet td.worksheet-narrative { min-width: 16rem; }
+}
+
+.record-help > summary {
+    min-height: 44px;
+    padding: .625rem 0;
+    cursor: pointer;
+}
+
+// Spacing-only refinement for the Cases list and Reports screens.
+.record-spacing {
+    --record-space-sm: 8px;
+    --record-space-md: 16px;
+    --record-space-lg: 24px;
+    padding-inline: var(--record-space-md);
+
+    @media (min-width: 768px) {
+        padding-inline: var(--record-space-lg);
+    }
+
+    @media (max-width: 575.98px) {
+        // Two padded metric tiles leave too little room for their labels on phones.
+        .identity-bar .row > .col { width: 100%; }
+    }
+
+    .page-heading, .section-nav {
+        gap: var(--record-space-sm);
+        margin-bottom: var(--record-space-lg);
+    }
+
+    h1, h2, h3, legend, .form-label {
+        margin-bottom: var(--record-space-sm);
+    }
+
+    .card-body, .card-header, .identity-bar, .stat-tile,
+    .case-folder, .analytics-lead, .analytics-context {
+        padding: var(--record-space-md);
+    }
+
+    .filter-fields, .case-folder, .stat-tile {
+        gap: var(--record-space-sm);
+    }
+
+    .filter-fields .form-label {
+        margin-bottom: var(--record-space-sm);
+    }
+
+    .case-folders {
+        gap: var(--record-space-lg);
+    }
+
+    .case-folder__title { margin-bottom: 0; }
+    .identity-bar__divider { margin-block: var(--record-space-lg); }
+    .identity-bar__meta { margin-top: var(--record-space-sm); }
+    .analytics-chart-empty { margin-block: var(--record-space-lg); }
+
+    .analytics-pie-legend > div {
+        gap: var(--record-space-sm);
+        margin-bottom: var(--record-space-sm);
+    }
+
+    .btn, .page-link, .section-nav a, summary, .chr-worksheet a {
+        min-height: 48px;
+        padding-block: var(--record-space-sm);
+    }
+
+    .btn, .page-link, .section-nav a {
+        padding-inline: var(--record-space-md);
+    }
+
+    .btn-group, .pagination {
+        flex-wrap: wrap;
+        gap: var(--record-space-sm);
+    }
+
+    .btn-group > .btn + .btn, .page-item .page-link { margin-left: 0; }
+    .table > :not(caption) > * > * { padding: var(--record-space-md); }
+    .legend-dot { margin-right: var(--record-space-sm); }
+    .deadline-badge { gap: var(--record-space-sm); }
+
+    .icon-control {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 48px;
+        min-height: 48px;
+        padding: var(--record-space-sm);
+    }
+
+    #case-status { min-height: 48px; }
+    #worksheet-filter-summary { margin-bottom: var(--record-space-md); }
+    .worksheet-status-summary {
+        dl > div { max-width: 100%; }
+        .badge { white-space: normal; overflow-wrap: anywhere; }
+    }
+
+    .filter-controls, .filter-summary { min-width: 0; }
+    // Keep filters and help readable until the enhancement has initialized.
+    &:not(.filters-ready) {
+        .collapse { display: block; }
+        [data-bs-toggle="collapse"], [data-filter-summary] { display: none !important; }
+    }
+    .filter-summary { overflow-wrap: anywhere; }
+    .filter-summary[hidden] { display: none !important; }
+
+    .report-title h1 { margin-bottom: 0; }
+    .report-header-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: var(--record-space-lg);
+
+        > .filter-controls { display: contents !important; }
+        .filter-summary { flex-basis: 100%; order: 1; }
+    }
+    .report-downloads { min-width: 0; max-width: 100%; }
+    .report-help p { margin: 0 0 var(--record-space-sm) !important; }
+    .report-help p:last-child { margin-bottom: 0 !important; }
 }

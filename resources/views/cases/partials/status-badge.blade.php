@@ -6,7 +6,7 @@
     Shared by the dashboard and the case list so the same field cannot render as a
     badge on one page and plain text on the other, one click apart.
 
-    Colour comes from CaseModel::STATUS_COLOURS, the same ratified five-value map
+    Colour comes from CaseModel::STATUS_COLOURS, the same ratified four-value map
     that drives partials/status-distribution.blade.php's bar and legend — a status
     used to collapse to one blue badge here while showing four colours on the
     dashboard, one click away. Anything outside the five still renders (status is
@@ -18,4 +18,4 @@
     $colour = \App\Models\CaseModel::STATUS_COLOURS[$status]
         ?? $ramp[crc32($status) % count($ramp)];
 @endphp
-<span class="badge" style="background-color: {{ $colour }}1a; color: {{ $colour }}; border: 1px solid {{ $colour }}66;">{{ $status }}</span>
+<span class="badge {{ $status === \App\Models\CaseModel::STATUS_CLOSED ? 'badge-soft-slate' : 'badge-soft-blue' }}" style="background-color: {{ $colour }}1a; border: 1px solid {{ $colour }}66;">{{ $status }}</span>

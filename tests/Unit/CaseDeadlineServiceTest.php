@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Models\CaseModel;
 use App\Models\CaseTimeline;
 use App\Services\CaseDeadlineService;
 use Carbon\CarbonImmutable;
@@ -33,6 +34,28 @@ class CaseDeadlineServiceTest extends TestCase
     }
 
     // --------------------------------------------------------- 30-day boundary
+
+    public function test_next_obligation_uses_the_earliest_stored_deadline_and_skips_submissions(): void
+    {
+        $timeline = new CaseTimeline([
+            'date_of_docket' => '2026-07-01',
+            'extension_30_days' => '2026-08-15',
+            'submission_120th_day' => '2026-08-01',
+            'submission_60th_day' => '2026-07-02',
+        ]);
+        $today = CarbonImmutable::parse(self::TODAY);
+        $this->assertSame(120, $this->deadlines->nextOutstandingFor($timeline, $today)['days']);
+        $timeline->submission_120th_day = null;
+        $this->assertSame(30, $this->deadlines->nextOutstandingFor($timeline, $today)['days']);
+        $timeline->date_submission_rop = '2026-07-20';
+        $next = $this->deadlines->nextOutstandingFor($timeline, $today);
+        $this->assertSame(120, $next['days']);
+        $this->assertSame('2026-10-29', $next['deadline']->toDateString());
+        $timeline->date_fir_submitted = '2026-07-25';
+        $this->assertNull($this->deadlines->nextOutstandingFor($timeline, $today));
+        $this->assertNull($this->deadlines->nextOutstandingFor(null, $today));
+        $this->assertNull($this->deadlines->nextOutstandingFor(new CaseTimeline, $today));
+    }
 
     /**
      * The 30-day mark, on the three days that decide its state.
@@ -238,13 +261,9 @@ class CaseDeadlineServiceTest extends TestCase
         );
     }
 
-    public function test_the_sixtieth_day_is_not_a_visible_milestone_while_the_flag_is_off(): void
+    public function test_the_sixtieth_day_is_available_for_classified_cases(): void
     {
-        if (CaseDeadlineService::SIXTY_DAY_ENABLED) {
-            $this->markTestSkipped('The 60-day milestone has been enabled; this gate no longer applies.');
-        }
-
-        $this->assertArrayNotHasKey(
+        $this->assertArrayHasKey(
             CaseDeadlineService::SIXTIETH_DAY,
             CaseDeadlineService::visibleMilestones()
         );
@@ -257,10 +276,6 @@ class CaseDeadlineServiceTest extends TestCase
      */
     public function test_a_case_past_its_sixtieth_day_is_never_reported_overdue_for_it(): void
     {
-        if (CaseDeadlineService::SIXTY_DAY_ENABLED) {
-            $this->markTestSkipped('The 60-day milestone has been enabled; this gate no longer applies.');
-        }
-
         $timeline = $this->docketedDaysAgo(90);
         $timeline->date_submission_rop = $this->today()->subDays(70);
 
@@ -281,7 +296,236 @@ class CaseDeadlineServiceTest extends TestCase
         );
     }
 
+    /**
+     * A torture case (is_torture_case === true) past its 60th day with no RORP filed
+     * is OVERDUE on that milestone.
+     */
+    public function test_a_torture_case_past_its_sixtieth_day_with_no_rorp_is_overdue(): void
+    {
+
+        $timeline = $this->docketedDaysAgo(90);
+        $timeline->date_submission_rop = $this->today()->subDays(70);
+
+        // Verify the fixture is actually past its 60th day
+        $this->assertTrue(
+            CaseDeadlineService::deadlineOn($timeline->date_of_docket, CaseDeadlineService::SIXTIETH_DAY)
+                ->lessThan($this->today()),
+            'The fixture is not actually past its 60th day.'
+        );
+
+        // Attach the classified parent without a database query.
+        $caseMock = new CaseModel;
+        $caseMock->is_torture_case = true;
+        $timeline->setRelation('case', $caseMock);
+
+        $statuses = $this->statusesFor($timeline);
+
+        $this->assertArrayHasKey(CaseDeadlineService::SIXTIETH_DAY, $statuses);
+        $this->assertSame(
+            CaseDeadlineService::STATUS_OVERDUE,
+            $statuses[CaseDeadlineService::SIXTIETH_DAY]['status']
+        );
+        $this->assertSame(
+            CaseDeadlineService::STATUS_OVERDUE,
+            $this->deadlines->caseStatusFor($timeline, $this->today())
+        );
+    }
+
+    /**
+     * A torture case within the 14-day warning window on the 60th day is DUE_SOON.
+     */
+    public function test_a_torture_case_within_sixtieth_day_warning_window_is_due_soon(): void
+    {
+
+        // 60th day is 5 days from today (inside 14-day window)
+        $timeline = $this->docketedDaysAgo(55); // 60 - 5 = 55 days ago
+
+        // Verify the 60th day is in the future (5 days out)
+        $sixtiethDeadline = CaseDeadlineService::deadlineOn($timeline->date_of_docket, CaseDeadlineService::SIXTIETH_DAY);
+        $this->assertTrue(
+            $sixtiethDeadline->greaterThan($this->today()),
+            'The 60th day should be in the future for this test'
+        );
+        $this->assertTrue(
+            $sixtiethDeadline->lessThanOrEqualTo($this->today()->addDays(CaseDeadlineService::WARNING_WINDOW_DAYS)),
+            'The 60th day should be within the warning window'
+        );
+
+        // Attach the classified parent without a database query.
+        $caseMock = new CaseModel;
+        $caseMock->is_torture_case = true;
+        $timeline->setRelation('case', $caseMock);
+
+        $statuses = $this->statusesFor($timeline);
+
+        $this->assertArrayHasKey(CaseDeadlineService::SIXTIETH_DAY, $statuses);
+        $this->assertSame(
+            CaseDeadlineService::STATUS_DUE_SOON,
+            $statuses[CaseDeadlineService::SIXTIETH_DAY]['status']
+        );
+    }
+
+    /**
+     * A torture case with the date_submission_60th_day_rorp set is SUBMITTED
+     * on that milestone, regardless of how overdue the deadline itself is.
+     */
+    public function test_a_torture_case_with_rorp_filed_is_submitted_on_sixtieth_day(): void
+    {
+
+        $timeline = $this->docketedDaysAgo(200); // Well past the 60th day
+        $timeline->date_submission_60th_day_rorp = $this->today()->subDays(5); // Filed 5 days ago
+
+        // Attach the classified parent without a database query.
+        $caseMock = new CaseModel;
+        $caseMock->is_torture_case = true;
+        $timeline->setRelation('case', $caseMock);
+
+        $statuses = $this->statusesFor($timeline);
+
+        $this->assertArrayHasKey(CaseDeadlineService::SIXTIETH_DAY, $statuses);
+        $this->assertSame(
+            CaseDeadlineService::STATUS_SUBMITTED,
+            $statuses[CaseDeadlineService::SIXTIETH_DAY]['status']
+        );
+        $this->assertSame(
+            CaseDeadlineService::STATUS_OVERDUE,
+            $this->deadlines->caseStatusFor($timeline, $this->today())
+        );
+    }
+
+    /**
+     * A non-torture case (is_torture_case === false) never shows the 60-day
+     * milestone, even far past it with nothing filed.
+     */
+    public function test_a_non_torture_case_never_shows_the_sixtieth_day(): void
+    {
+
+        $timeline = $this->docketedDaysAgo(200); // Well past the 60th day
+
+        // Mock the case relationship to return is_torture_case = false
+        $caseMock = new CaseModel;
+        $caseMock->is_torture_case = false;
+        $timeline->setRelation('case', $caseMock);
+
+        $statuses = $this->statusesFor($timeline);
+
+        $this->assertArrayNotHasKey(CaseDeadlineService::SIXTIETH_DAY, $statuses);
+        $this->assertSame(
+            CaseDeadlineService::STATUS_OVERDUE,
+            $this->deadlines->caseStatusFor($timeline, $this->today())
+        );
+    }
+
+    /**
+     * A case with is_torture_case === null ("not determined") behaves identically to
+     * a non-torture case: the 60-day milestone stays hidden.
+     */
+    public function test_a_case_with_undetermined_torture_status_never_shows_the_sixtieth_day(): void
+    {
+
+        $timeline = $this->docketedDaysAgo(200); // Well past the 60th day
+
+        // Mock the case relationship to return is_torture_case = null
+        $caseMock = new CaseModel;
+        $caseMock->is_torture_case = null;
+        $timeline->setRelation('case', $caseMock);
+
+        $statuses = $this->statusesFor($timeline);
+
+        $this->assertArrayNotHasKey(CaseDeadlineService::SIXTIETH_DAY, $statuses);
+        $this->assertSame(
+            CaseDeadlineService::STATUS_OVERDUE,
+            $this->deadlines->caseStatusFor($timeline, $this->today())
+        );
+    }
+
+    /**
+     * caseStatusFor() correctly folds an overdue 60th day into the worst-outstanding
+     * status for a torture case, and correctly ignores it for a non-torture case.
+     */
+    public function test_case_status_for_folds_sixtieth_day_correctly(): void
+    {
+
+        // Torture case with overdue 60th day and on-track 30-day -> should be OVERDUE
+        $tortureTimeline = $this->docketedDaysAgo(90);
+        $tortureTimeline->date_submission_rop = $this->today()->subDays(70); // Discharge 30-day
+
+        // Attach the classified parent without a database query.
+        $tortureCaseMock = new CaseModel;
+        $tortureCaseMock->is_torture_case = true;
+        $tortureTimeline->setRelation('case', $tortureCaseMock);
+
+        $this->assertTrue(
+            CaseDeadlineService::deadlineOn($tortureTimeline->date_of_docket, CaseDeadlineService::SIXTIETH_DAY)
+                ->lessThan($this->today()),
+            'Torture case fixture should be past its 60th day'
+        );
+
+        $tortureStatus = $this->deadlines->caseStatusFor($tortureTimeline, $this->today());
+        $this->assertSame(
+            CaseDeadlineService::STATUS_OVERDUE,
+            $tortureStatus
+        );
+
+        // Non-torture case with overdue 60th day and on-track 30-day -> should be ON_TRACK
+        // (60th day should be ignored)
+        $nonTortureTimeline = $this->docketedDaysAgo(90);
+        $nonTortureTimeline->date_submission_rop = $this->today()->subDays(70); // Discharge 30-day
+
+        // Mock the case relationship to return is_torture_case = false
+        $nonTortureCaseMock = new CaseModel;
+        $nonTortureCaseMock->is_torture_case = false;
+        $nonTortureTimeline->setRelation('case', $nonTortureCaseMock);
+
+        $this->assertTrue(
+            CaseDeadlineService::deadlineOn($nonTortureTimeline->date_of_docket, CaseDeadlineService::SIXTIETH_DAY)
+                ->lessThan($this->today()),
+            'Non-torture case fixture should be past its 60th day'
+        );
+
+        $nonTortureStatus = $this->deadlines->caseStatusFor($nonTortureTimeline, $this->today());
+        $this->assertSame(
+            CaseDeadlineService::STATUS_ON_TRACK,
+            $nonTortureStatus
+        );
+    }
+
     // ----------------------------------------------------------------- helpers
+
+    public function test_sixty_and_ninety_day_boundaries_requests_and_submissions(): void
+    {
+        $timeline = new CaseTimeline(['date_of_docket' => '2026-01-01', 'date_submission_rop' => '2026-01-10']);
+        $timeline->setRelation('case', new CaseModel(['is_torture_case' => true]));
+        $timeline->date_extension_30_days_requested = '2026-02-01';
+        foreach (['2026-03-02' => 'due_soon', '2026-03-03' => 'overdue'] as $today => $expected) {
+            $result = $this->deadlines->statusesFor($timeline, CarbonImmutable::parse($today))[60];
+            $this->assertSame($expected, $result['status']);
+            $this->assertSame('2026-03-02', $result['deadline']->format('Y-m-d'));
+        }
+        $timeline->extension_60th_days = '2026-04-01';
+        foreach (['2026-03-02' => 'on_track', '2026-03-18' => 'due_soon', '2026-04-01' => 'due_soon', '2026-04-02' => 'overdue'] as $today => $expected) {
+            $result = $this->deadlines->statusesFor($timeline, CarbonImmutable::parse($today))[60];
+            $this->assertSame($expected, $result['status']);
+            $this->assertSame('2026-04-01', $result['deadline']->format('Y-m-d'));
+        }
+        $timeline->date_submission_60th_day_rorp = '2026-04-03';
+        $this->assertSame('submitted', $this->deadlines->statusesFor($timeline, CarbonImmutable::parse('2026-04-04'))[60]['status']);
+        $timeline->date_submission_60th_day_rorp = null;
+        $timeline->date_fir_submitted = '2026-04-03';
+        $this->assertSame('submitted', $this->deadlines->statusesFor($timeline, CarbonImmutable::parse('2026-04-04'))[60]['status']);
+    }
+
+    public function test_calendar_boundaries_and_stored_base_override_precedence(): void
+    {
+        $this->assertSame('2024-03-01', CaseDeadlineService::deadlineOn('2024-01-01', 60)->format('Y-m-d'));
+        $this->assertSame('2024-03-31', CaseDeadlineService::deadlineOn('2024-01-01', 90)->format('Y-m-d'));
+        $this->assertSame('2027-03-31', CaseDeadlineService::deadlineOn('2026-12-31', 90)->format('Y-m-d'));
+        $timeline = new CaseTimeline(['date_of_docket' => '2026-01-01', 'submission_60th_day' => '2026-03-05']);
+        $timeline->setRelation('case', new CaseModel(['is_torture_case' => true]));
+        $this->assertSame('2026-03-05', $this->deadlines->statusesFor($timeline, $this->today())[60]['deadline']->format('Y-m-d'));
+        $timeline->extension_60th_days = '2026-04-01';
+        $this->assertSame('2026-04-01', $this->deadlines->statusesFor($timeline, $this->today())[60]['deadline']->format('Y-m-d'));
+    }
 
     private function today(): CarbonImmutable
     {

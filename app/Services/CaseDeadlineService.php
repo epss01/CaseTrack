@@ -49,23 +49,10 @@ class CaseDeadlineService
      */
     public const FIR_TARGET_DAYS = 100;
 
-    /**
-     * The 60th-day milestone is computed but never surfaced.
-     *
-     * It binds only torture cases. cases.is_torture_case now exists
-     * (CHR-Answers-2026-08-01, item 3), which clears one of two blockers —
-     * but it's nullable, since pre-existing cases have no ground truth for
-     * it, and this flag still cannot be flipped on it alone. Turning it on
-     * today would apply the torture-case rule to every case in the office
-     * indiscriminately, including the ones marked "not determined," which is
-     * worse than not showing it at all.
-     *
-     * Flip this to true once the milestone is scoped to is_torture_case AND
-     * an extension-request/grant field exists AND a column records that a
-     * 60th-day RORP was actually filed (currently only the FIR can discharge
-     * it). None of those three is done by this change.
-     */
-    public const SIXTY_DAY_ENABLED = false;
+    /** Prototype assumption: an external +30-day grant ends 90 calendar days after docketing. */
+    public const EXTENDED_TORTURE_DAYS = 90;
+
+    public const SIXTY_DAY_ENABLED = true;
 
     public const STATUS_SUBMITTED = 'submitted';
 
@@ -79,9 +66,8 @@ class CaseDeadlineService
      * The statutory milestones, and the submission that discharges each.
      *
      * A deadline only binds while its submission is outstanding — the 30-day
-     * mark until the ROP is filed, the 120-day mark until the FIR is. The 60th
-     * day has no submission column of its own; nothing in the schema records
-     * that a RORP was filed.
+     * mark until the ROP is filed, the 60th day until the RORP is filed, and the
+     * 120-day mark until the FIR is.
      *
      * target_date_fir is absent on purpose: it is the office's internal target,
      * not a statutory deadline, so missing it is not an alert.
@@ -94,7 +80,7 @@ class CaseDeadlineService
         ],
         self::SIXTIETH_DAY => [
             'column' => 'submission_60th_day',
-            'discharged_by' => null,
+            'discharged_by' => 'date_submission_60th_day_rorp',
             'label' => '60th day (RORP)',
         ],
         self::HUNDRED_TWENTIETH_DAY => [
@@ -140,12 +126,11 @@ class CaseDeadlineService
     /**
      * The milestones a user may be shown.
      *
-     * This filter is the entire gate, and statusesFor() below is the only way
-     * into a controller or a view — so a milestone missing from here cannot
-     * reach rendered output, while deadlineOn() and deadlinesFor() go on
-     * computing it. There is deliberately no second entry point that returns
-     * the gated milestones anyway: that would be a door left open for exactly
-     * the mistake the flag exists to prevent.
+     * This filter gates milestones by the SIXTY_DAY_ENABLED flag. The 60th day
+     * additionally requires the case to be a torture case (is_torture_case ===
+     * true), which is checked in statusesFor(). There is deliberately no second
+     * entry point that returns the gated milestones anyway: that would be a door
+     * left open for exactly the mistake the flag exists to prevent.
      *
      * @return array<int, array{column: string, discharged_by: string|null, label: string}>
      */
@@ -186,6 +171,11 @@ class CaseDeadlineService
         $statuses = [];
 
         foreach (self::visibleMilestones() as $days => $milestone) {
+            // Skip 60th day for non-torture cases (is_torture_case !== true)
+            if ($days === self::SIXTIETH_DAY && ($timeline->case?->is_torture_case !== true)) {
+                continue;
+            }
+
             // The stored column is the office's own record of the deadline and
             // wins wherever it is set — the Set Timeline form is free entry with
             // no cross-field validation, so overriding what an investigator
@@ -195,6 +185,12 @@ class CaseDeadlineService
             $deadline = $timeline->{$milestone['column']} !== null
                 ? CarbonImmutable::parse($timeline->{$milestone['column']})->startOfDay()
                 : self::deadlineOn($docketedOn, $days);
+
+            if ($days === self::SIXTIETH_DAY && $timeline->extension_60th_days !== null) {
+                // Preserve recorded legacy dates; the read-only preflight reports conflicts.
+                $deadline = CarbonImmutable::parse($timeline->extension_60th_days)->startOfDay();
+                $milestone['label'] = 'RORP deadline (external extension recorded)';
+            }
 
             $dischargedOn = $closedOut ?? ($milestone['discharged_by'] === null
                 ? null
@@ -210,6 +206,19 @@ class CaseDeadlineService
         }
 
         return $statuses;
+    }
+
+    /**
+     * Earliest outstanding tracked obligation; null means completed or untracked.
+     *
+     * @return array{days: int, label: string, deadline: CarbonImmutable, status: string, days_remaining: int}|null
+     */
+    public function nextOutstandingFor(?CaseTimeline $timeline, ?CarbonImmutable $today = null): ?array
+    {
+        return collect($this->statusesFor($timeline, $today))
+            ->reject(fn (array $milestone) => $milestone['status'] === self::STATUS_SUBMITTED)
+            ->sortBy('days_remaining')
+            ->first();
     }
 
     /**
@@ -235,6 +244,80 @@ class CaseDeadlineService
         }
 
         return self::STATUS_SUBMITTED;
+    }
+
+    /**
+     * The date a case counts as resolved: the day its FIR was filed.
+     *
+     * The FIR is the last document a case files (see statusesFor()), so it is the
+     * one resolution date every imported and seeded case can carry. Null means
+     * "not resolved, or resolved with no date recorded" — callers that need to
+     * tell those apart check the case status.
+     */
+    public function resolvedOn(?CaseTimeline $timeline): ?CarbonImmutable
+    {
+        return $timeline?->date_fir_submitted === null
+            ? null
+            : CarbonImmutable::parse($timeline->date_fir_submitted)->startOfDay();
+    }
+
+    public function daysToFir(?CaseTimeline $timeline): ?int
+    {
+        $fir = $this->resolvedOn($timeline);
+        if ($fir === null || $timeline->date_of_docket === null) {
+            return null;
+        }
+
+        return (int) CarbonImmutable::parse($timeline->date_of_docket)->startOfDay()->diffInDays($fir, false);
+    }
+
+    /**
+     * Docketed inside the period, both ends inclusive. A case with no
+     * timeline cannot be placed in any period, so it is never incoming.
+     */
+    public function isIncomingIn(?CaseTimeline $timeline, CarbonImmutable $from, CarbonImmutable $to): bool
+    {
+        if ($timeline?->date_of_docket === null) {
+            return false;
+        }
+
+        return CarbonImmutable::parse($timeline->date_of_docket)->startOfDay()
+            ->betweenIncluded($from->startOfDay(), $to->startOfDay());
+    }
+
+    public function isResolvedIn(?CaseTimeline $timeline, CarbonImmutable $from, CarbonImmutable $to): bool
+    {
+        return $this->resolvedOn($timeline)?->betweenIncluded($from->startOfDay(), $to->startOfDay()) ?? false;
+    }
+
+    /**
+     * Open on the given day: docketed on or before it, and not yet resolved
+     * (or resolved only after it). This is what makes backlog carried in from
+     * an earlier period count as pending.
+     */
+    public function isPendingAt(?CaseTimeline $timeline, CarbonImmutable $asOf): bool
+    {
+        if ($timeline?->date_of_docket === null) {
+            return false;
+        }
+
+        $asOf = $asOf->startOfDay();
+
+        if (CarbonImmutable::parse($timeline->date_of_docket)->startOfDay()->greaterThan($asOf)) {
+            return false;
+        }
+
+        $resolved = $this->resolvedOn($timeline);
+
+        return $resolved === null || $resolved->greaterThan($asOf);
+    }
+
+    /**
+     * Calendar days in a period, both ends counted.
+     */
+    public static function daysInPeriod(CarbonImmutable $from, CarbonImmutable $to): int
+    {
+        return (int) $from->startOfDay()->diffInDays($to->startOfDay()) + 1;
     }
 
     /**

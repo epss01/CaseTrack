@@ -1,0 +1,56 @@
+# Start the parent session in this directory to scope these settings to PR review.
+sandbox_mode = "read-only"
+approval_policy = "never"
+web_search = "disabled"
+
+[agents]
+max_concurrent_threads_per_session = 1
+
+[features]
+shell_tool = false
+request_permissions_tool = false
+browser_use = false
+computer_use = false
+in_app_browser = false
+hooks = false
+code_mode = false
+
+# Codex requires a transport even for disabled servers absent on another host.
+# The version commands are placeholders and never start an MCP server.
+[mcp_servers.codex_app]
+enabled = false
+command = "codex"
+args = ["--version"]
+
+[mcp_servers.cua_repl]
+enabled = false
+command = "codex"
+args = ["--version"]
+
+[mcp_servers.node_repl]
+enabled = false
+command = "codex"
+args = ["--version"]
+
+[mcp_servers.playwright]
+enabled = false
+command = "codex"
+args = ["--version"]
+
+[apps._default]
+enabled = false
+
+# GitHub connector ID from the installed GitHub plugin's app manifest.
+[apps.connector_76869538009648d5b282a4bb21c3d157]
+enabled = true
+default_tools_enabled = false
+destructive_enabled = false
+
+[apps.connector_76869538009648d5b282a4bb21c3d157.tools]
+"github.compare_commits" = { enabled = true }
+"github.fetch_file" = { enabled = true }
+"github.fetch_pr_comments" = { enabled = true }
+"github.fetch_pr_patch" = { enabled = true }
+"github.get_pr_info" = { enabled = true }
+"github.get_user_login" = { enabled = true }
+"github.list_pr_changed_filenames" = { enabled = true }
