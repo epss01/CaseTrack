@@ -7,11 +7,25 @@ import sys
 from pathlib import PurePosixPath
 
 
-def forbidden(path):
+FORBIDDEN_DEV_PARTS = {
+    ".agents",
+    ".claude",
+    ".codex",
+    ".impeccable",
+    "agents.md",
+    "claude.md",
+}
+
+
+def is_dev_tooling_path(path):
     parts = PurePosixPath(path.casefold()).parts
-    name = parts[-1]
-    if any(part in {".agents", ".claude", ".codex", "agents.md", "claude.md"} for part in parts):
+    return any(part in FORBIDDEN_DEV_PARTS for part in parts)
+
+
+def forbidden(path):
+    if is_dev_tooling_path(path):
         return True
+    name = PurePosixPath(path.casefold()).name
     if name == ".env" or name.startswith(".env."):
         return path not in {".env.example", ".env.production.example", ".env.xampp", ".env.docker"}
     return bool(re.search(r"\.(sql|dump|sqlite3?)(\.(gz|bz2|xz|zst|zip)|-(wal|shm|journal))?$", name))
