@@ -92,12 +92,12 @@ Cowork to apply — exactly as before.
 machine-specific. It currently points at this machine's location:
 
 ```
-C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack_Vault/CaseTrack/wiki
+C:/Users/admin/Downloads/Capstone_CaseTrack/CaseTrack_Vault/CaseTrack-Vault/wiki
 ```
 
 If your local vault lives somewhere else, update `permissions.additionalDirectories`
 in `.claude/settings.json` to your own absolute path to the vault's
-`CaseTrack/wiki` folder. (Avoid committing your local path change unless the whole
+`CaseTrack-Vault/wiki` folder. (Avoid committing your local path change unless the whole
 team moves — or override it in `.claude/settings.local.json`, which is gitignored.)
 
 `.claude/launch.json` — the dev-server config the Browser pane uses — has the same
