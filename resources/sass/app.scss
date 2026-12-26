@@ -1,4 +1,3 @@
-// Fonts
 @font-face {
     font-family: 'Manrope';
     src: url('../fonts/manrope.ttf') format('truetype');
@@ -15,12 +14,7 @@
     font-display: swap;
 }
 
-// Variables
 @import 'variables';
-
-// Bootstrap
 @import 'bootstrap/scss/bootstrap';
-
-// CaseTrack components — after Bootstrap, so it can use its variables and
-// override its output.
+// Imported after Bootstrap to use its variables and override its output.
 @import 'casetrack';

@@ -12,17 +12,11 @@
 @endphp
 
 @section('content')
-{{-- Wider than the app's default shell, matching /reports: this page is a
-     table first, and .container's 1320px cap left a third of a wide screen
-     empty. --}}
 <div class="container-fluid container-wide alerts-page">
     <div class="row justify-content-center">
         <div class="col-12">
             @include('partials.unclassified-deadlines')
 
-            {{-- What the page covers, and the caseload in four figures. Same
-                 identity bar and stat tiles as the two dashboards: this is a
-                 third view of the same caseload, not a different product. --}}
             <div class="identity-bar identity-bar--highlighted mb-3">
                 <div class="identity-bar__heading d-flex flex-wrap justify-content-between align-items-start gap-3">
                     <div>
@@ -180,11 +174,6 @@
                                                 </td>
                                             @endif
 
-                                            {{-- nowrap only where breaking the value costs more
-                                                 than the width does: a docket number is an
-                                                 identifier and reads badly split. A name is not,
-                                                 and holding it on one line cost ~90px that the
-                                                 title column was paying for. --}}
                                             <td class="text-nowrap {{ $tableColumn }}">
                                                 @if ($milestone['status'] === CaseDeadlineService::STATUS_OVERDUE)
                                                     <span class="row-flag row-flag--red">@include('partials.icon', ['name' => 'alert-triangle'])</span>

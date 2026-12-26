@@ -6,14 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     *
-     * Adds a nullable date column to record when the 60th-day RORP was actually submitted.
-     * This column serves as the discharged_by for the 60th day milestone in CaseDeadlineService.
-     * It mirrors date_submission_rop and date_fir_submitted as the actual discharging event
-     * for the 60-day deadline.
-     */
     public function up(): void
     {
         Schema::table('case_timelines', function (Blueprint $table) {
@@ -24,9 +16,6 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::table('case_timelines', function (Blueprint $table) {

@@ -65,6 +65,9 @@ jobs:
       - name: Run Laravel tests
         run: php artisan test
 
+      - name: Run static analysis
+        run: composer analyse -- --no-progress
+
       - name: Check PHP formatting
         run: vendor/bin/pint --test
 

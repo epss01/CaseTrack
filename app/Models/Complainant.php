@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Complainant extends Model
 {
@@ -14,7 +15,8 @@ class Complainant extends Model
         'name',
     ];
 
-    public function case()
+    /** @return BelongsTo<CaseModel, $this> */
+    public function case(): BelongsTo
     {
         return $this->belongsTo(CaseModel::class, 'case_id');
     }

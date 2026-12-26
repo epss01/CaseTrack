@@ -8,9 +8,6 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * The workload page: supervisor-only, and the one place P_i is set.
- */
 class WorkloadPageTest extends TestCase
 {
     use RefreshDatabase;
@@ -66,15 +63,13 @@ class WorkloadPageTest extends TestCase
             ->get(route('workload.index'))
             ->assertOk()
             ->assertSee('Ana Marie Bautista')
-            ->assertSee('6.0');   // 4 x (2 - 0.5)
+            ->assertSee('6.0');
     }
 
     public function test_the_least_loaded_investigator_is_listed_first_and_marked_suggested(): void
     {
         $supervisor = User::factory()->supervisor()->create();
 
-        // Alphabetically Abad comes first, but she carries the heavier load —
-        // so ordering by name rather than by score would fail this.
         $heavier = User::factory()->investigator()->create(['first_name' => 'Dina', 'last_name' => 'Abad']);
         $lighter = User::factory()->investigator()->create(['first_name' => 'Noel', 'last_name' => 'Zamora']);
 
@@ -117,8 +112,8 @@ class WorkloadPageTest extends TestCase
             $investigators[$i] = $investigator;
         }
 
-        $lightest = $investigators[1]; // WCS 1, sorts first
-        $heaviest = $investigators[16]; // WCS 16, sorts last — page 2
+        $lightest = $investigators[1];
+        $heaviest = $investigators[16];
 
         $this->actingAs($supervisor)
             ->get(route('workload.index'))
@@ -137,14 +132,11 @@ class WorkloadPageTest extends TestCase
     {
         $supervisor = User::factory()->supervisor()->create();
 
-        // Never a real user — excluded everywhere.
         $rejected = User::factory()->investigator()->create([
             'first_name' => 'Rejected', 'last_name' => 'Reyes',
             'registration_status' => User::REGISTRATION_REJECTED,
         ]);
 
-        // A departed investigator: no longer assignable, but their existing
-        // caseload must stay visible here so it can be reassigned.
         $deactivated = User::factory()->investigator()->create([
             'first_name' => 'Departed', 'last_name' => 'Diaz',
             'is_active' => false,
@@ -182,14 +174,6 @@ class WorkloadPageTest extends TestCase
         $this->assertSame(1.0, $colleague->fresh()->performance_rating);
     }
 
-    /**
-     * The {investigator} route parameter is bound to any User row — unlike
-     * ReassignCaseRequest's investigator_id, which is validated through
-     * Role::assignableInvestigatorRule(), this one is a URL segment with no
-     * posted value to validate. UpdatePerformanceRatingRequest::authorize()
-     * closes that: performance_rating only means anything for the WCS
-     * formula's P_i, which only applies to investigators.
-     */
     public function test_a_supervisor_cannot_rate_another_supervisor(): void
     {
         $supervisor = User::factory()->supervisor()->create();
@@ -225,7 +209,6 @@ class WorkloadPageTest extends TestCase
 
         $this->assertSame(0.6, $investigator->fresh()->performance_rating);
 
-        // Not case-scoped, so case_id stays null — the column allows it.
         $this->assertDatabaseHas('audit_logs', [
             'user_id' => $supervisor->id,
             'target_user_id' => $investigator->id,

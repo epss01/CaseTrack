@@ -7,11 +7,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Remove the legacy closure rollback field only when no unresolved closure
-     * data exists. Every environment must make the disposition decision
-     * explicitly instead of having a migration silently rewrite case status.
-     */
     public function up(): void
     {
         $pendingClosures = DB::table('cases')->where('status', 'Pending Closure')->count();
@@ -29,10 +24,6 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Restore only the nullable schema column. Removed historical values
-     * cannot be reconstructed by a rollback.
-     */
     public function down(): void
     {
         Schema::table('cases', function (Blueprint $table) {

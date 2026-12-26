@@ -7,9 +7,6 @@ use Illuminate\Database\Seeder;
 
 class RoleSeeder extends Seeder
 {
-    /**
-     * Seed the roles referenced by users.role_id.
-     */
     public function run(): void
     {
         foreach (Role::ALL as $roleName) {

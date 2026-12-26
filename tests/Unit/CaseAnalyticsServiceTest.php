@@ -9,14 +9,6 @@ use App\Services\CaseDeadlineService;
 use Carbon\CarbonImmutable;
 use Tests\TestCase;
 
-/**
- * Clearance Rate and Disposition Time.
- *
- * Unit, not Feature: cases are built unsaved with their timeline relation set
- * by hand, so no database is touched. Extends Tests\TestCase for the same
- * reason CaseDeadlineServiceTest does (Eloquent date casting needs a booted app).
- * The period is fixed, never the clock.
- */
 class CaseAnalyticsServiceTest extends TestCase
 {
     private CaseAnalyticsService $analytics;
@@ -35,17 +27,17 @@ class CaseAnalyticsServiceTest extends TestCase
 
     private function periodTo(): CarbonImmutable
     {
-        return CarbonImmutable::parse('2026-06-30'); // 181 days
+        return CarbonImmutable::parse('2026-06-30');
     }
 
     public function test_clearance_rate_and_disposition_time_over_a_period(): void
     {
         $result = $this->analytics->clearanceAndDisposition([
-            $this->caseWith('2026-02-01', '2026-03-01'), // incoming and resolved
-            $this->caseWith('2025-11-01', '2026-02-10'), // carried in, resolved this period
-            $this->caseWith('2026-03-01'),               // incoming, still open
-            $this->caseWith('2025-10-01'),               // carried in, still open
-            $this->caseWith('2026-07-15'),               // after the period: counts nowhere
+            $this->caseWith('2026-02-01', '2026-03-01'),
+            $this->caseWith('2025-11-01', '2026-02-10'),
+            $this->caseWith('2026-03-01'),
+            $this->caseWith('2025-10-01'),
+            $this->caseWith('2026-07-15'),
         ], $this->periodFrom(), $this->periodTo());
 
         $this->assertSame(2, $result['incoming']);
@@ -100,7 +92,6 @@ class CaseAnalyticsServiceTest extends TestCase
 
     public function test_disposition_time_scales_with_the_period_length(): void
     {
-        // 1 pending, 1 resolved over a 31-day month: 31 days, not 365.
         $result = $this->analytics->clearanceAndDisposition([
             $this->caseWith('2026-01-05', '2026-01-20'),
             $this->caseWith('2026-01-10'),

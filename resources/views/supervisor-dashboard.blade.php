@@ -21,16 +21,12 @@
                 </div>
             @endif
 
-            {{-- The supervisor, and the whole office's caseload in three figures. --}}
             <div class="identity-bar identity-bar--highlighted mb-4">
                 <div class="identity-bar__heading d-flex flex-wrap justify-content-between align-items-start gap-3">
                     <div class="d-flex align-items-center gap-3">
                         <span class="avatar-initials" aria-hidden="true">{{ mb_strtoupper($initials) }}</span>
 
                         <div>
-                            {{-- Same shape as the investigator dashboard's heading: what
-                                 the page is, then whose it is, so jumping by heading
-                                 lands somewhere that says where you are. --}}
                             <h1 class="identity-bar__title">
                                 <span class="identity-bar__eyebrow">{{ __('Office Caseload') }}</span>
                                 <span class="identity-bar__name">
@@ -52,9 +48,6 @@
 
                         <a href="{{ route('cases.index') }}" class="btn btn-sm btn-outline-primary">{{ __('All cases') }}</a>
 
-                        {{-- Workload scores and performance ratings live on their own
-                             page and are not restated here: /workload is where P_i is
-                             set, so it is the one place those figures are authoritative. --}}
                         <a href="{{ route('workload.index') }}" class="btn btn-sm btn-outline-primary">{{ __('Workload') }}</a>
                     </div>
                 </div>
@@ -81,9 +74,6 @@
                     </div>
 
                     <div class="col">
-                        {{-- "Total cases", not "Total assigned": office-wide every case
-                             is assigned to someone, so "assigned" would distinguish
-                             nothing. --}}
                         <div class="stat-tile">
                             <span>
                                 <span class="stat-tile__label">{{ __('Total cases') }}</span>
@@ -96,7 +86,6 @@
 
             @include('partials.needs-attention', ['officeWide' => true])
 
-            {{-- The mix across every investigator's active caseload. --}}
             @if ($activeByStatus->isNotEmpty())
                 <div class="card">
                     <div class="card-body">

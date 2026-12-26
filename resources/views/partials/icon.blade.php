@@ -1,15 +1,4 @@
-{{--
-    Inline SVG icons.
-
-    Kept in one file so the interface needs no icon font or npm icon package for
-    the handful of glyphs it actually uses.
-
-    $name  — one of the keys below. An unknown name renders nothing.
-    $class — optional class for the <svg> element.
-
-    Always aria-hidden: the surrounding text or control's accessible name
-    supplies the label.
---}}
+{{-- Props: $name, $class (optional), $width (optional), $height (optional) --}}
 @php
     $icons = [
         'minus' => '<line x1="5" y1="12" x2="19" y2="12"/>',

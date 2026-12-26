@@ -6,22 +6,10 @@ use App\Models\AuditLog;
 use App\Models\CaseModel;
 use App\Models\CaseTimeline;
 use App\Models\User;
-use App\Services\CaseDeadlineService;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * The CSV export at /reports/export.
- *
- * Every case pins its status explicitly, because CaseModelFactory defaults it
- * to a random pick that includes 'Closed' — an unpinned case would drift in and
- * out of a status filter at random.
- *
- * Assertions read the streamed body rather than the response object: the CSV is
- * built inside the download closure, so nothing is asserted until that closure
- * has run.
- */
 class ReportExportTest extends TestCase
 {
     use RefreshDatabase;
@@ -66,10 +54,6 @@ class ReportExportTest extends TestCase
         $this->assertStringNotContainsString($theirs->docket_no, $csv);
     }
 
-    /**
-     * Every fixture belongs to a different investigator, so a query that had
-     * accidentally scoped itself to the supervisor's own cases would fail here.
-     */
     public function test_a_supervisor_exports_the_whole_office(): void
     {
         $supervisor = User::factory()->supervisor()->create();
@@ -84,10 +68,6 @@ class ReportExportTest extends TestCase
         $this->assertStringContainsString($first->investigator->full_name, $csv);
     }
 
-    /**
-     * The filter is a convenience, not a boundary — scopeVisibleTo() runs
-     * first, so asking for someone else's caseload yields nothing at all.
-     */
     public function test_an_investigator_cannot_reach_another_caseload_through_the_filter(): void
     {
         $investigator = User::factory()->investigator()->create();
@@ -110,10 +90,6 @@ class ReportExportTest extends TestCase
         $this->assertStringNotContainsString($deleted->docket_no, $this->export($investigator));
     }
 
-    /**
-     * Unlike /alerts, a report covers closed cases: a report over a period that
-     * dropped the work finished in it could not describe the period.
-     */
     public function test_closed_cases_are_exported(): void
     {
         $investigator = User::factory()->investigator()->create();
@@ -144,11 +120,6 @@ class ReportExportTest extends TestCase
         $this->assertStringNotContainsString($after->docket_no, $csv);
     }
 
-    /**
-     * The date range reads through to case_timelines, so a case that never got
-     * a timeline row cannot satisfy it. Documented here because it is the one
-     * way a filtered report differs from the caseload it reports on.
-     */
     public function test_a_case_with_no_timeline_falls_out_of_a_date_filtered_export(): void
     {
         $investigator = User::factory()->investigator()->create();
@@ -213,11 +184,6 @@ class ReportExportTest extends TestCase
 
     // -------------------------------------------------------- pagination
 
-    /**
-     * The listing paginates at 15; the export must not. A later refactor
-     * that let casesQuery() slip a page limit into the CSV path would fail
-     * here even though the listing above still looked correct.
-     */
     public function test_the_export_covers_every_matching_case_not_just_a_page(): void
     {
         $investigator = User::factory()->investigator()->create();
@@ -276,9 +242,6 @@ class ReportExportTest extends TestCase
         $this->assertStringContainsString('CHR Region VIII', $csv);
         $this->assertStringContainsString('2026-03-01', $csv);
 
-        // Docketed 1 March, so day 30 is 31 March and day 120 is 29 June. The
-        // timeline was created with only a date of docket, so both come from
-        // CaseDeadlineService's fallback rather than a stored column.
         $this->assertStringContainsString('2026-03-31', $csv);
         $this->assertStringContainsString('2026-06-29', $csv);
     }
@@ -306,14 +269,9 @@ class ReportExportTest extends TestCase
 
         $row = $this->rowFor($this->export($investigator), $case->docket_no);
 
-        // Docket no., title, status, investigator, region, weight, then four
-        // date columns that have nothing to report.
         $this->assertSame(['', '', '', '', ''], array_slice($row, 6));
     }
 
-    /**
-     * The legacy export retains its eleven-column contract without a 60-day column.
-     */
     public function test_the_legacy_export_omits_sixtieth_day_columns(): void
     {
         $investigator = User::factory()->investigator()->create();
@@ -326,7 +284,6 @@ class ReportExportTest extends TestCase
         $this->assertStringNotContainsString('RORP', $csv);
         $this->assertStringNotContainsString('submission_60th_day', $csv);
 
-        // Docketed 1 January, so the 60th day would be 2 March if it leaked.
         $this->assertStringNotContainsString('2026-03-02', $csv);
     }
 
@@ -346,10 +303,6 @@ class ReportExportTest extends TestCase
 
     // --------------------------------------------------------- spreadsheet
 
-    /**
-     * A case title is free text an intake form accepted. Excel executes a cell
-     * that opens with =, +, - or @ the moment the file is opened.
-     */
     public function test_a_title_that_looks_like_a_formula_is_neutralized(): void
     {
         $investigator = User::factory()->investigator()->create();
@@ -391,11 +344,7 @@ class ReportExportTest extends TestCase
 
     // ----------------------------------------------------------------- helpers
 
-    /**
-     * The exported file as a string, with the download closure run.
-     *
-     * @param  array<string, mixed>  $filters
-     */
+    /** @param  array<string, mixed>  $filters */
     private function export(User $user, array $filters = []): string
     {
         return $this->actingAs($user)
@@ -404,15 +353,7 @@ class ReportExportTest extends TestCase
             ->streamedContent();
     }
 
-    /**
-     * A case with a timeline carrying only its date of docket.
-     *
-     * Deliberately not CaseTimelineFactory: that fills every derived column,
-     * and these fixtures are about what the service computes when they are
-     * empty.
-     *
-     * @param  array<string, mixed>  $attributes
-     */
+    /** @param  array<string, mixed>  $attributes */
     private function caseFor(
         ?User $investigator = null,
         string $docketedOn = '2026-03-01',
@@ -431,11 +372,7 @@ class ReportExportTest extends TestCase
         return $case->load(['timeline', 'investigator']);
     }
 
-    /**
-     * One parsed row out of the exported file, found by its docket number.
-     *
-     * @return list<string>
-     */
+    /** @return list<string> */
     private function rowFor(string $csv, string $docketNo): array
     {
         foreach (explode("\n", trim($csv)) as $line) {

@@ -1,13 +1,4 @@
-{{--
-    One repeater row for a complainant. Complainants carry a name only.
-
-    $index - array index, or the literal __INDEX__ inside the JS template
-    $row   - previously submitted values, if any
-
-    Keeps the .party-row class and .remove-row button so the repeater script
-    in cases/create.blade.php drives this the same way it drives the
-    victim/respondent rows.
---}}
+{{-- Props: $index (array index or '__INDEX__'), $row, $editing (optional) --}}
 @php
     $prefix = "complainants.{$index}";
     $isTemplate = $index === '__INDEX__';

@@ -8,17 +8,11 @@
 @endphp
 
 @section('content')
-{{-- Wider than the app's default shell: this page is a table first, and
-     .container's 1320px cap left a third of a wide screen empty. --}}
 <div class="container-fluid container-wide record-spacing">
     <div class="row justify-content-center">
         <div class="col-12">
             @include('reports.partials.navigation')
 
-            {{-- Same identity bar and stat tiles as the dashboards and /alerts:
-                 a report is a fourth view of the same caseload, not a different
-                 product. The tiles describe the filtered set, so they change
-                 with the filter and always match the table below. --}}
             <div class="identity-bar mb-4">
                 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
                     <div>
@@ -40,8 +34,6 @@
                         <div class="report-downloads">
                         <div class="d-flex flex-wrap gap-2">
                         <a href="{{ route('reports.export-excel', $filters) }}" class="btn btn-sm btn-primary">{{ __('Download CHR Excel') }}</a>
-                        {{-- The filters are already in the URL, so the download
-                             is the same request with a different ending. --}}
                         <a href="{{ route('reports.export', $filters) }}" class="btn btn-sm btn-outline-primary">
                             {{ __('Download CSV') }}
                         </a>
@@ -83,8 +75,6 @@
                         </div>
                     </div>
 
-                    {{-- Only ever shown when a date range shut cases out. It is a
-                         caveat on the figure beside it, not a standing metric. --}}
                     @if ($excludedCount > 0)
                         <div class="col">
                             <div class="stat-tile">
@@ -123,8 +113,6 @@
                                 <div class="filter-fields">
                                     <div class="filter-field">
                                         <label for="from" class="form-label">{{ __('Docketed from') }}</label>
-                                        {{-- Native date input: the browser supplies the
-                                             picker, the locale and the keyboard support. --}}
                                         <input type="date" class="form-control @error('from') is-invalid @enderror"
                                                id="from" name="from" value="{{ old('from', $filters['from'] ?? '') }}">
                                         @error('from')
@@ -162,9 +150,6 @@
 
                                     <div class="filter-field">
                                         <label for="status" class="form-label">{{ __('Status') }}</label>
-                                        {{-- Free text, not a select. cases.status has no
-                                             ratified vocabulary yet, so a fixed list of
-                                             options here would invent one. --}}
                                         <input type="text" class="form-control @error('status') is-invalid @enderror"
                                                id="status" name="status" value="{{ old('status', $filters['status'] ?? '') }}"
                                                list="report-status-options" autocomplete="off">
@@ -178,9 +163,6 @@
                                         @enderror
                                     </div>
 
-                                    {{-- Clear then Apply, with Apply furthest right: the
-                                         form reads left to right and ends on the action
-                                         that submits it. --}}
                                     <div class="filter-actions">
                                         @if ($filters !== [])
                                             <a href="{{ route('reports.index') }}" class="btn btn-outline-secondary">
@@ -244,10 +226,6 @@
                         {{ $rows->links() }}
                     @endif
 
-                    {{-- The date range reads through to case_timelines, so a case
-                         with no timeline row cannot satisfy it. Reported rather
-                         than dropped: a report whose total quietly shrank is
-                         worse than one carrying a caveat. --}}
                     @if ($excludedCount > 0)
                         <p class="text-muted small mb-0 mt-3">
                             {{ trans_choice(

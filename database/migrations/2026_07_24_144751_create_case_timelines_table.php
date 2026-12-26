@@ -6,9 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('case_timelines', function (Blueprint $table) {
@@ -21,14 +18,12 @@ return new class extends Migration
             $table->date('submission_120th_day')->nullable();
             $table->date('target_date_fir')->nullable();
             $table->date('date_fir_submitted')->nullable();
+            // Stores the FIR recipient, not a date.
             $table->string('date_submitted_to')->nullable();
             $table->timestamps();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('case_timelines');

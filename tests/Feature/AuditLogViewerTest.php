@@ -8,11 +8,6 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * The audit log viewer at /admin/audit-logs: Admin-only via role:Admin
- * middleware, no policy class — same convention as /admin/registrations
- * and /admin/users. Closes "nothing reads audit_logs".
- */
 class AuditLogViewerTest extends TestCase
 {
     use RefreshDatabase;
@@ -111,10 +106,6 @@ class AuditLogViewerTest extends TestCase
         AuditLog::record($userA, null, AuditLog::ACTION_LOGIN);
         AuditLog::record($userB, null, AuditLog::ACTION_LOGIN);
 
-        // Not assertSee/assertDontSee on the page: the filter form's own
-        // <select> lists every user's name as an option regardless of which
-        // one is currently selected, so it would "contain" both names either
-        // way. Assert on the filtered rows themselves instead.
         $this->actingAs($admin)
             ->get(route('admin.audit-logs.index', ['user_id' => $userA->id]))
             ->assertOk()
@@ -128,9 +119,6 @@ class AuditLogViewerTest extends TestCase
         AuditLog::record($user, null, AuditLog::ACTION_LOGIN);
         AuditLog::record($user, null, AuditLog::ACTION_CASE_CLOSED);
 
-        // Same reasoning as the acting-user filter test: the action <select>
-        // lists every action as an option, so assert on the rows, not the
-        // page text.
         $this->actingAs($admin)
             ->get(route('admin.audit-logs.index', ['action' => AuditLog::ACTION_CASE_CLOSED]))
             ->assertOk()
@@ -198,7 +186,6 @@ class AuditLogViewerTest extends TestCase
         $admin = User::factory()->admin()->create();
         $user = User::factory()->investigator()->create();
 
-        // No AuditLogFactory exists — record() itself is the only writer.
         for ($i = 0; $i < 30; $i++) {
             AuditLog::record($user, null, AuditLog::ACTION_LOGIN);
         }

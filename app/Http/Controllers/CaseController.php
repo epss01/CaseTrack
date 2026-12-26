@@ -20,18 +20,6 @@ use Illuminate\Validation\ValidationException;
 
 class CaseController extends Controller
 {
-    /**
-     * Create a new controller instance.
-     *
-     * authorizeResource() wires CaseModelPolicy into every resource action:
-     * index => viewAny, create/store => create, show => view,
-     * edit/update => update, destroy => delete. A failed check aborts with 403
-     * before the action runs, which is what stops an investigator from opening
-     * another investigator's case by URL.
-     *
-     * It does not cover the custom actions (confirmDelete, reassignForm,
-     * reassign, changeClosure) — those authorize explicitly.
-     */
     public function __construct()
     {
         $this->middleware('auth');
@@ -43,10 +31,6 @@ class CaseController extends Controller
         $this->middleware('submission:reassign')->only('reassign');
     }
 
-    /**
-     * List the cases the current user is allowed to see, optionally narrowed
-     * by a free-text search over docket no., title, and linked party names.
-     */
     public function index(Request $request)
     {
         $validated = $request->validate([
@@ -88,9 +72,6 @@ class CaseController extends Controller
         ]);
     }
 
-    /**
-     * Show the case intake form.
-     */
     public function create(Request $request)
     {
         return view('cases.create', [
@@ -98,9 +79,6 @@ class CaseController extends Controller
         ]);
     }
 
-    /**
-     * Docket a new case together with its parties and its opening timeline.
-     */
     public function store(StoreCaseRequest $request)
     {
         $case = DB::transaction(function () use ($request) {
@@ -119,8 +97,6 @@ class CaseController extends Controller
             $case->victims()->createMany($request->validated('victims'));
             $case->respondents()->createMany($request->validated('respondents'));
 
-            // Opening the timeline is what makes the Case Profile Matrix's
-            // timeline section real; the milestone dates are set later.
             $case->timeline()->create([
                 'date_of_docket' => $request->validated('date_of_docket'),
             ]);
@@ -135,9 +111,6 @@ class CaseController extends Controller
             ->with('status', __('Case docketed.'));
     }
 
-    /**
-     * Show the Case Profile Matrix: the whole case on one read-only page.
-     */
     public function show(Request $request, CaseModel $case, CaseDeadlineService $deadlines)
     {
         $case->load(['investigator', 'complainants', 'victims', 'respondents', 'timeline']);
@@ -178,9 +151,6 @@ class CaseController extends Controller
         ]);
     }
 
-    /**
-     * Show the edit form for a case.
-     */
     public function edit(Request $request, CaseModel $case)
     {
         $case->load(['victims', 'respondents', 'complainants']);
@@ -191,22 +161,6 @@ class CaseController extends Controller
         ]);
     }
 
-    /**
-     * Persist an edit.
-     *
-     * docket_no and investigator_id are deliberately not editable here:
-     * reassigning a case is a supervisory action, not part of casework, and
-     * lives in reassign() below. Closure and reopening use changeClosure().
-     *
-     * Audited as ACTION_EDIT rather than ACTION_CASE_REASSIGNED.
-     *
-     * A supervisor editing a case they are not the assigned investigator on
-     * must state why (CHR-Answers-2026-08-01, item 6): no hard technical
-     * gate, since CHR described this as an accountability expectation for
-     * leave/handover coverage, not a workflow to enforce. An investigator's
-     * own cases stay exactly as unconditional as before — CaseModelPolicy is
-     * untouched.
-     */
     public function update(UpdateCaseRequest $request, CaseModel $case)
     {
         $validated = $request->validated();
@@ -317,11 +271,6 @@ class CaseController extends Controller
             : __('Case reopened.'));
     }
 
-    /**
-     * Ask a supervisor to confirm before a case is deleted.
-     *
-     * A custom action, so authorizeResource() does not cover it.
-     */
     public function confirmDelete(CaseModel $case)
     {
         $this->authorize('delete', $case);
@@ -329,12 +278,6 @@ class CaseController extends Controller
         return view('cases.confirm-delete', ['case' => $case]);
     }
 
-    /**
-     * Delete a case.
-     *
-     * The case is soft-deleted, so the audit entry written here keeps a
-     * case_id that still resolves.
-     */
     public function destroy(Request $request, CaseModel $case)
     {
         DB::transaction(function () use ($request, $case) {
@@ -348,9 +291,6 @@ class CaseController extends Controller
             ->with('status', __('Case :docket deleted.', ['docket' => $case->docket_no]));
     }
 
-    /**
-     * Show the reassignment form.
-     */
     public function reassignForm(Request $request, CaseModel $case)
     {
         $this->authorize('reassign', $case);
@@ -361,10 +301,6 @@ class CaseController extends Controller
         ]);
     }
 
-    /**
-     * Move a case to another investigator, correcting the docket number if it
-     * was mis-entered.
-     */
     public function reassign(ReassignCaseRequest $request, CaseModel $case)
     {
         $this->authorize('reassign', $case);
@@ -387,21 +323,6 @@ class CaseController extends Controller
     }
 
     /**
-     * The investigators a supervisor may assign a new case to, least loaded
-     * first.
-     *
-     * Ordered by Workload Capacity Score rather than by name, so the
-     * investigator the score suggests sits at the top of the picker. Name
-     * order is the tie-break, which is what an all-equal office falls back to.
-     *
-     * Investigators do not choose: the form has no picker for them and
-     * StoreCaseRequest pins the assignment to themselves regardless.
-     *
-     * Offers only investigators who can actually take the case — approved
-     * registration, still active. Role::assignableInvestigatorRule()
-     * enforces the same set server-side, so a rejected/pending/deactivated
-     * id can't be POSTed straight past this list either.
-     *
      * @return Collection<int, User>
      */
     protected function assignableInvestigators(User $user)

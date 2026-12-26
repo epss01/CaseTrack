@@ -11,16 +11,6 @@ use App\Services\AccountCredentialService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Identity/access management — activate/deactivate, role change, password
- * reset. Admin-only via role:Admin middleware, no policy class, same
- * convention as /workload: nothing here decides per-case access.
- *
- * Every mutating action refuses to target the acting admin's own account
- * (no self-lockout, no self-promotion) and refuses an Admin row as a role
- * target (Admin accounts are listed for visibility but not self-actionable
- * from this screen — provisioning is make:admin only).
- */
 class UserAccountController extends Controller
 {
     public function __construct()

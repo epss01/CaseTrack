@@ -14,8 +14,6 @@ class CaseModelFactory extends Factory
     protected $model = CaseModel::class;
 
     /**
-     * Define the model's default state.
-     *
      * @return array<string, mixed>
      */
     public function definition(): array
@@ -37,9 +35,6 @@ class CaseModelFactory extends Factory
         ];
     }
 
-    /**
-     * Assign the case to a specific investigator.
-     */
     public function assignedTo(User $investigator): static
     {
         return $this->state(fn (array $attributes) => [

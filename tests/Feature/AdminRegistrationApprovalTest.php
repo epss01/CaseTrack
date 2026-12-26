@@ -8,10 +8,6 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * Registration approval: the gate that closes "self-registration lands
- * anyone as Investigator with no approval step".
- */
 class AdminRegistrationApprovalTest extends TestCase
 {
     use RefreshDatabase;
@@ -147,7 +143,6 @@ class AdminRegistrationApprovalTest extends TestCase
         $this->assertSame(User::REGISTRATION_REJECTED, $pending->registration_status);
         $this->assertNull($pending->approved_by);
 
-        // Rejecting never deletes the account.
         $this->assertDatabaseHas('users', ['id' => $pending->id]);
 
         $this->assertDatabaseCount('audit_logs', 1);

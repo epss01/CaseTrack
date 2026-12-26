@@ -10,17 +10,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-/**
- * The timeline-tracking milestones for a case.
- *
- * Intake opens the timeline with the date of docket; the milestones that
- * follow (ROP submission, the 30-day extension, the 60th/120th day, the FIR)
- * only become known weeks or months later, so they are set here instead.
- *
- * These are custom actions, so authorizeResource() does not apply and each
- * one authorizes explicitly. The ability is 'update' on the case itself:
- * whoever may edit the case may set its timeline.
- */
 class CaseTimelineController extends Controller
 {
     public function __construct()
@@ -29,9 +18,6 @@ class CaseTimelineController extends Controller
         $this->middleware('submission:update')->only('update');
     }
 
-    /**
-     * Show the Set Timeline form.
-     */
     public function edit(CaseModel $case, CaseDeadlineService $deadlines)
     {
         $this->authorize('update', $case);
@@ -45,15 +31,6 @@ class CaseTimelineController extends Controller
         ]);
     }
 
-    /**
-     * Persist the timeline.
-     *
-     * updateOrCreate covers cases docketed before intake started writing a
-     * timeline row, which would otherwise have nothing to update.
-     *
-     * Audited against the parent case: audit_logs is keyed to cases, and the
-     * timeline is 1:1 with one anyway.
-     */
     public function update(UpdateCaseTimelineRequest $request, CaseModel $case)
     {
         $this->authorize('update', $case);

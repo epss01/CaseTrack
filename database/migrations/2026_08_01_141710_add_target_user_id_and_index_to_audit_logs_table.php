@@ -6,15 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Closes the "who was acted on" gap: every existing admin/account/rating
-     * entry named only the actor. Nullable so nothing needs backfilling with
-     * a guess, and nullOnDelete (not RESTRICT like user_id) because a target
-     * is descriptive, not the attribution the row exists for.
-     *
-     * The timestamp index is new too — the audit log viewer sorts by it, and
-     * nothing has queried this table by anything but id until now.
-     */
+    // target_user_id uses nullOnDelete (unlike actor user_id RESTRICT) because target attribution is optional.
     public function up(): void
     {
         Schema::table('audit_logs', function (Blueprint $table) {
