@@ -12,14 +12,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * The per-case report at /reports/cases/{case}.
- *
- * The one report that resolves a single case, and so the one gated by
- * CaseModelPolicy::view() on top of the role middleware. Most of these tests
- * exist to prove that gate holds, because it is the only thing standing between
- * an investigator and a colleague's case.
- */
 class CaseReportTest extends TestCase
 {
     use RefreshDatabase;
@@ -52,10 +44,6 @@ class CaseReportTest extends TestCase
             ->assertSee($case->docket_no);
     }
 
-    /**
-     * The check the whole route exists for. The role middleware would let this
-     * request through — only the policy stops it.
-     */
     public function test_an_investigator_cannot_read_a_colleagues_case(): void
     {
         $investigator = User::factory()->investigator()->create();
@@ -116,7 +104,6 @@ class CaseReportTest extends TestCase
     {
         $investigator = User::factory()->investigator()->create();
 
-        // Docketed 40 days ago with no ROP filed: the 30-day mark has passed.
         $case = $this->caseFor($investigator, docketedOn: CarbonImmutable::today()->subDays(40)->toDateString());
 
         $this->actingAs($investigator)
@@ -142,10 +129,6 @@ class CaseReportTest extends TestCase
             ->assertDontSee(__('Overdue'));
     }
 
-    /**
-     * No timeline row is not the same as being on track, and must not read as
-     * it — the same distinction /alerts draws with its untracked count.
-     */
     public function test_a_case_with_no_timeline_says_it_cannot_be_measured(): void
     {
         $investigator = User::factory()->investigator()->create();
@@ -161,9 +144,6 @@ class CaseReportTest extends TestCase
             ->assertDontSee(__('On track'));
     }
 
-    /**
-     * Unknown classification does not manufacture a torture-case deadline.
-     */
     public function test_unclassified_cases_do_not_show_sixtieth_day_milestones(): void
     {
         $investigator = User::factory()->investigator()->create();
@@ -214,15 +194,9 @@ class CaseReportTest extends TestCase
             ->assertSee('Detained')
             ->assertSee('Farmer')
             ->assertSee('Unidentified officer')
-            // A respondent recorded with no status or sector says so rather
-            // than rendering an empty gap.
             ->assertSee(__('status not recorded'));
     }
 
-    /**
-     * A complainant has no status, sector or age column at all — that is not
-     * the same as having them empty, and the report should not invent them.
-     */
     public function test_a_complainant_is_not_given_fields_it_has_no_columns_for(): void
     {
         $investigator = User::factory()->investigator()->create();
@@ -268,11 +242,7 @@ class CaseReportTest extends TestCase
 
     // ----------------------------------------------------------------- helpers
 
-    /**
-     * A case with a timeline carrying only its date of docket.
-     *
-     * @param  array<string, mixed>  $attributes
-     */
+    /** @param  array<string, mixed>  $attributes */
     private function caseFor(
         ?User $investigator = null,
         string $docketedOn = '2026-03-01',

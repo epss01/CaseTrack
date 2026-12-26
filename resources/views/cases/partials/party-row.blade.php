@@ -1,11 +1,4 @@
-{{--
-    One repeater row for a victim or respondent.
-
-    $group    - "victims" or "respondents"
-    $index    - array index, or the literal __INDEX__ inside the JS template
-    $row      - previously submitted values, if any
-    $optional - true when status/sector may be left blank (respondents)
---}}
+{{-- Props: $group ('victims'|'respondents'), $index (array index or '__INDEX__'), $row, $optional, $editing (optional) --}}
 @php
     $prefix = "{$group}.{$index}";
     $isTemplate = $index === '__INDEX__';

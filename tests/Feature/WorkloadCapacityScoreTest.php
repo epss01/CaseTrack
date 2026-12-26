@@ -7,11 +7,6 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * The Workload Capacity Score: WCS_i = sum over active cases of C_j x (2 - P_i).
- *
- * Source: raw/wcs/Workload-Capacity-Score.docx in the project vault.
- */
 class WorkloadCapacityScoreTest extends TestCase
 {
     use RefreshDatabase;
@@ -25,7 +20,6 @@ class WorkloadCapacityScoreTest extends TestCase
 
     public function test_an_unrated_investigator_scores_the_plain_sum_of_weights(): void
     {
-        // P_i defaults to 1.0, so (2 - P_i) = 1.0 and the factor drops out.
         $investigator = User::factory()->investigator()->create();
 
         $this->assignActive($investigator, [3, 4, 1]);
@@ -40,7 +34,6 @@ class WorkloadCapacityScoreTest extends TestCase
 
         $this->assignActive($investigator, [3, 2]);
 
-        // 5 x (2 - 0.4) = 8.0
         $this->assertSame(8.0, $investigator->workloadCapacityScore());
     }
 
@@ -73,13 +66,11 @@ class WorkloadCapacityScoreTest extends TestCase
 
     public function test_a_lower_rated_investigator_can_outscore_a_busier_one(): void
     {
-        // This is the case that proves the rating is actually applied: without
-        // it, the investigator holding more weight would always score higher.
         $busy = User::factory()->investigator()->create(['performance_rating' => 1.0]);
         $slower = User::factory()->investigator()->create(['performance_rating' => 0.4]);
 
-        $this->assignActive($busy, [4, 3]);      // 7 x 1.0 = 7.0
-        $this->assignActive($slower, [3, 2]);    // 5 x 1.6 = 8.0
+        $this->assignActive($busy, [4, 3]);
+        $this->assignActive($slower, [3, 2]);
 
         $this->assertSame(7.0, $busy->workloadCapacityScore());
         $this->assertSame(8.0, $slower->workloadCapacityScore());
@@ -97,11 +88,7 @@ class WorkloadCapacityScoreTest extends TestCase
         $this->assertSame(2.0, $investigator->workloadCapacityScore());
     }
 
-    /**
-     * Give the investigator one active case per complexity weight given.
-     *
-     * @param  list<int>  $weights
-     */
+    /** @param  list<int>  $weights */
     private function assignActive(User $investigator, array $weights): void
     {
         foreach ($weights as $weight) {

@@ -36,6 +36,17 @@ The `wiki/` portion of the vault is read-only for project work, not unless expli
 missing or out of date on something just built, report it instead of updating
 it directly.
 
+## Codebase maps
+
+Use these repo-local maps to find files without scanning the whole codebase:
+
+- `docs/maps/FEATURE_MAP.md` — user workflows, routes, policies, controllers, FormRequests, services, audit actions, and tests.
+- `docs/maps/UI_MAP.md` — screens by role, Blade views and partial props, JS/SCSS assets, and local browser verification steps.
+- `docs/maps/DATA_AND_AUTH_MAP.md` — models, ratified constants, middleware stack, policies, listeners, and CLI commands.
+- `docs/KNOWN_TRADEOFFS.md` — accepted engineering shortcuts and when to revisit them.
+
+Update the relevant map whenever routes, controllers, models, views, partials, or commands change; `tests/Feature/ArchitectureInvariantsTest.php` enforces map path integrity and route coverage.
+
 ## Session logging
 
 When asked to log the session, write the session note directly to:
@@ -165,15 +176,36 @@ statutory deadlines, case status, and legal decisions remain outside clustering.
 - Do not add AI, NLP, text-mining, legal decision-making, evidence-analysis,
   or public/external-user features. CaseTrack tracks statuses and timelines
   for authorized internal users.
+- **Code comments:** Default to no comments; rely on clear names, PHP 8.4 types,
+  small methods, and tests.
+  - Do not write comments that restate what code does, narrate edit history,
+    justify shortcuts inline (`TODO`, `FIXME`, `HACK`, `ponytail:` — record
+    accepted tradeoffs in `docs/KNOWN_TRADEOFFS.md`), leave commented-out code,
+    keep framework boilerplate (`Run the migrations.`, `Create a new controller instance.`,
+    stock HTML navbar/CSRF comments), repeat native PHP types in `@param`/`@return`,
+    or mention agent files (`AGENTS.md`, `CLAUDE.md`, `.claude/hooks`).
+  - Allowed comments (1–2 lines max, present-tense facts only):
+    1. Non-obvious security, concurrency, database, or route-ordering invariants
+       where "cleaning up" the code would introduce a bug.
+    2. Surprising data contracts (e.g., `date_submitted_to` stores a recipient, not a date).
+    3. 1-line Blade partial input contracts (`{{-- Props: $case, $canEdit --}}`).
+    4. PHPDoc generic/array shapes PHP 8.4 cannot type natively (e.g., `@return array<string, CarbonImmutable>`).
+    5. Short 1-line `// --- Section` dividers in long test files and `_casetrack.scss`.
+  - When a rule must never be broken, enforce it with a test or static check
+    (`tests/Feature/ArchitectureInvariantsTest.php`, Larastan) instead of a warning comment.
 
 ## Development workflow
 
 - Work in small, single-feature increments.
-- After generating code, run the Laravel test suite using the patched PHP binary:
+- After generating code, run tests and static analysis using the patched PHP binary:
 
   ```text
-  php artisan test
+  php -d extension=php_sodium.dll vendor/bin/phpunit
+  composer analyse
   ```
+
+  (`php artisan test` runs the same suite except the 11 sodium-dependent backup
+  reconciliation tests, which require per-process `-d extension=php_sodium.dll`.)
 
 - After changes under `resources/sass/` or `resources/js/`, run `npm run build`.
   Blade, PHP, and route changes do not require an asset rebuild.

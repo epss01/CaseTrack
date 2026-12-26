@@ -92,7 +92,6 @@ class CaseIntakeTest extends TestCase
         $this->assertNotNull($case->timeline);
         $this->assertSame('2026-06-12', $case->timeline->date_of_docket->toDateString());
 
-        // The milestones are not known at intake.
         $this->assertNull($case->timeline->submission_60th_day);
         $this->assertNull($case->timeline->date_submitted_to);
     }
@@ -162,8 +161,6 @@ class CaseIntakeTest extends TestCase
 
     public function test_the_complexity_weight_is_required_and_bounded(): void
     {
-        // C_j feeds the Workload Capacity Score, so a case docketed without a
-        // weight would sit in a caseload without adding to it.
         $investigator = User::factory()->investigator()->create();
 
         foreach (['', 0, 6] as $invalid) {
@@ -226,7 +223,6 @@ class CaseIntakeTest extends TestCase
             ->assertSee('(suggested)')
             ->getContent();
 
-        // Zamora holds nothing, so he outranks Abad despite the name order.
         $this->assertLessThan(
             strpos($content, 'Dina Abad'),
             strpos($content, 'Noel Zamora'),
@@ -430,10 +426,6 @@ class CaseIntakeTest extends TestCase
         ]);
     }
 
-    /**
-     * The entry lives in the same transaction as the case it describes, so a
-     * rejected intake leaves no trace of a case that was never docketed.
-     */
     public function test_a_rejected_intake_writes_no_audit_entry(): void
     {
         $investigator = User::factory()->investigator()->create();

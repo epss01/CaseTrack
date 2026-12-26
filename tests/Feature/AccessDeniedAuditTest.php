@@ -8,19 +8,6 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * The BOLA demonstration: an investigator probing a colleague's cases across
- * every case-scoped route shape gets 403, changes nothing, and — the part
- * that was previously undemonstrated — the denial itself lands in
- * audit_logs, naming the prober as actor.
- *
- * This is the committed, repeatable substitute for a live security-reviewer
- * browser run: no subagent can enter a password to authenticate as a real
- * account (a platform-level rule, not a project one), so this test probes
- * the same route surface via actingAs() instead. Same shape of proof —
- * "403, no state change, and it's recorded" — that runs in CI and catches
- * regressions a one-off session cannot.
- */
 class AccessDeniedAuditTest extends TestCase
 {
     use RefreshDatabase;
@@ -57,7 +44,6 @@ class AccessDeniedAuditTest extends TestCase
             ->where('action_performed', AuditLog::ACTION_ACCESS_DENIED)
             ->count());
 
-        // No change action of any kind slipped through alongside the denials.
         $this->assertDatabaseMissing('audit_logs', ['action_performed' => AuditLog::ACTION_EDIT]);
         $this->assertDatabaseMissing('audit_logs', ['action_performed' => AuditLog::ACTION_DELETE]);
         $this->assertDatabaseMissing('audit_logs', ['action_performed' => AuditLog::ACTION_UPDATE]);
@@ -103,11 +89,6 @@ class AccessDeniedAuditTest extends TestCase
             ->count());
     }
 
-    /**
-     * A denial with nothing case-scoped to name still gets recorded, with a
-     * null case_id — the same precedent ACTION_EXPORTED and the rating-change
-     * entry already set for actions that aren't about one case.
-     */
     public function test_a_non_case_denial_is_recorded_with_a_null_case_id(): void
     {
         $investigator = User::factory()->investigator()->create();
@@ -127,9 +108,6 @@ class AccessDeniedAuditTest extends TestCase
 
         $this->get("/cases/{$case->id}")->assertRedirect('/login');
 
-        // A guest has no identity to attribute a denial to, and never
-        // reaches a 403 in the first place — the auth middleware redirects
-        // first. Confirms the hook doesn't fire on that redirect.
         $this->assertDatabaseCount('audit_logs', 0);
     }
 }

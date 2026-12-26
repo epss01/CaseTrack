@@ -1,9 +1,4 @@
-{{--
-    The Assign To options, shared by intake and reassignment.
-
-    $investigators arrives ordered by Workload Capacity Score, least loaded
-    first, so the first option is the one the score suggests.
---}}
+{{-- Props: $investigators (ordered by WCS ascending), $selected --}}
 <option value="">{{ __('Select an investigator') }}</option>
 @foreach ($investigators as $investigator)
     <option value="{{ $investigator->id }}" @selected($selected == $investigator->id)>

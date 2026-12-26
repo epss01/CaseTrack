@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Victim extends Model
 {
@@ -17,7 +18,8 @@ class Victim extends Model
         'sector',
     ];
 
-    public function case()
+    /** @return BelongsTo<CaseModel, $this> */
+    public function case(): BelongsTo
     {
         return $this->belongsTo(CaseModel::class, 'case_id');
     }

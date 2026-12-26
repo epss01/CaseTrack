@@ -8,9 +8,6 @@ use Illuminate\Validation\Rule;
 
 class UpdateCaseRequest extends FormRequest
 {
-    /**
-     * Authorization is handled by CaseModelPolicy::update() in the controller.
-     */
     public function authorize(): bool
     {
         return true;

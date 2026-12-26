@@ -8,9 +8,6 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * Deletion and reassignment: supervisor-only, and both audited.
- */
 class CaseSupervisorActionsTest extends TestCase
 {
     use RefreshDatabase;
@@ -28,7 +25,6 @@ class CaseSupervisorActionsTest extends TestCase
             ->assertSee('Delete Case')
             ->assertSee($case->docket_no);
 
-        // Reaching the confirmation page must not delete anything by itself.
         $this->assertNotSoftDeleted($case);
     }
 
@@ -59,8 +55,6 @@ class CaseSupervisorActionsTest extends TestCase
 
         $entry = AuditLog::where('action_performed', AuditLog::ACTION_DELETE)->firstOrFail();
 
-        // The whole point of soft-deleting: case_id does not go null, and the
-        // case behind it can still be reached with the trashed scope.
         $this->assertSame($case->id, $entry->case_id);
         $this->assertSame($case->docket_no, CaseModel::withTrashed()->find($entry->case_id)->docket_no);
     }
@@ -136,8 +130,6 @@ class CaseSupervisorActionsTest extends TestCase
             ->assertOk()
             ->assertSee('Reassign Case')
             ->assertSee($replacement->full_name)
-            // Reassignment is where the Workload Capacity Score is meant to
-            // guide the choice, so the picker has to show it.
             ->assertSee('WCS')
             ->assertSee('(suggested)');
 
@@ -290,11 +282,6 @@ class CaseSupervisorActionsTest extends TestCase
         ]);
     }
 
-    /**
-     * The two acts stay apart in the trail. Collapsing ACTION_EDIT back into
-     * ACTION_CASE_REASSIGNED would leave "the title was corrected" and "the case
-     * changed hands" reading identically.
-     */
     public function test_an_edit_and_a_reassignment_are_not_the_same_entry(): void
     {
         $supervisor = User::factory()->supervisor()->create();

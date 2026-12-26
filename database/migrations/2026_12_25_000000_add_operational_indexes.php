@@ -6,9 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::table('cases', function (Blueprint $table) {
@@ -38,9 +35,6 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         $this->dropIndexIfExists('cache_locks', 'cache_locks_expiration_idx');
@@ -50,6 +44,7 @@ return new class extends Migration
         $this->dropIndexIfExists('case_timelines', 'case_timelines_date_fir_submitted_idx');
         $this->dropIndexIfExists('case_timelines', 'case_timelines_date_of_docket_idx');
 
+        // MariaDB/MySQL require an index on investigator_id for its FK before dropping the composite index.
         if (Schema::hasIndex('cases', 'cases_investigator_deleted_status_idx')
             && in_array(Schema::getConnection()->getDriverName(), ['mysql', 'mariadb'], true)
             && ! $this->hasAlternativeInvestigatorIndex()) {
@@ -76,7 +71,7 @@ return new class extends Migration
     private function hasAlternativeInvestigatorIndex(): bool
     {
         foreach (Schema::getIndexes('cases') as $index) {
-            if (($index['name'] ?? null) === 'cases_investigator_deleted_status_idx') {
+            if ($index['name'] === 'cases_investigator_deleted_status_idx') {
                 continue;
             }
 

@@ -9,33 +9,12 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\CaseDeadlineService;
 use App\Services\ChrMonitoringExportService;
-use Illuminate\Contracts\Support\Renderable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
-/**
- * The case listing, as a page and as a file.
- *
- * Role scoping is CaseModel::scopeVisibleTo(), the same scope /cases and
- * /alerts use — an investigator gets their own caseload, a supervisor gets the
- * office. That scope is also what makes the manuscript's investigator-level and
- * office-wide audiences one route rather than two: the audience is decided by
- * who is asking, not by which URL they visit.
- *
- * There is no per-case decision to make on a list page, so no policy class —
- * the same call /alerts and /workload make.
- */
 class ReportController extends Controller
 {
-    /**
-     * The filtered listing, on screen.
-     *
-     * The same rows the CSV carries, so the page is a preview of the download
-     * rather than a second report that could disagree with it.
-     *
-     * @return Renderable
-     */
     public function index(ReportFilterRequest $request, CaseDeadlineService $deadlines, ChrMonitoringExportService $worksheet)
     {
         $filters = $request->filters();
@@ -54,9 +33,6 @@ class ReportController extends Controller
             ]),
             'filters' => $filters,
 
-            // Aggregates of their own now that the listing is paginated — they
-            // describe the whole filtered set, not just the rows on screen.
-            // caseCount is free: paginate() already ran that count.
             'caseCount' => $cases->total(),
             'weightTotal' => $this->casesQuery($request)->sum('complexity_weight'),
             'byStatus' => $this->casesQuery($request)
@@ -68,12 +44,7 @@ class ReportController extends Controller
 
             'excludedCount' => $this->excludedByDateFilter($request),
 
-            // Only a supervisor has anyone to choose between: an investigator
-            // sees one caseload whatever the filter says.
-            //
-            // approved() only, not is_active: a deactivated investigator's
-            // past cases are still worth filtering by, so they stay in this
-            // dropdown even though they can no longer receive new ones.
+            // Includes deactivated investigators so supervisors can still filter their historical cases.
             'investigators' => $request->user()->isSupervisor()
                 ? User::query()
                     ->whereRelation('role', 'role_name', Role::INVESTIGATOR)
@@ -85,21 +56,6 @@ class ReportController extends Controller
         ]);
     }
 
-    /**
-     * One case's report.
-     *
-     * The exception to this controller's no-policy rule, and deliberately so:
-     * the two actions above are list pages that decide nothing per case, but
-     * this one resolves a case from the URL and so has exactly the decision
-     * CaseModelPolicy::view() exists to make — the check that stops an
-     * investigator reading a colleague's case by typing its id.
-     *
-     * Not authorizeResource(): that would put a policy in front of the listing
-     * and the export too, which is the reasoning /alerts and /workload were
-     * built on.
-     *
-     * @return Renderable
-     */
     public function show(CaseModel $case, CaseDeadlineService $deadlines)
     {
         $this->authorize('view', $case);
@@ -108,29 +64,12 @@ class ReportController extends Controller
 
         return view('reports.show', [
             'case' => $case,
-
-            // Every column the CSV carries, labelled. The listing shows a subset
-            // for width; read on its own a case has room for all of it.
             'columns' => array_map(fn (array $column) => $column['label'], $this->columns()),
             'fields' => $this->row($case, $deadlines),
-
-            // What the listing has no room for: where each statutory deadline
-            // actually stands. Empty when the case has no timeline to measure.
             'milestones' => $deadlines->statusesFor($case->timeline),
         ]);
     }
 
-    /**
-     * How many visible cases the date range shut out for having no timeline.
-     *
-     * A date filter reads through to case_timelines, so a case that never got
-     * a timeline row cannot satisfy one and silently leaves the report. Saying
-     * how many is the point — a total that quietly shrank is worse than a
-     * total with a caveat on it. /alerts makes the same call with its
-     * untracked tile.
-     *
-     * One count query, and only when a date range was actually asked for.
-     */
     private function excludedByDateFilter(ReportFilterRequest $request): int
     {
         if (! $request->hasDateFilter()) {
@@ -144,34 +83,20 @@ class ReportController extends Controller
             ->count();
     }
 
-    /**
-     * The filtered listing, downloaded as CSV.
-     *
-     * Streamed rather than assembled in memory, and hand-rolled rather than
-     * packaged: the project has no CSV dependency and this shape of data does
-     * not justify adding one.
-     */
     public function export(ReportFilterRequest $request, CaseDeadlineService $deadlines)
     {
-        // The whole filtered set, not the listing's page — a download has to
-        // cover what was filtered for, not what happened to be on screen.
         $cases = $this->casesQuery($request)
             ->with(['timeline', 'investigator'])
             ->latest('docket_no')
             ->get();
 
-        // Written before the stream opens, not inside the closure: the closure
-        // runs after the response has been handed to the client, so a failure
-        // in it would leave no trace at all. A single insert with nothing to
-        // roll back alongside it, so no transaction.
+        // Record before streamDownload so the audit entry commits before output starts; no transaction needed for a single insert.
         AuditLog::record($request->user(), null, AuditLog::ACTION_EXPORTED);
 
         return response()->streamDownload(function () use ($cases, $deadlines) {
             $handle = fopen('php://output', 'w');
 
-            // escape: '' is the standard CSV dialect. PHP's proprietary
-            // backslash escaping is deprecated in 8.4 and would mangle a
-            // backslash in an incident detail on the way out.
+            // Standard RFC 4180 CSV dialect; PHP's default backslash escape is deprecated in 8.4.
             fputcsv($handle, array_column($this->columns(), 'label'), escape: '');
 
             foreach ($cases as $case) {
@@ -188,17 +113,7 @@ class ReportController extends Controller
         ]);
     }
 
-    /**
-     * The cases a report covers: who may see them, then what was asked for.
-     *
-     * Unfiltered/unordered on purpose — the single query definition every
-     * report caller builds on top of (the paginated listing, the whole-set
-     * CSV, and the caseCount/weightTotal/byStatus aggregates), so scoping and
-     * filtering can never drift between them. Closed cases are included —
-     * unlike /alerts this does not call active(), because a report over a date
-     * range that omitted completed work could not describe the range. Deleted
-     * cases stay out via SoftDeletes.
-     */
+    /** @return Builder<CaseModel> */
     private function casesQuery(ReportFilterRequest $request): Builder
     {
         return CaseModel::query()
@@ -226,24 +141,6 @@ class ReportController extends Controller
     }
 
     /**
-     * What a report says about a case, in order.
-     *
-     * Defined once so the CSV header, the CSV row, the listing and the per-case
-     * page all read one definition. Keyed by a stable machine name rather than
-     * by the label, because the listing needs to reach a particular value —
-     * keying by display text would mean a reworded header silently emptied a
-     * column. The labels are the field mapping a future CSV import would read
-     * back, so renaming one is a breaking change; renaming a key is a rename.
-     *
-     * The two deadlines come from CaseDeadlineService and not from the
-     * extension_30_days / submission_120th_day columns directly. The service
-     * applies the office's own stored date where one was entered and falls back
-     * to the offset from the date of docket where none was — so a case that
-     * only ever got a docket date still reports a deadline here, and reports
-     * the same one /alerts shows it. Keying by the service's own constants also
-     * means the gated 60th-day milestone cannot appear in a report even if
-     * SIXTY_DAY_ENABLED is turned on.
-     *
      * @return array<string, array{label: string, value: callable(CaseModel, array<int, array<string, mixed>>): (string|int|null)}>
      */
     private function columns(): array
@@ -301,11 +198,6 @@ class ReportController extends Controller
     }
 
     /**
-     * One case's report row, keyed by column name.
-     *
-     * The milestones are worked out once and passed to every accessor rather
-     * than recomputed per column.
-     *
      * @return array<string, string|int|null>
      */
     private function row(CaseModel $case, CaseDeadlineService $deadlines): array
@@ -319,29 +211,12 @@ class ReportController extends Controller
         );
     }
 
-    /**
-     * ISO dates throughout, and an empty cell where there is no date.
-     *
-     * Formatting only — the arithmetic that produced these belongs to
-     * CaseDeadlineService and stays there (CLAUDE.md, Conventions).
-     */
     private function asDate(mixed $value): ?string
     {
         return $value?->format('Y-m-d');
     }
 
-    /**
-     * Stop a spreadsheet treating a case field as a formula.
-     *
-     * Case titles and docket numbers are free text typed by users, and a cell
-     * opening with =, +, - or @ is executed on open by Excel and Sheets. The
-     * leading apostrophe is the standard mitigation.
-     *
-     * ponytail: this makes the exported cell one character longer than the
-     * stored value. The planned CSV import has to strip it back off — the
-     * alternative was shipping a file that runs whatever an intake form was
-     * told to store.
-     */
+    // Prefix leading spreadsheet formula characters to mitigate CSV formula injection.
     private function neutralize(mixed $value): mixed
     {
         return is_string($value) && $value !== '' && str_contains('=+-@', $value[0])

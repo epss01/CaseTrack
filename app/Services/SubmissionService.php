@@ -22,7 +22,8 @@ class SubmissionService
         $actor = $request->user() ? 'user:'.$request->user()->id : 'guest:'.$request->session()->getId();
         $actorHash = $this->digest($actor);
         $action = $request->route()->getName() ?? $request->route()->getActionName();
-        $target = $request->route('case')?->id ?? $request->route('user')?->id ?? $request->route('investigator')?->id;
+        $routeTarget = $request->route('case') ?? $request->route('user') ?? $request->route('investigator');
+        $target = is_object($routeTarget) ? $routeTarget->id : null;
         $input = $this->sorted($request->except(['_token', '_submission_id']));
         $requestHash = $this->digest(json_encode([$request->method(), $action, $target, $input], JSON_THROW_ON_ERROR));
         $level = DB::transactionLevel();

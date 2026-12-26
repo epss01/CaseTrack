@@ -1,0 +1,140 @@
+# CaseTrack UI Map
+
+Fast lookup from user-visible screens and UI elements to Blade views, shared partials, JavaScript modules, Sass sections, and local browser verification steps. Visual tokens, typography, and WCAG 2.1 AA rules live in `DESIGN.md` (do not duplicate them here).
+
+Related maps: `docs/maps/FEATURE_MAP.md` and `docs/maps/DATA_AND_AUTH_MAP.md`.
+
+---
+
+## 1. Layouts & Error Surfaces
+
+- `resources/views/layouts/app.blade.php` — Authenticated workspace layout (navy top bar, role-based nav links, right-aligned account menu/logout, Vite bundle).
+- `resources/views/layouts/guest.blade.php` — Split-panel guest auth layout (45% navy identity / 55% form at `>= 992px`).
+- `resources/views/errors/413.blade.php` — Upload-too-large error view (`layouts.app`).
+- `resources/views/home.blade.php` — Fallback landing view for authenticated users with no recognized role.
+- `resources/views/welcome.blade.php` — Unused stock Laravel template (`/` redirects to `login`).
+
+---
+
+## 2. Screens by Role Navigation
+
+### Guest / Auth
+| Screen | URL | Blade View |
+|---|---|---|
+| Login | `/login` | `resources/views/auth/login.blade.php` |
+| Registration | `/register` | `resources/views/auth/register.blade.php` |
+| Confirm Password | `/password/confirm` | `resources/views/auth/passwords/confirm.blade.php` |
+
+### Investigator & Supervisor (Case Handling)
+Nav destinations: **Dashboard**, **Cases** (with contextual **Import**), **Alerts**, **Reports** (sub-tabs: **Monitoring / Case List**, **Analytics**, **Case Profiles**).
+
+| Screen | URL | Blade View |
+|---|---|---|
+| Investigator Dashboard | `/home` (Investigator) | `resources/views/dashboard.blade.php` |
+| Cases List (Table / Folder view) | `/cases` | `resources/views/cases/index.blade.php` |
+| New Case Intake | `/cases/create` | `resources/views/cases/create.blade.php` |
+| Case Details | `/cases/{case}` | `resources/views/cases/show.blade.php` |
+| Edit Case | `/cases/{case}/edit` | `resources/views/cases/edit.blade.php` |
+| Edit Case Timeline | `/cases/{case}/timeline/edit` | `resources/views/cases/timeline.blade.php` |
+| Bulk Import Upload | `/cases/import` | `resources/views/cases/import/create.blade.php` |
+| Bulk Import Preview | `/cases/import/preview` | `resources/views/cases/import/preview.blade.php` |
+| Deadline Alerts (List & Calendar) | `/alerts` | `resources/views/alerts/index.blade.php` (`resources/views/alerts/calendar.blade.php`) |
+| Reports & CHR Worksheet | `/reports` | `resources/views/reports/index.blade.php` |
+| Printable Case Report | `/reports/cases/{case}` | `resources/views/reports/show.blade.php` |
+| Analytics (Clearance & Disposition) | `/reports/analytics` | `resources/views/reports/analytics.blade.php` |
+| Case Profiles (K-means) | `/reports/analytics/case-profiles` | `resources/views/reports/case-profiles.blade.php` |
+
+*(Embedded sub-view: `resources/views/cases/import/assignment-note.blade.php` is included by both import views.)*
+
+### Supervisor-Only
+Additional nav destination: **Workload**.
+
+| Screen | URL | Blade View |
+|---|---|---|
+| Supervisor Dashboard | `/home` (Supervisor) | `resources/views/supervisor-dashboard.blade.php` |
+| Workload & Performance Ratings | `/workload` | `resources/views/workload/index.blade.php` |
+| Confirm Delete Case | `/cases/{case}/delete` | `resources/views/cases/confirm-delete.blade.php` |
+| Reassign Case / Edit Docket No. | `/cases/{case}/reassign` | `resources/views/cases/reassign.blade.php` |
+
+### Admin-Only
+Nav destinations: **Dashboard**, **Registrations**, **Accounts**, **Audit Log**, **Backup status**. Never includes case links.
+
+| Screen | URL | Blade View |
+|---|---|---|
+| Admin Dashboard | `/home` (Admin) | `resources/views/admin/dashboard.blade.php` |
+| Pending Registrations | `/admin/registrations` | `resources/views/admin/registrations.blade.php` |
+| User Accounts | `/admin/users` | `resources/views/admin/users.blade.php` |
+| Audit Logs | `/admin/audit-logs` | `resources/views/admin/audit-logs.blade.php` |
+| Backup Status (Read-Only) | `/admin/backup-status` | `resources/views/admin/backup-status.blade.php` |
+
+---
+
+## 3. Shared Blade Partials & Prop Contracts
+
+### General (`resources/views/partials/`)
+- `resources/views/partials/deadline-badge.blade.php` — `$status` (`CaseDeadlineService::STATUS_*`)
+- `resources/views/partials/filter-controls.blade.php` — `$panelId`, `$activeFilters`, optional `$clearUrl`, `$summaryTarget`, `$summaryOnly`
+- `resources/views/partials/filter-summary.blade.php` — `$activeFilters`, optional `$clearUrl`, `$summaryTarget`
+- `resources/views/partials/icon.blade.php` — `$name`, optional `$class`, `$width`, `$height`
+- `resources/views/partials/info-toggle.blade.php` — `$helpId`, `$helpLabel`
+- `resources/views/partials/needs-attention.blade.php` — `$attentionRows`, `$officeWide`, `$untrackedCount`
+- `resources/views/partials/status-distribution.blade.php` — `$counts` (`Collection`), `$total` (`int`)
+- `resources/views/partials/submission-id.blade.php` — no props (hidden UUID `_submission_id`)
+- `resources/views/partials/submit-label.blade.php` — `$label`, `$pending`
+- `resources/views/partials/unassessable-deadlines.blade.php` — `$untrackedCount`
+- `resources/views/partials/unclassified-deadlines.blade.php` — `$unclassifiedCount`
+
+### Cases (`resources/views/cases/partials/`)
+- `resources/views/cases/partials/closure-dialog.blade.php` — `$case`
+- `resources/views/cases/partials/complainant-row.blade.php` — `$index`, `$row`, optional `$editing`
+- `resources/views/cases/partials/complexity-options.blade.php` — `$selected`
+- `resources/views/cases/partials/edit-people.blade.php` — `$case`
+- `resources/views/cases/partials/extension-history.blade.php` — `$extensionHistory`, `$timeline`, `$case`
+- `resources/views/cases/partials/investigator-options.blade.php` — `$investigators`, `$selected`
+- `resources/views/cases/partials/party-row.blade.php` — `$group`, `$index`, `$row`, `$optional`, optional `$editing`
+- `resources/views/cases/partials/people-script.blade.php` — optional `$editing`
+- `resources/views/cases/partials/person-removal.blade.php` — `$group`, `$index`, `$row`, `$prefix`, optional `$editing`
+- `resources/views/cases/partials/record-label-help.blade.php` — optional `$contentOnly`
+- `resources/views/cases/partials/status-badge.blade.php` — `$status`
+- `resources/views/cases/partials/status-options.blade.php` — `$case`, `$selected`
+- `resources/views/cases/partials/torture-deadline.blade.php` — `$case`, `$tortureMilestone`
+- `resources/views/cases/partials/weight-meter.blade.php` — `$weight` (`1..5`)
+
+### Reports (`resources/views/reports/partials/`)
+- `resources/views/reports/partials/filter-controls.blade.php` — `$filters`, `$investigators`, `$panelId`, optional `$filterDefaults`, `$clearUrl`, `$summaryTarget`, `$summaryOnly`
+- `resources/views/reports/partials/navigation.blade.php` — no props (uses `request()->routeIs(...)`)
+- `resources/views/reports/partials/worksheet.blade.php` — `$rows`, `$officeWide`
+
+---
+
+## 4. JavaScript & Sass Assets
+
+### Vite Entry Points (`vite.config.js`)
+- `resources/js/app.js` — Imports `bootstrap.js`, `submission-feedback.js`, `filter-controls.js`, `worksheet-zoom.js`.
+- `resources/js/bootstrap.js` — Loads Bootstrap 5 JS and configures `window.axios`.
+- `resources/js/filter-controls.js` — Tooltips (`[data-filter-toggle]`, `[data-view-toggle]`, `[data-ui-tooltip]`), filter collapse `aria-expanded` / summary sync, `.filters-ready` progressive enhancement.
+- `resources/js/submission-feedback.js` — Double-submit guard (`form[data-submit-feedback]`), `_submission_id` UUID regeneration on input changes, pending label swap, live-region status announcements, 15s/abort/`pageshow` recovery. Tested in `tests/JavaScript/submission-feedback.test.js`.
+- `resources/js/worksheet-zoom.js` — Worksheet CSS zoom controls (`[data-worksheet-view]`, `[data-worksheet-zoom]`, `[50, 75, 90, 100, 110, 125]`%). Tested in `tests/JavaScript/worksheet-zoom.test.js`.
+
+### Sass (`resources/sass/`)
+- `resources/sass/app.scss` — Local `@font-face` (`Manrope`, `Source Sans 3`) + imports `_variables.scss`, Bootstrap 5, `_casetrack.scss`.
+- `resources/sass/_variables.scss` — Theme colors, status pairs, typography, spacing, border radii.
+- `resources/sass/_casetrack.scss` — Shared workspace styles: navigation, identity bar, stat tiles, status distribution/tags, `.container-wide`, `.table-data`, `.weight-meter`, `.ct-icon`, analytics overview/pie, focus/44px touch targets, alerts calendar, submission feedback, auth split layout, folder view, CHR worksheet, `.record-spacing`.
+
+*(Any edit under `resources/sass/` or `resources/js/` requires `npm run build`; `tests/Feature/AssetsAreBuiltTest.php` catches stale builds.)*
+
+---
+
+## 5. Local Browser Verification Checklist
+
+Before declaring a UI change done, verify rendered behavior on a live local server (MariaDB on port `3307`):
+
+1. **Seed synthetic data if needed (local/testing only):**
+   - Baseline accounts: `php artisan db:seed` (`Database\Seeders\DatabaseSeeder` creates `supervisor` and `investigator` with one-time random passwords printed to stdout).
+   - Rich demo dataset: `php artisan db:seed --class=DemoDataSeeder` (2 supervisors, 5 investigators, 15 `DEMO-VIII-*` cases across all deadline states).
+   - Admin account: `php artisan make:admin` (no seeder creates an Admin).
+   - Reset a forgotten local password: `php artisan users:rotate-password <username> --actor=<operator_username>`.
+2. **Build and check assets:** Run `npm run build` and `npm run test:js` if JS or SCSS changed.
+3. **Check rendered pages at three widths:** `1440px` (desktop), `1024px` (laptop), and `375px` (mobile) — confirm no horizontal page overflow (tables scroll inside `.table-responsive` / `.worksheet-scroll`).
+4. **Verify role boundaries:** Check Investigator (own cases only, direct closure enabled), Supervisor (office-wide + Workload, no closure control), and Admin (Admin links only, never case links).
+5. **Verify interaction & accessibility:** Zero browser console errors, keyboard focus visible on controls (`:focus-visible`), validation error recovery preserves inputs, and run `/impeccable audit` + `ui-ux-reviewer` on changed Blade views.

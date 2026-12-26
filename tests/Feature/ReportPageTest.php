@@ -10,15 +10,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * The report listing at /reports.
- *
- * Every case pins its status explicitly, because CaseModelFactory defaults it
- * to a random pick that includes 'Closed'.
- *
- * Stat-tile figures are asserted with assertSeeInOrder([label, value]), never a
- * bare assertSee on a digit: a lone digit matches the Vite asset hash.
- */
 class ReportPageTest extends TestCase
 {
     use RefreshDatabase;
@@ -65,10 +56,6 @@ class ReportPageTest extends TestCase
         $this->actingAs(User::factory()->supervisor()->create())->get('/reports')->assertOk();
     }
 
-    /**
-     * The nav item follows the same rule the page does, so a user who cannot
-     * reach the report is not offered a link to it.
-     */
     public function test_the_nav_offers_reports_to_case_handlers_only(): void
     {
         $this->actingAs(User::factory()->investigator()->create())
@@ -100,10 +87,6 @@ class ReportPageTest extends TestCase
             ->assertDontSee($theirs->docket_no);
     }
 
-    /**
-     * Every fixture belongs to a different investigator, so a query that had
-     * accidentally scoped itself to the supervisor's own cases would fail here.
-     */
     public function test_a_supervisor_sees_the_whole_office(): void
     {
         $supervisor = User::factory()->supervisor()->create();
@@ -119,11 +102,6 @@ class ReportPageTest extends TestCase
             ->assertSee($first->investigator->full_name);
     }
 
-    /**
-     * The investigator picker is a supervisor's tool. An investigator has one
-     * caseload however the filter is set, so offering the choice would suggest
-     * otherwise.
-     */
     public function test_only_a_supervisor_is_offered_the_investigator_filter(): void
     {
         $this->actingAs(User::factory()->supervisor()->create())
@@ -205,8 +183,6 @@ class ReportPageTest extends TestCase
             ]);
         }
 
-        // latest('docket_no') sorts descending, so the highest docket number
-        // is first (page 1) and the lowest is last (page 2).
         $first = $cases[15];
         $sixteenth = $cases[0];
 
@@ -225,11 +201,6 @@ class ReportPageTest extends TestCase
             ->assertSeeInOrder([__('Cases in report'), '16']);
     }
 
-    /**
-     * The filter and the page number both ride the query string — this pins
-     * that a status filter still excludes a non-matching case once a second
-     * page is in play, and that the filter still shows in the form there.
-     */
     public function test_a_status_filter_still_applies_on_page_two(): void
     {
         $investigator = User::factory()->investigator()->create();
@@ -286,11 +257,6 @@ class ReportPageTest extends TestCase
 
     // ------------------------------------------------- the timeline caveat
 
-    /**
-     * A date range reads through to case_timelines, so a case that never got a
-     * timeline row leaves the report. The page has to say so — a total that
-     * quietly shrank is worse than one carrying a caveat.
-     */
     public function test_a_case_excluded_by_the_date_range_for_having_no_timeline_is_reported(): void
     {
         $investigator = User::factory()->investigator()->create();
@@ -324,20 +290,14 @@ class ReportPageTest extends TestCase
             ->assertSeeInOrder([__('Cases in report'), '1']);
     }
 
-    /**
-     * The caveat counts only cases the user may see, and only those the rest of
-     * the filter would have kept.
-     */
     public function test_the_caveat_respects_the_other_filters(): void
     {
         $investigator = User::factory()->investigator()->create();
 
-        // Same investigator, no timeline, but a status the filter excludes.
         CaseModel::factory()->assignedTo($investigator)->create([
             'status' => CaseModel::STATUS_CLOSED,
         ]);
 
-        // Someone else's untimelined case, invisible to this investigator.
         CaseModel::factory()->create(['status' => CaseModel::STATUS_DOCKETED]);
 
         $this->actingAs($investigator)
@@ -348,9 +308,6 @@ class ReportPageTest extends TestCase
 
     // ------------------------------------------------------------ content
 
-    /**
-     * The monitoring worksheet follows CHR's grouped people and actual-date columns.
-     */
     public function test_the_listing_shows_chr_monitoring_columns(): void
     {
         $investigator = User::factory()->investigator()->create();
@@ -364,7 +321,6 @@ class ReportPageTest extends TestCase
                 __('Docket No.'), __('Case title'), __('Complainant'), __('Victim/s'),
                 __('Respondent/s'), __('Timeline tracking'), __('FIR submission'),
             ])
-            // Calculated deadlines belong in the per-case report and legacy CSV.
             ->assertDontSee(__('30-day Deadline'))
             ->assertDontSee(__('ROP Submitted'))
             ->assertDontSee(__('120-day Deadline'))
@@ -372,11 +328,6 @@ class ReportPageTest extends TestCase
             ->assertDontSee(__('Complexity Weight'));
     }
 
-    /**
-     * The one column dropped from the screen rather than merged. It is the same
-     * value on every row of a single-region deployment and already sits in the
-     * identity bar — but it still has to reach anyone who exports.
-     */
     public function test_office_region_is_off_the_listing_but_in_the_csv(): void
     {
         $investigator = User::factory()->investigator()->create(['office_region' => 'CHR Region VIII']);
@@ -397,10 +348,6 @@ class ReportPageTest extends TestCase
         $this->assertStringContainsString('CHR Region VIII', $csv);
     }
 
-    /**
-     * Shown only where there is more than one caseload in view, exactly as
-     * /alerts does — it is a column of the same name repeated otherwise.
-     */
     public function test_the_investigator_column_is_shown_only_office_wide(): void
     {
         $investigator = User::factory()->investigator()->create();
@@ -432,10 +379,6 @@ class ReportPageTest extends TestCase
             ->assertSee('Dashes mean no value is recorded.');
     }
 
-    /**
-     * The button lives in the last cell of the row, which .table-data pins to
-     * its own width so a long title can never squeeze it off the table.
-     */
     public function test_the_docket_link_opens_the_case_report(): void
     {
         $investigator = User::factory()->investigator()->create();
@@ -457,8 +400,6 @@ class ReportPageTest extends TestCase
 
         $this->caseFor($investigator, docketedOn: '2026-03-01');
 
-        // Docketed 1 March: day 30 is 31 March, day 120 is 29 June. Neither is
-        // stored on the timeline, so both come from the service's fallback.
         $this->actingAs($investigator)
             ->get('/reports')
             ->assertOk()
@@ -482,10 +423,6 @@ class ReportPageTest extends TestCase
 
     // --------------------------------------------------------------- audit
 
-    /**
-     * Viewing is not exporting. Auditing page views would fill a table that
-     * currently answers "who changed this case" with traffic.
-     */
     public function test_viewing_the_report_is_not_audited(): void
     {
         $investigator = User::factory()->investigator()->create();
@@ -497,11 +434,7 @@ class ReportPageTest extends TestCase
 
     // ----------------------------------------------------------------- helpers
 
-    /**
-     * A case with a timeline carrying only its date of docket.
-     *
-     * @param  array<string, mixed>  $attributes
-     */
+    /** @param  array<string, mixed>  $attributes */
     private function caseFor(
         ?User $investigator = null,
         string $docketedOn = '2026-03-01',

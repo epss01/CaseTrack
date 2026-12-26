@@ -6,10 +6,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
-/**
- * Removes expired ephemeral framework and idempotency rows without touching
- * case records, timelines, user accounts, or audit logs.
- */
 class EphemeralDataPruner
 {
     public const DEFAULT_RECEIPT_RETENTION_DAYS = 30;

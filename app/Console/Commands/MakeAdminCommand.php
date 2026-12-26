@@ -10,15 +10,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 
-/**
- * The only way an Admin account gets created.
- *
- * Deliberately no route and no view: Admin accounts are not created through
- * public registration (Role::selectableRoleRule() enforces that) or through
- * the account-management screen (UserAccountController::updateRole() refuses
- * Admin as a destination) — this command is the entire provisioning surface.
- * Run on the machine, by whoever already has shell access to it.
- */
 class MakeAdminCommand extends Command
 {
     protected $signature = 'make:admin';
@@ -65,9 +56,7 @@ class MakeAdminCommand extends Command
                 'is_active' => true,
             ]);
 
-            // Actor and target are the same admin — the first admin
-            // predates every account, so there is no one else to attribute
-            // its creation to.
+            // First admin predates all other accounts, so it is both actor and target.
             AuditLog::record($admin, null, AuditLog::ACTION_ACCOUNT_CREATED, $admin);
         });
 

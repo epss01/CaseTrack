@@ -9,10 +9,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
-/**
- * make:admin — the only way an Admin account is provisioned. Had no test
- * until the account-creation audit site was added.
- */
 class MakeAdminCommandTest extends TestCase
 {
     use RefreshDatabase;
@@ -34,8 +30,6 @@ class MakeAdminCommandTest extends TestCase
         $this->assertSame(User::REGISTRATION_APPROVED, $admin->registration_status);
         $this->assertTrue(Hash::check('secret-password', $admin->password));
 
-        // Actor and target are the same account — there is no one else yet
-        // to attribute its creation to.
         $this->assertDatabaseHas('audit_logs', [
             'user_id' => $admin->id,
             'target_user_id' => $admin->id,

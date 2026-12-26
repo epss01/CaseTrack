@@ -9,10 +9,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * The paginated case listing at /cases: the page built for volume, so it
- * should not show less than the dashboards do.
- */
 class CaseListingPageTest extends TestCase
 {
     use RefreshDatabase;
@@ -43,8 +39,6 @@ class CaseListingPageTest extends TestCase
     {
         $investigator = User::factory()->investigator()->create();
 
-        // Intake always writes a timeline row, but nothing in the schema
-        // forces one — the listing must not fall over on a case that has none.
         $case = CaseModel::factory()->assignedTo($investigator)->create([
             'status' => CaseModel::STATUS_DOCKETED,
         ]);
@@ -76,7 +70,7 @@ class CaseListingPageTest extends TestCase
             ->sequence(fn ($sequence) => ['docket_no' => 'CHR-VIII-PAGE-'.str_pad($sequence->index, 4, '0', STR_PAD_LEFT)])
             ->create();
 
-        $first = $cases->sortBy('docket_no')->last(); // latest('docket_no') puts the highest first.
+        $first = $cases->sortBy('docket_no')->last();
         $sixteenth = $cases->sortBy('docket_no')->first();
 
         $this->actingAs($investigator)
