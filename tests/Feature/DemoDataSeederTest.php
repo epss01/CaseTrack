@@ -53,7 +53,6 @@ class DemoDataSeederTest extends TestCase
     {
         $this->seed(DemoDataSeeder::class);
 
-        // No seeded case may look like a real CHR docket number.
         $this->assertSame(0, CaseModel::where('docket_no', 'not like', 'DEMO-VIII-%')->count());
     }
 
@@ -116,8 +115,6 @@ class DemoDataSeederTest extends TestCase
     {
         $this->seed(DemoDataSeeder::class);
 
-        // The on-track cases include one docketed well past its 30-day mark;
-        // it is only on track because the ROP was actually filed.
         $ropFiledLate = $this->demoCases()->first(function (CaseModel $case) {
             $timeline = $case->timeline;
 
@@ -136,9 +133,6 @@ class DemoDataSeederTest extends TestCase
     {
         $this->seed(DemoDataSeeder::class);
 
-        // The 60th-day RORP milestone binds torture cases only, and no
-        // case-type field exists yet — so it is excluded from bucketFor().
-        // One case is still seeded close to it so the rule is testable later.
         $nearSixtieth = $this->demoCases()->first(fn (CaseModel $case) => CarbonImmutable::parse(
             $case->timeline->submission_60th_day
         )->betweenIncluded(CarbonImmutable::today(), CarbonImmutable::today()->addDays(14)));
@@ -168,7 +162,6 @@ class DemoDataSeederTest extends TestCase
             ->values()
             ->all();
 
-        // Workload balancing needs something to actually balance.
         $this->assertSame([19, 8, 7, 5, 3], $counts);
     }
 

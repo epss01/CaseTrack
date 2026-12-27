@@ -9,9 +9,6 @@ use Illuminate\Support\Str;
 
 class AccountCredentialService
 {
-    /**
-     * Change a password and revoke every existing login for the account.
-     */
     public function resetPassword(User $actor, User $target, string $password): void
     {
         DB::transaction(function () use ($actor, $target, $password) {

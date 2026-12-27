@@ -52,9 +52,6 @@
                                         </td>
                                         <td>{{ $user->username }}</td>
                                         <td>
-                                            {{-- Admin rows and the acting admin's own row are never
-                                                 role-changeable from here: Admin is provisioned only
-                                                 via make:admin, and self-role-change risks lockout. --}}
                                             @if ($isAdminRow || $isSelf)
                                                 {{ $user->role->role_name }}
                                             @else

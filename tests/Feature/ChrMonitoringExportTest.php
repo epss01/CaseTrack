@@ -107,7 +107,6 @@ class ChrMonitoringExportTest extends TestCase
         $this->assertCount(0, $result['ready']);
         $this->assertNotEmpty($result['errors']);
         $this->assertStringContainsString('already', strtolower(json_encode($result['errors'])));
-        // Free the exported docket in the isolated test DB to check fresh intake.
         $case->update(['docket_no' => 'RENAMED-FOR-TEST']);
         $result = $importer->validate($parsed, $actor);
         $this->assertSame([], $result['errors']);

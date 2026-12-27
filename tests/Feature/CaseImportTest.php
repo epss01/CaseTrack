@@ -13,15 +13,6 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Tests\TestCase;
 
-/**
- * The upload -> preview -> commit flow at /cases/import*.
- *
- * CaseImportServiceTest already covers parsing/validation in isolation;
- * this covers the HTTP surface: role gating, that a preview writes nothing,
- * that a commit actually creates cases with their people and timeline, that
- * a bad row doesn't block the rest of the file, and the audit trail a
- * role-scoped bulk-write action needs.
- */
 class CaseImportTest extends TestCase
 {
     use RefreshDatabase;
@@ -63,9 +54,6 @@ class CaseImportTest extends TestCase
 
     public function test_an_admin_is_refused(): void
     {
-        // Import writes case data and assigns investigators — deliberately
-        // outside Admin's scope even though Admin can reach everything else
-        // under /admin (CLAUDE.md, Roles / access rules).
         $admin = User::factory()->admin()->create();
 
         $this->actingAs($admin)->get(route('cases.import.create'))->assertForbidden();
@@ -283,7 +271,7 @@ class CaseImportTest extends TestCase
         $supervisor = User::factory()->supervisor()->create();
 
         $file = $this->csv([
-            ['Title', 'Investigator'], // missing Docket No. / Date of Docket
+            ['Title', 'Investigator'],
             ['Case One', 'jdc'],
         ]);
 

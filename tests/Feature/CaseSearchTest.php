@@ -10,12 +10,6 @@ use App\Models\Victim;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * The free-text search on /cases: docket no., title, or the name of any
- * linked victim, respondent, or complainant. No standalone people-directory
- * page exists, so this is the one place "search the case and people tables"
- * (roadmap/sprint-checklist.md) resolves to.
- */
 class CaseSearchTest extends TestCase
 {
     use RefreshDatabase;
@@ -99,11 +93,6 @@ class CaseSearchTest extends TestCase
             ->assertDontSee($control->docket_no);
     }
 
-    /**
-     * The security test: search must run inside scopeVisibleTo(), not around
-     * it. A colleague's case matching the term must stay invisible to an
-     * investigator, exactly as it would with no search term at all.
-     */
     public function test_search_cannot_reach_a_case_outside_the_requesters_visibility(): void
     {
         $investigator = User::factory()->investigator()->create();

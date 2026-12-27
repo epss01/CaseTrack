@@ -512,7 +512,6 @@ class CaseProfileService
     {
         $random = new Randomizer(new Mt19937($seed));
         $centers = [$points[$random->getInt(0, count($points) - 1)]];
-        // K-means++ samples each next center in proportion to squared distance to the nearest center.
         while (count($centers) < $k) {
             $weights = [];
             foreach ($points as $point) {

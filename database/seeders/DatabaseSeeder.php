@@ -3,16 +3,12 @@
 namespace Database\Seeders;
 
 use App\Models\User;
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
     public const TEST_PASSWORD = 'password123';
 
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
         if (! app()->environment(['local', 'testing'])) {

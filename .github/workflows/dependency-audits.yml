@@ -29,15 +29,9 @@ jobs:
           php-version: '8.4'
           tools: composer:v2
           coverage: none
-      - name: Audit the lockfile with the two accepted Laravel exceptions
+      - name: Audit the Composer lockfile
         run: |
           php -r 'exit(PHP_VERSION_ID >= 80427 && PHP_VERSION_ID < 80500 ? 0 : 1);'
-          # Apply exceptions only to this disposable audit job's checkout.
-          composer config --json policy.advisories.ignore-id '{
-            "PKSA-3r5d-mb8f-1qw9": "GHSA-5vg9-5847-vvmq. Revisit before adding email validation or mail flows.",
-            "PKSA-mdq4-51ck-6kdq": "Second Packagist record for GHSA-5vg9-5847-vvmq.",
-            "PKSA-m5cs-t1y6-qpcs": "GHSA-crmm-hgp2-wgrp. Revisit before introducing signed or temporary URLs."
-          }'
           composer audit --locked
 
   npm:

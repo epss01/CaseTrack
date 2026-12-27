@@ -13,51 +13,19 @@ use App\Services\CaseDeadlineService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 
-/**
- * Click-through demo data: 2 supervisors, 5 investigators, 42 cases
- * (12 active across alert buckets + 30 FIR-submitted across 3 realistic profiles).
- *
- * Deliberately NOT wired into DatabaseSeeder — run it on purpose:
- *
- *     php artisan db:seed --class=DemoDataSeeder
- *
- * Every case it creates carries a DEMO- docket number so seeded records can
- * never be mistaken for real CHR casework, and so it cannot collide with
- * anything docketed by hand.
- *
- * Re-running is a no-op for demo cases once present (staff passwords are
- * synced to DEMO_PASSWORD in local/testing). To rebuild demo cases:
- *
- *     php artisan tinker --execute="App\Models\CaseModel::withTrashed()
- *         ->where('docket_no', 'like', 'DEMO-VIII-%')->forceDelete();"
- *     php artisan db:seed --class=DemoDataSeeder
- */
 class DemoDataSeeder extends Seeder
 {
     public const DEMO_PASSWORD = 'password123';
 
     private const DOCKET_PREFIX = 'DEMO-VIII-';
 
-    /**
-     * The office the demo data belongs to.
-     *
-     * Supervisors hold no caseload, so they keep the default rating.
-     *
-     * @var list<array{username: string, first: string, last: string}>
-     */
+    /** @var list<array{username: string, first: string, last: string}> */
     private const SUPERVISORS = [
         ['username' => 'talonzo', 'first' => 'Teresita', 'last' => 'Alonzo'],
         ['username' => 'epadilla', 'first' => 'Ernesto', 'last' => 'Padilla'],
     ];
 
-    /**
-     * Ratings are spread so that ranking by Workload Capacity Score is
-     * visibly not the same as ranking by caseload: with these values the
-     * heaviest-loaded investigator is not the highest-scoring one, and the
-     * (2 - P_i) factor is what makes the difference.
-     *
-     * @var list<array{username: string, first: string, last: string, rating: float}>
-     */
+    /** @var list<array{username: string, first: string, last: string, rating: float}> */
     private const INVESTIGATORS = [
         ['username' => 'abautista', 'first' => 'Ana Marie', 'last' => 'Bautista', 'rating' => 1.0],
         ['username' => 'rtan', 'first' => 'Rogelio', 'last' => 'Tan', 'rating' => 0.5],
@@ -66,21 +34,8 @@ class DemoDataSeeder extends Seeder
         ['username' => 'mserrano', 'first' => 'Maribel', 'last' => 'Serrano', 'rating' => 0.7],
     ];
 
-    /**
-     * The 15 cases, written out rather than randomised so the alert buckets
-     * are deterministic and reviewable.
-     *
-     * docketed    - days before today the case was docketed
-     * rop / fir   - days after docketing the submission actually happened,
-     *               or null if it never did
-     * caseload    - index into INVESTIGATORS; the spread is deliberately
-     *               uneven (5/4/3/2/1) so workload balancing has something
-     *               to show later
-     *
-     * @var list<array<string, mixed>>
-     */
+    /** @var list<array<string, mixed>> */
     private const CASES = [
-        // ---------------------------------------------------------- OVERDUE
         [
             'bucket' => 'OVERDUE', 'caseload' => 0, 'docketed' => 210,
             'title' => 'Alleged unlawful arrest of farmers in Burauen',
@@ -103,15 +58,12 @@ class DemoDataSeeder extends Seeder
             'complainants' => 2, 'victims' => 2, 'respondents' => 1,
         ],
         [
-            // Nothing submitted at all: overdue on every deadline at once.
             'bucket' => 'OVERDUE', 'caseload' => 2, 'docketed' => 128,
             'title' => 'Alleged harassment of fisherfolk, Guiuan',
             'source' => 'Media report', 'status' => CaseModel::STATUS_UNDER_INVESTIGATION, 'weight' => 2,
             'rop' => null, 'fir' => null, 'recipient' => null,
             'complainants' => 1, 'victims' => 1, 'respondents' => 1,
         ],
-
-        // --------------------------------------------------------- DUE SOON
         [
             'bucket' => 'DUE SOON', 'caseload' => 0, 'docketed' => 118,
             'title' => 'Alleged excessive force during checkpoint, Palo',
@@ -120,7 +72,6 @@ class DemoDataSeeder extends Seeder
             'complainants' => 1, 'victims' => 1, 'respondents' => 2,
         ],
         [
-            // No complainant: opened on the Commission's own initiative.
             'bucket' => 'DUE SOON', 'caseload' => 1, 'docketed' => 113,
             'title' => 'Reported enforced disappearance, Catbalogan',
             'source' => 'Media report', 'status' => CaseModel::STATUS_UNDER_INVESTIGATION, 'weight' => 5,
@@ -135,20 +86,13 @@ class DemoDataSeeder extends Seeder
             'complainants' => 1, 'victims' => 2, 'respondents' => 1,
         ],
         [
-            // Due soon on the ROP rather than the FIR: the 30-day mark is
-            // days away and nothing has been filed against it yet.
             'bucket' => 'DUE SOON', 'caseload' => 3, 'docketed' => 24,
             'title' => 'Alleged illegal eviction of IP families, Samar',
             'source' => 'Endorsement', 'status' => CaseModel::STATUS_DOCKETED, 'weight' => 3,
             'rop' => null, 'fir' => null, 'recipient' => null,
             'complainants' => 2, 'victims' => 3, 'respondents' => 1,
         ],
-
-        // --------------------------------------------------------- ON TRACK
         [
-            // On track on the binding deadlines, but its 60th day is within
-            // the fortnight — the case to test the torture-case RORP rule
-            // against once a case-type field exists.
             'bucket' => 'ON TRACK', 'caseload' => 0, 'docketed' => 52,
             'title' => 'Reported red-tagging of student leaders, Tacloban City',
             'source' => 'Referral', 'status' => CaseModel::STATUS_UNDER_INVESTIGATION, 'weight' => 2,
@@ -176,8 +120,6 @@ class DemoDataSeeder extends Seeder
             'rop' => null, 'fir' => null, 'recipient' => null,
             'complainants' => 1, 'victims' => 2, 'respondents' => 1,
         ],
-
-        // ------------------------------------ FIR-SUBMITTED: PROFILE 1 (Quick / Routine: 10 cases)
         [
             'bucket' => 'CLOSED', 'caseload' => 0, 'fir_ago' => 12, 'days_to_fir' => 14,
             'title' => 'Complaint on abrupt market-stall eviction notice, Palo',
@@ -248,8 +190,6 @@ class DemoDataSeeder extends Seeder
             'rop' => 7, 'recipient' => 'Regional Director',
             'complainants' => 0, 'victims' => 1, 'respondents' => 1, 'snapshot' => false,
         ],
-
-        // ------------------------------------ FIR-SUBMITTED: PROFILE 2 (Standard Field: 10 cases)
         [
             'bucket' => 'CLOSED', 'caseload' => 0, 'fir_ago' => 15, 'days_to_fir' => 68,
             'title' => 'Complaint on warrantless checkpoint detention, Sogod',
@@ -394,19 +334,6 @@ class DemoDataSeeder extends Seeder
         ],
     ];
 
-    /**
-     * Classify a timeline into one of the four demo buckets.
-     *
-     * This was a placeholder for the real alert logic; that logic now exists,
-     * so this is a label for it rather than a second copy of it. The rule it
-     * used to state — a deadline binds only while its submission is
-     * outstanding, and the 60th day is excluded for want of a case-type field —
-     * moved wholesale into CaseDeadlineService and is documented there.
-     *
-     * Keeping the method means the seeder, its summary table and its tests
-     * still agree on what "overdue" means, and that DemoDataSeederTest doubles
-     * as a check that the service agrees with the seeded spread.
-     */
     public static function bucketFor(CaseTimeline $timeline, ?CarbonImmutable $today = null): string
     {
         $status = (new CaseDeadlineService)->caseStatusFor($timeline, $today);
@@ -415,9 +342,6 @@ class DemoDataSeeder extends Seeder
             CaseDeadlineService::STATUS_OVERDUE => 'OVERDUE',
             CaseDeadlineService::STATUS_DUE_SOON => 'DUE SOON',
             CaseDeadlineService::STATUS_ON_TRACK => 'ON TRACK',
-            // STATUS_SUBMITTED, or null for a timeline with no date of docket —
-            // neither of which the seeder can produce, both of which mean there
-            // is no outstanding deadline to report.
             default => 'CLOSED',
         };
     }
@@ -462,10 +386,8 @@ class DemoDataSeeder extends Seeder
     }
 
     /**
-     * Create the demo staff, reusing any account that already exists.
-     *
      * @param  list<array{username: string, first: string, last: string, rating?: float}>  $people
-     * @param  list<array{0: string, 1: string}>  $credentials  Accumulates [username, password] for demo accounts.
+     * @param  list<array{0: string, 1: string}>  $credentials
      * @return list<User>
      */
     private function staff(array $people, string $roleName, array &$credentials): array
@@ -493,9 +415,6 @@ class DemoDataSeeder extends Seeder
         }, $people);
     }
 
-    /**
-     * Has a previous run already put demo cases in this database?
-     */
     private function alreadySeeded(): bool
     {
         return CaseModel::withTrashed()
@@ -561,10 +480,6 @@ class DemoDataSeeder extends Seeder
         Respondent::factory()->count($blueprint['respondents'])->create(['case_id' => $case->id]);
     }
 
-    /**
-     * A short narrative so the matrix has something to read, tied to the
-     * case title and the date it was docketed.
-     */
     private function incidentDetails(string $title, CarbonImmutable $docketedOn): string
     {
         return sprintf(
@@ -577,9 +492,6 @@ class DemoDataSeeder extends Seeder
         );
     }
 
-    /**
-     * Print the bucket spread so the alert-logic work has a reference.
-     */
     private function summarise(): void
     {
         if (! $this->command) {
@@ -598,7 +510,7 @@ class DemoDataSeeder extends Seeder
                 return [
                     self::bucketFor($timeline, $today),
                     $case->docket_no,
-                    $case->investigator?->full_name ?? '—',
+                    $case->investigator->full_name ?? '—',
                     $timeline?->date_submission_rop ? 'filed' : '—',
                     $this->relativeDays($timeline?->extension_30_days, $today),
                     $this->relativeDays($timeline?->submission_60th_day, $today),
@@ -622,13 +534,6 @@ class DemoDataSeeder extends Seeder
         $this->summariseWorkload();
     }
 
-    /**
-     * Print the Workload Capacity Score for each investigator.
-     *
-     * Ordered by score, which is deliberately not the same order as either
-     * case count or complexity sum — that difference is the (2 - P_i) factor
-     * doing its job.
-     */
     private function summariseWorkload(): void
     {
         $rows = User::query()
@@ -637,10 +542,11 @@ class DemoDataSeeder extends Seeder
             ->withSum(['cases as active_complexity_sum' => fn ($query) => $query->active()], 'complexity_weight')
             ->get()
             ->sortBy(fn (User $investigator) => $investigator->workloadCapacityScore())
+            ->toBase()
             ->map(fn (User $investigator) => [
                 $investigator->full_name,
-                $investigator->active_cases_count,
-                $investigator->active_complexity_sum ?? 0,
+                $investigator->getAttribute('active_cases_count'),
+                $investigator->getAttribute('active_complexity_sum') ?? 0,
                 number_format($investigator->performance_rating, 1),
                 number_format($investigator->workloadCapacityScore(), 1),
             ])

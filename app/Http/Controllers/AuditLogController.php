@@ -6,11 +6,6 @@ use App\Http\Requests\AuditLogFilterRequest;
 use App\Models\AuditLog;
 use App\Models\User;
 
-/**
- * Read-only view onto the audit trail. Admin-only via role:Admin middleware,
- * no policy class — same convention as /admin/registrations and
- * /admin/users: nothing here is a per-case decision.
- */
 class AuditLogController extends Controller
 {
     public function index(AuditLogFilterRequest $request)

@@ -41,7 +41,6 @@ class CaseProfileMatrixTest extends TestCase
             ->get(route('cases.show', $case))
             ->assertOk()
             ->assertSee('Jump to:')
-            // Case details
             ->assertSee('CHR-VIII-2026-0200')
             ->assertSee('Alleged unlawful arrest in Tacloban')
             ->assertSee('Under investigation')
@@ -49,17 +48,13 @@ class CaseProfileMatrixTest extends TestCase
             ->assertSee('CHR Region VIII')
             ->assertSee('Walk-in')
             ->assertSee('Complainant reports a warrantless arrest.')
-            // Complainant profile
             ->assertSee('Josefa Ramos')
-            // Victim profile
             ->assertSee('Maria Santos')
             ->assertSee('Injured')
             ->assertSee('Farmer')
-            // Respondent profile
             ->assertSee('PO1 Cruz')
             ->assertSee('Active duty')
             ->assertSee('PNP')
-            // Timeline
             ->assertSee('12 Jun 2026')
             ->assertSee('11 Aug 2026')
             ->assertSee('Regional Director');
@@ -107,7 +102,6 @@ class CaseProfileMatrixTest extends TestCase
             ->assertSee('Ana Lim')
             ->assertSee('Urban poor')
             ->assertSee('Jail Warden')
-            // The timeline section is populated from intake, not left blank.
             ->assertSee('Date of Docket')
             ->assertSee('12 Jun 2026');
     }

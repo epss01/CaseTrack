@@ -3,9 +3,6 @@
 @section('title', Auth::user()->isSupervisor() ? __('All Cases') : __('My Cases'))
 
 @section('content')
-{{-- Wider than the app's default shell, matching /alerts and /reports: this
-     page is a table first, and .container's 1320px cap left a third of a
-     wide screen empty. --}}
 <div class="container-fluid container-wide record-spacing">
     <div class="row justify-content-center">
         <div class="col-12">
