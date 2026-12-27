@@ -7,19 +7,11 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateCaseTimelineRequest extends FormRequest
 {
-    /**
-     * Authorization is handled by CaseModelPolicy::update() via the explicit
-     * authorize() call in CaseTimelineController.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
-    /**
-     * Blank date inputs post as empty strings; normalise them to null so the
-     * nullable rules apply and the columns are cleared rather than rejected.
-     */
     protected function prepareForValidation(): void
     {
         $this->merge(
@@ -34,10 +26,6 @@ class UpdateCaseTimelineRequest extends FormRequest
      */
     public function rules(): array
     {
-        // The nullable/date pair is merged with CaseTimeline::chronologyRules()
-        // rather than replaced by it: a blank milestone still passes nullable,
-        // an entered one still has to parse as a date, and only then does it
-        // have to fall on or after date_of_docket.
         $chronology = CaseTimeline::chronologyRules();
 
         return [
@@ -46,8 +34,6 @@ class UpdateCaseTimelineRequest extends FormRequest
             'torture_extension_granted' => ['sometimes', 'boolean'],
             'extension_note' => ['nullable', 'string', 'max:500'],
             'extension_60th_days' => ['missing'],
-            // The date the case was docketed opens the timeline, so unlike the
-            // milestones below it can never be cleared.
             'date_of_docket' => ['required', 'date'],
 
             'date_submission_rop' => array_merge(['nullable', 'date'], $chronology['date_submission_rop']),
@@ -60,8 +46,7 @@ class UpdateCaseTimelineRequest extends FormRequest
             'date_extension_30_days_requested' => array_merge(['nullable', 'date'], $chronology['date_extension_30_days_requested']),
             'date_submission_120th_day_rop' => array_merge(['nullable', 'date'], $chronology['date_submission_120th_day_rop']),
 
-            // Despite the column name this records who the report went to,
-            // not a date.
+            // Stores a recipient name despite the column name, not a date.
             'date_submitted_to' => ['nullable', 'string', 'max:255'],
         ];
     }

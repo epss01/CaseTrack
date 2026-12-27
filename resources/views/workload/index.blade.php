@@ -7,8 +7,9 @@
     <div class="row justify-content-center">
         <div class="col-md-10">
             <div class="card">
-                <div class="card-header">
+                <div class="card-header d-flex align-items-center gap-1">
                     <h1 class="h5 mb-0">{{ __('Workload') }} &mdash; {{ Auth::user()->office_region }}</h1>
+                    @include('partials.info-toggle', ['helpId' => 'workload-wcs-help', 'helpLabel' => __('How Workload Capacity Score (WCS) is calculated')])
                 </div>
 
                 <div class="card-body">
@@ -24,9 +25,13 @@
                         </div>
                     @endif
 
-                    <p class="text-muted small">
-                        {{ __('WCS = sum of active case complexity weights × (2 − performance rating). Lower scores are suggested for the next assignment.') }}
-                    </p>
+                    <div id="workload-wcs-help" class="collapse">
+                        <div class="info-panel mb-3">
+                            <p class="mb-0">
+                                {{ __('WCS = sum of active case complexity weights × (2 − performance rating). Lower scores are suggested for the next assignment.') }}
+                            </p>
+                        </div>
+                    </div>
 
                     @if ($investigators->isEmpty())
                         @if ($investigators->total() > 0)
@@ -55,8 +60,6 @@
                                         <tr>
                                             <td>
                                                 {{ $investigator->full_name }}
-                                                {{-- Lowest WCS office-wide, not just first on this page — the
-                                                     badge would otherwise relabel page 2's top row. --}}
                                                 @if ($loop->first && $investigators->currentPage() === 1)
                                                     <span class="badge bg-success">{{ __('suggested') }}</span>
                                                 @endif

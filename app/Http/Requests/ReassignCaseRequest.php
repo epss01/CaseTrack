@@ -8,10 +8,6 @@ use Illuminate\Validation\Rule;
 
 class ReassignCaseRequest extends FormRequest
 {
-    /**
-     * Authorization is handled by CaseModelPolicy::reassign() via the explicit
-     * authorize() call in CaseController.
-     */
     public function authorize(): bool
     {
         return true;
@@ -23,8 +19,6 @@ class ReassignCaseRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // Correcting a docket number post-entry must still not collide
-            // with another case, but keeping the current one is fine.
             'docket_no' => [
                 'required',
                 'string',

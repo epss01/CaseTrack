@@ -1,38 +1,56 @@
+<p align="left">
+  <img src="public/images/casetrack-icon.png" alt="CaseTrack icon" width="56" height="56">
+</p>
+
 # CaseTrack
 
-CaseTrack is a Laravel 12 application scaffolded with authentication views built on **Bootstrap 5** (via [laravel/ui](https://github.com/laravel/ui)) rather than Tailwind, per the project proposal.
+CaseTrack is a standalone internal web application for **investigation case assignment, statutory deadline monitoring, and reporting** built for the Commission on Human Rights (CHR) Region VIII.
 
-## Contributing
+It is deterministic and rule-based — not an AI/chatbot or legal decision-making system. A bounded retrospective K-means summary is used only in the read-only **Case profiles** report to group authorized FIR submissions; assignment, statutory deadlines, case status, and legal decisions stay outside clustering.
 
-For office-server HTTPS installation, see [the deployment runbook](deployment/README.md).
-The deployment package initially supports Windows/XAMPP; office activation still requires CHR IT.
+## Roles & Capabilities
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the branching strategy — `main` is checkpoint-only,
-`develop` is the working trunk, features branch off `develop`.
+All users are internal staff using username-based authentication (no public users or email-based flows). Authorization is enforced in the backend at both route role middleware and per-record policy layers:
+
+| Role | Scope & key capabilities |
+| --- | --- |
+| **Investigator** | Works only on assigned cases: case intake, edits, people/timeline updates, CSV/XLSX import for own cases, alerts, reports, and **direct close/reopen** via the dedicated closure action. |
+| **Supervisor** | Office-wide case visibility, case intake/import, reassignment, soft deletion, **Workload Capacity Score (WCS)** advisory ranking and performance ratings, deadline alerts (list + read-only calendar), CHR Excel/CSV exports, Analytics, and Case profiles. Cannot close or reopen cases. |
+| **Admin** | **Never accesses case data.** Approves/rejects registrations (`/admin/registrations`), manages accounts (`/admin/users`), reviews account audit logs (`/admin/audit-logs`), and reads sanitized backup status (`/admin/backup-status`) to coordinate with operators. |
+
+## Screenshots
+
+*All screenshots below show synthetic sample records seeded by `DemoDataSeeder` (`DEMO-VIII-*` dockets). No real CHR case data is shown.*
+
+| Supervisor Dashboard | Cases Workspace |
+| --- | --- |
+| ![Supervisor Dashboard](docs/screenshots/supervisor-dashboard.png) | ![Cases Workspace](docs/screenshots/cases-workspace.png) |
+
+**Reports & Analytics (Clearance Rate and Disposition Time)**
+
+![Reports Analytics](docs/screenshots/reports-analytics.png)
 
 ## Tech Stack
 
-- **Framework:** Laravel 12 (PHP)
-- **Auth scaffolding:** `laravel/ui` (Blade views + Bootstrap 5)
-- **Frontend build:** Vite + Sass (compiles `resources/sass/app.scss`)
-- **Database:** MariaDB (bundled with XAMPP) — the test suite runs on in-memory SQLite instead (see step 6)
+- **Backend:** PHP 8.4 (`8.4.27+`) and Laravel 12
+- **Auth & UI:** `laravel/ui` (Blade views + Bootstrap 5; username-based auth)
+- **Frontend build:** Vite + Sass (compiles `resources/sass/app.scss` and `resources/js/app.js`)
+- **Spreadsheets:** `phpoffice/phpspreadsheet` (CHR Excel/CSV import and monitoring worksheet export)
+- **Database:** MariaDB 10.4+ (bundled with XAMPP) — the automated test suite runs on in-memory SQLite (`phpunit.xml`)
 
 ## Prerequisites
 
 Make sure these are installed before setting up the project:
 
 | Tool | Version |
-|---|---|
+| --- | --- |
 | PHP | **8.4.27+** |
 | Composer | 2.x |
 | Node.js | 18+ (LTS recommended) |
 | npm | 9+ |
 | MariaDB | 10.4+ (bundled with XAMPP) |
 
-**PHP 8.4.27 is the security floor, not a recommendation** — `composer.json` declares
-`"php": "^8.4"` and `vendor/composer/platform_check.php` aborts with a 500 on anything below
-`8.4.0`, while PHP releases below 8.4.27 are affected by CVE-2026-109618 and
-CVE-2026-109619. If `php -v` reports below 8.4.27, upgrade it rather than working around it.
+**PHP 8.4.27 is the security floor, not a recommendation** — `composer.json` declares `"php": "^8.4"` and `vendor/composer/platform_check.php` aborts with a 500 on anything below `8.4.0`, while PHP releases below `8.4.27` are affected by CVE-2026-109618 and CVE-2026-109619. If `php -v` reports below `8.4.27`, upgrade it rather than working around it.
 
 ## Setup Instructions (fresh clone)
 
@@ -69,9 +87,7 @@ CVE-2026-109619. If `php -v` reports below 8.4.27, upgrade it rather than workin
 
 6. **Set up the database**
 
-   The app runs on **MariaDB** (XAMPP's bundled database, not a separate MySQL install).
-   `.env.example` already carries the right driver and port for this project's setup, so step 4
-   should leave you on the correct values — confirm your `.env` has these:
+   The app runs on **MariaDB** (XAMPP's bundled database, not a separate MySQL install). `.env.example` already carries the right driver and port for this project's setup — confirm your `.env` matches:
 
    ```dotenv
    DB_CONNECTION=mysql
@@ -82,21 +98,15 @@ CVE-2026-109619. If `php -v` reports below 8.4.27, upgrade it rather than workin
    DB_PASSWORD=
    ```
 
-   (`DB_CONNECTION=mysql` is correct even though the server is MariaDB — Laravel's MySQL driver
-   speaks MariaDB's wire protocol natively.) `3307` is where XAMPP's MariaDB listens on this
-   project's setup, because a separate standalone MySQL 8 already holds the default `3306`.
-   Check which port your own database uses and set that.
+   (`DB_CONNECTION=mysql` is correct for MariaDB — Laravel's MySQL driver speaks MariaDB's wire protocol natively.) Port `3307` is used for XAMPP's MariaDB when a standalone MySQL instance holds `3306`; adjust if your local database listens on another port.
 
-   Create the schema (via phpMyAdmin, or `CREATE DATABASE casetrack;`), then run the migrations:
+   Create the schema (via phpMyAdmin or `CREATE DATABASE casetrack;`), then run migrations:
 
    ```bash
    php artisan migrate
    ```
 
-   **The test suite never touches this database.** `phpunit.xml` pins `DB_CONNECTION=sqlite` and
-   `DB_DATABASE=:memory:`, so `php artisan test` builds a fresh in-memory SQLite database on every
-   run. Only what you drive through a browser reaches the MariaDB one — worth remembering when a
-   query behaves differently under test than it does in the app.
+   **The test suite never touches this database.** `phpunit.xml` pins `DB_CONNECTION=sqlite` and `DB_DATABASE=:memory:`, so `php artisan test` builds a fresh in-memory SQLite database on every run. Only browser-driven work reaches MariaDB.
 
 7. **Build front-end assets**
 
@@ -120,19 +130,13 @@ CVE-2026-109619. If `php -v` reports below 8.4.27, upgrade it rather than workin
 
    Visit [http://127.0.0.1:8000](http://127.0.0.1:8000) — it redirects to `/login`.
 
-   **A fresh database has no Admin account, so registering alone won't get you in.**
-   `/register` lands a new account in `pending` status — it can't log in until an Admin
-   approves it, and there's no route or view to create the first Admin (deliberately: it's
-   the entire provisioning surface for that role). Bootstrap one from the shell first:
+   **A fresh database has no Admin account, so registering alone will not get you in.** `/register` creates a `pending` account that cannot log in until an Admin approves it, and there is deliberately no web route to create the first Admin. Bootstrap one from the shell first:
 
    ```bash
    php artisan make:admin
    ```
 
-   It prompts for a username, name, and password. Log in as that account to approve any
-   subsequent `/register` signups from `/admin/registrations`, or seed a full set of demo
-   accounts instead (Investigators and Supervisors, already approved — see
-   `database/seeders/DemoDataSeeder.php`; it refuses to run outside `local`/`testing`):
+   Log in as that Admin to approve signups at `/admin/registrations`, or seed synthetic demo accounts and cases (`DEMO-VIII-*` — refuses to run outside `local`/`testing`):
 
    ```bash
    php artisan db:seed --class=DemoDataSeeder
@@ -140,31 +144,13 @@ CVE-2026-109619. If `php -v` reports below 8.4.27, upgrade it rather than workin
 
 ## Double-click local startup (Windows/XAMPP)
 
-After completing setup, double-click **Open CaseTrack.cmd** in the project folder.
-It starts XAMPP MariaDB on port 3307 and CaseTrack on
-[http://127.0.0.1:8000/login](http://127.0.0.1:8000/login), then opens your default
-browser. Existing matching services are reused. You can create a Windows desktop
-shortcut to the `.cmd`; keep the launcher itself in the project folder.
-For a custom Windows shortcut icon, use `public/images/casetrack-icon.ico` in
-the shortcut's **Properties > Change Icon** dialog. The icon uses CaseTrack's
-gold-and-navy CT mark. Windows applies custom icons to shortcuts (`.lnk`),
-not to individual `.cmd` files. A locally created `CaseTrack.lnk` can be copied
-to the desktop; recreate its target and icon paths if the project moves.
+After completing setup, double-click **Open CaseTrack.cmd** in the project folder. It starts XAMPP MariaDB on port `3307` and CaseTrack on [http://127.0.0.1:8000/login](http://127.0.0.1:8000/login), then opens your default browser. Existing matching services are reused. You can create a Windows desktop shortcut (`.lnk`) pointing to the `.cmd` and set its icon to `public/images/casetrack-icon.ico` (CaseTrack's gold-and-navy CT mark) via **Properties > Change Icon**. Recreate the shortcut if the folder moves.
 
-This launcher uses `C:\xampp`, PHP 8.4.27 or newer, the existing local `.env`
-database settings (MariaDB at `127.0.0.1:3307`), and assets from `npm run build`.
-Stop Vite before using it; a remaining `public/hot` file is reported as a setup
-error. It does not install dependencies, migrate or seed the database, or log in.
-
-New service windows start minimized. Keep the PHP window and MariaDB running
-while using CaseTrack; closing the browser does not stop them. Close the PHP
-server window when finished, and stop MariaDB through XAMPP when no other app
-needs it. Startup failures remain visible in the launcher window.
+The launcher requires `C:\xampp`, PHP `8.4.27+`, configured local `.env` settings, and built assets from `npm run build` (stop Vite first; a leftover `public/hot` file is reported as an error). It does not install dependencies, migrate/seed, or log in. Keep the minimized PHP window and MariaDB running while using CaseTrack, and close them when done.
 
 ## Pulling changes into an existing clone
 
-`public/build` is **not committed** (see `.gitignore`), so compiled CSS and JS exist only on
-machines that have built them. After pulling a branch, rebuild before trusting what you see:
+`public/build` is **not committed** (see `.gitignore`), so compiled CSS and JS exist only on machines that have built them. After pulling a branch, rebuild before trusting what you see:
 
 ```bash
 composer install
@@ -173,139 +159,102 @@ php artisan migrate
 npm run build
 ```
 
-For day-to-day local work `npm run dev` replaces the last step and rebuilds as you edit.
+For day-to-day local work, `npm run dev` replaces `npm run build`.
 
-**Why this matters more than it sounds.** A *missing* build fails loudly — Laravel throws
-`Vite manifest not found` on the first page load, so you cannot miss it. A *stale* build does
-not: the page renders perfectly using the previous build's CSS, so a styling change that
-landed in the branch simply does not appear, and nothing tells you why. It looks like the
-change is broken rather than unbuilt.
+**Why this matters:** A *missing* build fails loudly (`Vite manifest not found`), whereas a *stale* build silently serves old CSS/JS. `php artisan test` includes `tests/Feature/AssetsAreBuiltTest.php`, which fails if `public/build` is missing or older than files under `resources/sass` or `resources/js` (skipped while `npm run dev` is running). Blade templates, PHP classes, and routes never need an asset rebuild.
 
-`php artisan test` carries a guard for exactly this (`tests/Feature/AssetsAreBuiltTest.php`).
-It fails when `public/build` is missing or older than the newest file under `resources/sass`
-or `resources/js`, names the file involved, and tells you what to run. It skips itself while
-`npm run dev` is running, since the dev server serves assets from memory.
+## Key Features & Workflows
 
-Only `resources/sass/**` and `resources/js/**` are compiled. Blade templates, PHP classes and
-routes are read at request time and never need a rebuild.
+### Workload Capacity Score (WCS) & Case Lifecycle
+- **Advisory WCS:** `WCS = sum(complexity_weight * (2 - performance_rating))` over active (non-`Closed`, non-deleted) cases. Complexity is human-entered (`1–5`) and performance rating is supervisor-entered (`0.1–1.0`). WCS suggests assignees; it never auto-assigns.
+- **Statuses & direct closure:** The four ratified statuses are `Docketed`, `Under investigation`, `For review`, and `Closed`. Only the assigned Investigator can close or reopen a case (`PUT /cases/{case}/closure`); ordinary edits cannot cross the `Closed` boundary. Cases are soft-deleted, never hard-deleted.
+- **Transactional auditing & locking:** State-changing mutations write an `AuditLog` entry inside the same database transaction, use optimistic locking (`lock_version`), and carry duplicate-submission protection (`submission_receipts`).
 
-## Case imports
+### Cases, Statutory Deadlines, Alerts & Reports
+- **Cases view & editing:** Opens as a folder grid with a List toggle (session-remembered) plus search, status, Unknown-classification, and unassessable-deadline filters. Edit case supports adding/removing victims, respondents, and complainants and setting `Unknown`/`Yes`/`No` torture classification. Supervisors must enter an audit reason when editing or updating timelines.
+- **Statutory deadlines (30 / 60 / 120-day):** Centralized in `App\Services\CaseDeadlineService`. Confirmed torture cases receive the **60-day RORP** milestone; `Unknown` classification is explicitly marked not evaluated. The timeline editor can record an **externally granted 30-day extension** (with required approval reference/note), using the approved prototype assumption of **90 calendar days from docketing** — this assumption still requires CHR validation before office adoption. CaseTrack records grants and never approves them.
+- **Alerts & Deadline Calendar:** `/alerts` tracks overdue, due-soon (14-day window), and on-track active cases, with both a prioritized **List** view and a read-only **Calendar** view (`/alerts?view=calendar`).
+- **Reports, Exports, Analytics & Case Profiles:**
+  - **CHR monitoring worksheet (`/reports`):** Previews monitoring fields with **Download CHR Excel** (one sheet per investigator in CHR template layout) and the eleven-column **CSV** export, both role-scoped. The Excel export is a monitoring report, **not** a database backup.
+  - **Analytics (`/reports/analytics`):** Period Clearance Rate and Disposition Time derived from FIR submission dates.
+  - **Case profiles (`/reports/case-profiles`):** Read-only retrospective K-means grouping of authorized FIR submissions by complexity, party count, and docket-to-FIR duration.
 
-Import accepts the CHR monitoring XLSX workbook with its existing title and merged
-headers, or a flat CSV/XLSX using the labels shown on the upload page. Only the active
-worksheet is imported. Repeat docket numbers for additional people, or explicitly
-merge the docket cells; unmerged blank docket numbers are rejected.
-
-Supervisors can select a fallback investigator for a blank investigator heading.
-A name already in the workbook must resolve to an eligible account and is never
-overridden by the selector. Investigators can import only their own cases.
-Preview reports incomplete cases before anything is written. Missing case status
-defaults to Docketed, complexity defaults to 3 for review, and torture classification
-remains unknown.
-
-CHR's 30-day extension **request date** and 120th-day ROP **submission date** are
-stored separately from deadlines. They can be viewed and edited on the case timeline;
-neither grants an extension nor marks the FIR submitted. Run `php artisan migrate`
-before using this importer on another installation. Existing CSV export labels
-and deadline calculations are unchanged.
-
-The application accepts files up to **20 MB**. Configure the PHP runtime serving
-the website (not just CLI PHP), then restart that server:
+### Case Imports
+- Accepts the native CHR monitoring XLSX workbook (merged headers) or flat CSV/XLSX files up to **20 MB**. Reads only the active worksheet, previews new cases before saving, rejects existing dockets, defaults missing status to `Docketed` and complexity to `3`, and leaves torture classification `Unknown`.
+- Supervisors can pick a fallback investigator when the sheet has a blank heading (existing workbook names are never overridden); Investigators can import only their own cases.
+- Extension request dates and 120th-day ROP submission dates are stored separately and never grant an extension or mark FIR submitted.
+- Configure serving PHP (not only CLI PHP) and restart the web server to support 20 MB uploads:
 
 ```ini
 upload_max_filesize = 20M
 post_max_size = 24M
 ```
 
-Any reverse proxy or web-server request limit must also allow the multipart request.
-Workbook size alone does not predict parsing memory: a highly compressed workbook
-with many populated cells may require splitting into smaller imports. Local testing
-of a 6.3 MB synthetic CHR workbook with 350 rows used 58 MB peak PHP memory and
-0.88 seconds for parsing; this is not a guarantee for every 20 MB workbook.
+## Deployment (office HTTPS)
 
-## Cases and monitoring exports
+Office deployment targets **Windows/XAMPP Apache 2.4 (`mod_php`, PHP 8.4.27+)** and still requires CHR IT installation inputs, security review, and formal adoption approval. Full instructions live in [deployment/README.md](deployment/README.md).
 
-Cases opens as a folder grid with a List option. The selected view is remembered
-for the current session; search and pagination work in either view without JavaScript.
+High-level flow:
+1. **Collect CHR IT inputs** — dedicated internal DNS hostname, TLS certificate full chain + private key, CA trust rollout plan, and dedicated MariaDB credentials.
+2. **Prepare a clean release** — run `composer install --no-dev --prefer-dist --optimize-autoloader`, `npm ci`, and `npm run build`; exclude `.env`, `public/hot`, and dev tooling.
+3. **Generate & validate Apache HTTPS config (dry run)** — run `deployment/windows/Setup-CaseTrackHttps.ps1` without `-Apply` to inspect generated config and vhost mappings; apply only after IT approval and reload Apache separately.
+4. **Initialize or upgrade the database** — configure production `.env`, run `php artisan migrate --force` (and `RoleSeeder` + `make:admin` on a fresh database only; never `migrate:fresh` or `DemoDataSeeder`).
+5. **Run the torture-deadline preflight gate before `php artisan up`** — run `php artisan cases:check-torture-deadlines` (nonzero exit blocks rollout until authorized correction), cache config/views (`config:cache`, `view:cache`), and complete office-client acceptance checks.
 
-Edit case supports corrections, additions and explicit removal of victims,
-respondents and complainants, plus Unknown/Yes/No torture-case classification.
-Uncheck a removal before saving to undo it. Empty people groups are allowed when
-editing; intake still requires at least one victim and respondent. Adding rows
-uses JavaScript; existing-person edits and removal checkboxes work without it.
-Timeline dates remain in their separate editor. Both editors share the case's
-version token, so a successful save invalidates older open forms. Supervisors
-must provide an audit reason in either editor.
+To run the isolated local HTTPS verification harness on a dev machine (does not alter installed Apache or MariaDB):
 
-Confirmed torture cases now receive a 60-day RORP milestone. The timeline editor
-can record an **externally granted 30-day extension**, with a required approval
-reference or explanatory audit note. The approved prototype assumes this moves
-the deadline to 90 calendar days from docketing, not from approval. This assumption
-requires CHR validation before office adoption. CaseTrack does not approve grants;
-the initial-ROP extension request date alone never changes this deadline.
-Unknown classification is explicitly marked as not evaluated for the 60-day rule.
-Existing manual base-deadline overrides are retained; recorded grants take precedence.
-
-Before office rollout, run `php artisan cases:check-torture-deadlines`. This read-only
-preflight reports stored base dates differing from docket +60, extensions differing
-from docket +90, and grants on unconfirmed/non-torture cases. A nonzero exit means
-records need explicit review/correction; the command never changes them. Legacy
-dates are not automatically overwritten. Grant removal and docket-date changes
-that recalculate a grant require an explanatory note and are audited atomically.
-The CSV's eleven columns and CHR workbook layout do not carry grant metadata.
-
-Reports → CHR monitoring worksheet previews the office monitoring fields.
-**Download CHR Excel** exports every case matching the current reporting filters,
-with one worksheet per investigator in the CHR template layout. The existing
-eleven-column CSV remains available. Both downloads enforce the user's case scope.
-The Excel file is a monitoring document, not a complete CaseTrack backup: the CHR
-template has no case-progress status or complexity column. Import previews new
-cases only, rejects existing dockets, and reads only the active worksheet.
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File deployment/windows/Test-CaseTrackHttps.ps1
+```
 
 ## Backup and recovery
 
-Admins can read sanitized `/admin/backup-status` results and coordinate with the
-operator. Backup files, keys and recovery operations remain outside the web app.
-The [local synthetic implementation and executed drill](deployment/BACKUP_IMPLEMENTATION.md)
-describe the operator commands, verified results, cleanup and remaining CHR gates.
-Office operation is not approved by that drill.
+Backup files, encryption keys, and recovery commands remain **outside the web app** and are executed by an authorized shell operator (requires PHP's `sodium` extension via `-d extension=php_sodium.dll` on Windows). Admins can read sanitized status at `/admin/backup-status` to coordinate follow-up without gaining OS, database, backup-file, or restore privileges.
+
+- **Office planning runbook & MariaDB procedures:** [deployment/BACKUP_RECOVERY.md](deployment/BACKUP_RECOVERY.md) (writer freeze, parameterized `mysqldump`/`mysql` templates, encryption/key custody, isolated restore, and security reconciliation).
+- **Local synthetic encrypted toolkit & drill record:** [deployment/BACKUP_IMPLEMENTATION.md](deployment/BACKUP_IMPLEMENTATION.md) (`deployment/backup/run.php`, `deployment/reconcile-synthetic.php`, failure/retry contract, and verified synthetic drill results). Office operation is **not** approved by that synthetic drill; CHR still needs to approve storage, operators, retention, and recovery targets.
 
 ## Project Structure
 
 Beyond the `laravel/ui` scaffold, the app is organized by feature:
 
-- `app/Http/Controllers/Auth/` — login, registration, and password-confirmation controllers from `laravel/ui` (email-based reset/verify are disabled — the schema has no email column)
-- `app/Http/Controllers/` — `CaseController`, `CaseTimelineController` (case intake, editing, direct investigator closure/reopening, timelines); `ReportController`, `AlertController` (case listings, CSV export, deadline alerts); `WorkloadController` (workload capacity ranking, performance ratings); `RegistrationApprovalController`, `UserAccountController`, `AuditLogController` (Admin-only: registration approval, account management, audit log viewer); `HomeController` (routes to the right dashboard by role)
-- `app/Models/` — `CaseModel` (not `Case`, a reserved word), `User`, `Role`, `AuditLog`, `CaseTimeline`, `Victim`, `Respondent`, `Complainant`
-- `app/Policies/CaseModelPolicy.php` — per-case authorization (view/update/delete/reassign and assigned-investigator-only closure changes), wired via `authorizeResource()`
-- `app/Http/Middleware/` — `EnsureUserHasRole` (route-level role gate), `EnsureAccountIsActive` (ends a session if its account is deactivated or unapproved mid-session)
-- `app/Services/CaseDeadlineService.php` — the only place that does date arithmetic on statutory case-timeline deadlines
-- `app/Console/Commands/` — `make:admin` (the only way to provision an Admin account — no route, no view), `users:rotate-password`
-- `resources/views/` — grouped by feature (`cases/`, `reports/`, `workload/`, `admin/`, `auth/`), sharing `layouts/app.blade.php`
-- `resources/sass/app.scss` — imports Bootstrap SCSS and custom variables
-- `routes/web.php` — role-gated route groups (`role:Investigator,Supervisor`, `role:Supervisor`, `role:Admin`) plus `Auth::routes()`
-- `database/migrations/` — case/victim/respondent/complainant/timeline tables, `audit_logs`, the Admin role and account-status columns, alongside the three Laravel defaults (`users`, `cache`, `jobs`)
-- `database/seeders/` — `RoleSeeder`, `DatabaseSeeder`, `DemoDataSeeder` (all refuse to run outside `local`/`testing`)
+- `app/Http/Controllers/Auth/` — username-based login, registration, and password-confirmation controllers (email reset/verify disabled; schema has no email column)
+- `app/Http/Controllers/` — `HomeController` (role dashboard router); `CaseController`, `CaseTimelineController`, `CaseImportController` (case CRUD, direct closure/reopening, timelines, CSV/XLSX import); `AlertController` (deadline list & read-only calendar); `ReportController`, `AnalyticsController` (monitoring worksheet, CHR Excel/CSV exports, analytics, read-only Case profiles); `WorkloadController` (WCS ranking & ratings); `RegistrationApprovalController`, `UserAccountController`, `AuditLogController`, `BackupStatusController` (Admin-only)
+- `app/Http/Middleware/` — `EnsureUserHasRole`, `EnsureAccountIsActive`, `PreventDuplicateSubmissions`, `PreventResponseCaching`
+- `app/Http/Requests/` — dedicated Form Request validation classes for cases, timelines, imports, reports, ratings, and account mutations
+- `app/Models/` — `CaseModel` (maps to `cases`), `User`, `Role`, `AuditLog`, `CaseTimeline`, `Victim`, `Respondent`, `Complainant`
+- `app/Policies/CaseModelPolicy.php` — per-case authorization (`view`, `update`, `delete`, `reassign`, `changeClosure`), wired via `authorizeResource()`
+- `app/Services/` — `CaseDeadlineService` (sole statutory deadline calculator), `CaseImportService`, `ChrMonitoringExportService`, `CaseAnalyticsService`, `CaseProfileService`, `SubmissionService`, `AccountCredentialService`, `BackupStatusReader`, `SyntheticRecoveryService`
+- `app/Support/` — `AlertsCalendar.php` and `Backup/BackupStatus.php`
+- `app/Console/Commands/` — `make:admin` (sole Admin provisioning path), `users:rotate-password`, `cases:check-torture-deadlines`
+- `resources/views/` — feature folders (`cases/`, `alerts/`, `reports/`, `workload/`, `admin/`, `auth/`, `partials/`) sharing `layouts/app.blade.php`
+- `resources/sass/` & `resources/js/` — Bootstrap SCSS overrides (`_variables.scss`, `_casetrack.scss`) and progressive enhancements (`submission-feedback.js`, `filter-controls.js`, `worksheet-zoom.js`)
+- `routes/web.php` — role-gated groups (`role:Investigator,Supervisor`, `role:Supervisor`, `role:Admin`) plus `Auth::routes()`
+- `database/migrations/` — cases, parties, timelines (including 60-day RORP & CHR actual dates), `audit_logs`, `submission_receipts`, roles/account status, and Laravel default tables
+- `database/seeders/` — `RoleSeeder`, `DatabaseSeeder`, `DemoDataSeeder` (demo/default seeders refuse to run outside `local`/`testing`)
 
 ## Common Commands
 
 ```bash
-php artisan migrate:fresh    # reset the database
-php artisan route:list       # list all routes
-php artisan test             # run the test suite (also checks assets are built and current)
-php artisan make:admin       # provision an Admin account (no route/view exists for this)
-npm run build                # rebuild assets after a change under resources/sass or resources/js
-npm run dev                  # watch and rebuild while developing
+php artisan test                              # run PHPUnit suite (also verifies public/build freshness)
+npm run test:js                               # run JavaScript unit tests (node --test)
+./vendor/bin/pint --test                      # check PHP code formatting (matches CI)
+npm run build                                 # rebuild assets after changes under resources/sass or resources/js
+npm run dev                                   # watch and rebuild assets during development
+php artisan route:list                        # list all routes
+php artisan migrate:fresh                     # reset local dev database (NEVER run in production)
+php artisan make:admin                        # provision an Admin account (no web route exists)
+php artisan cases:check-torture-deadlines     # read-only preflight for 60/90-day torture deadline conflicts
 
-# generate a new password for an account, ending its sessions
+# generate a new password for an account and end its active sessions
 php artisan users:rotate-password <username> --actor=<you>
 ```
 
+*Note:* Running backup unit tests on Windows requires `-d extension=php_sodium.dll` (e.g., `php -d extension=php_sodium.dll artisan test tests/Unit/BackupOperatorTest.php`).
+
 ## Running with Docker
 
-An optional, additive alternative to the setup above — app (`php:8.4.27-cli`) + database
-(`mariadb:10.4`, matching the version above) in containers. This doesn't replace the host
-workflow; both work side by side against their own separate databases.
+An optional, additive alternative to host XAMPP — app (`php:8.4.27-cli`) + database (`mariadb:10.4`) in containers, using a separate database from host XAMPP:
 
 ```bash
 cp .env.docker .env
@@ -313,45 +262,38 @@ docker compose up -d --build
 docker compose exec app php artisan migrate
 ```
 
-Visit [http://localhost:8000/login](http://localhost:8000/login). First boot installs Composer
-and npm dependencies and builds assets automatically (a few minutes); later boots skip whatever
-already exists. Seed demo accounts the same way as the host setup:
-`docker compose exec app php artisan db:seed --class=DemoDataSeeder`.
+Visit [http://localhost:8000/login](http://localhost:8000/login). First boot installs dependencies and builds assets automatically. Seed synthetic demo accounts with `docker compose exec app php artisan db:seed --class=DemoDataSeeder`.
 
-A couple of things that will otherwise cost you time:
-
-- The container runs as **root** — fine for a throwaway dev container on a bind mount, not a
-  choice to carry into any future production image.
-- The database publishes on **`127.0.0.1:3308`**, not 3306 or 3307 — both are already taken on
-  a machine also running XAMPP and a standalone MySQL. Only matters if you want to reach it from
-  a host tool like phpMyAdmin; the app container talks to it over the Docker network regardless.
-- `node_modules` is a separate volume, not the bind-mounted host folder — the host's copy has
-  Windows-native build binaries (`esbuild`/`rollup`) that don't run inside the Linux container.
-
-`docker compose down -v` stops everything and drops the database volume.
+Notes:
+- The dev container runs as **root** (acceptable for a local dev container only, not for production).
+- The database publishes on **`127.0.0.1:3308`** to avoid conflicting with XAMPP (`3307`) or standalone MySQL (`3306`).
+- `node_modules` uses its own container volume so Linux binaries do not collide with Windows host binaries.
+- `docker compose down -v` stops everything and removes the Docker database volume.
 
 ## Switching back to XAMPP (from Docker)
-
-The reverse direction of the section above — hop back to the host XAMPP setup that
-`## Setup Instructions` assumes by default, without hand-editing `.env`:
 
 ```bash
 cp .env.xampp .env
 php artisan key:generate
 ```
 
-A couple of things that will otherwise cost you time:
+- Start XAMPP MariaDB first (XAMPP Control Panel or `C:\xampp\mysql_start.bat`); `.env.xampp` targets port **`3307`**.
+- Use a patched PHP `8.4.27+` runtime (e.g. `C:\xampp\php\php.exe` on `PATH`), then run `php artisan serve`.
+- No asset rebuild is needed when switching `.env`.
 
-- **Start MariaDB first** — XAMPP Control Panel, or `C:\xampp\mysql_start.bat`. `.env.xampp`
-  points at **port 3307** (XAMPP's bundled MariaDB), not Docker's 3308 or the standalone MySQL 8
-  on 3306.
-- **Use a patched PHP runtime.** This machine's XAMPP PHP was upgraded to 8.4.27 at
-  `C:\xampp\php\php.exe` and is on `PATH`, so invoke it normally:
+## Documentation
 
-  ```bash
-  php artisan serve
-  ```
+| Document | Purpose |
+| --- | --- |
+| [PRODUCT.md](PRODUCT.md) | Roles, product scope, deterministic rules, and accessibility standards |
+| [DESIGN.md](DESIGN.md) | Visual identity, typography, palette, and UI guidelines |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Branching strategy (`main`, `develop`, `feature/*`) and checkpoint promotion |
+| [deployment/README.md](deployment/README.md) | Office Windows/XAMPP HTTPS deployment runbook and release gate |
+| [deployment/BACKUP_RECOVERY.md](deployment/BACKUP_RECOVERY.md) | Office backup, MariaDB capture/restore templates, and security reconciliation |
+| [deployment/BACKUP_IMPLEMENTATION.md](deployment/BACKUP_IMPLEMENTATION.md) | Local encrypted synthetic backup/recovery toolkit and drill record |
+| [docs/figures/README.md](docs/figures/README.md) | System context, data-flow, use-case, activity, and ERD diagrams |
+| [docs/TORTURE_DEADLINE_STATUS.md](docs/TORTURE_DEADLINE_STATUS.md) | Current 60/90-day torture deadline rules, evidence, and open CHR checks |
 
-  Other machines must provide PHP 8.4.27 or newer and Composer 2.
-- No asset rebuild needed for this switch — `public/build` doesn't depend on which `.env` is
-  active.
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the branching strategy — `main` is checkpoint-only, `develop` is the working trunk, and features branch off `develop` and merge with `--no-ff`.

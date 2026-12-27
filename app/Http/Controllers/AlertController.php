@@ -3,28 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Models\CaseModel;
+use App\Models\Role;
+use App\Models\User;
 use App\Services\CaseDeadlineService;
 use App\Support\AlertsCalendar;
 use Carbon\CarbonImmutable;
-use Illuminate\Contracts\Support\Renderable;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class AlertController extends Controller
 {
-    /**
-     * The deadlines that need attention, worst first.
-     *
-     * The full work queue, also summarized on the case-handling dashboards.
-     *
-     * Role scoping is CaseModel::scopeVisibleTo(), the same scope /cases uses —
-     * an investigator sees their own cases, a supervisor sees the office. There
-     * is no per-case decision to make on a list page, so no policy class, the
-     * same call /workload makes.
-     *
-     * @return Renderable|RedirectResponse
-     */
     public function index(Request $request, CaseDeadlineService $deadlines)
     {
         $today = CarbonImmutable::today();
@@ -33,19 +21,28 @@ class AlertController extends Controller
             : null;
         $monthKey = $calendarMonth?->format('Y-m');
 
-        // ponytail: every active case in the office is still loaded and
-        // classified in PHP per request — pagination below caps only what
-        // renders, not the query. Classified in PHP rather than SQL because
-        // the milestone deadline is COALESCE(stored column, date_of_docket +
-        // N days): MySQL wants DATE_ADD(...), SQLite wants date(..., '+N
-        // days'), tests only run SQLite and production only runs MySQL, so
-        // that branch would ship untested. It would also restate the
-        // discharge rules and the SIXTY_DAY_ENABLED gate outside
-        // CaseDeadlineService, which CLAUDE.md forbids. Push the COALESCE
-        // into driver-aware SQL if the loaded set itself stops fitting.
+        $rawUrgency = $request->query('urgency');
+        $urgencyFilter = is_string($rawUrgency) && in_array($rawUrgency, [
+            CaseDeadlineService::STATUS_OVERDUE,
+            CaseDeadlineService::STATUS_DUE_SOON,
+        ], true) ? $rawUrgency : null;
+
+        $investigatorFilter = $request->user()->isSupervisor()
+            ? filter_var($request->query('investigator_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null
+            : null;
+
+        $investigators = $request->user()->isSupervisor()
+            ? User::query()
+                ->whereRelation('role', 'role_name', Role::INVESTIGATOR)
+                ->approved()
+                ->orderBy('last_name')
+                ->orderBy('first_name')
+                ->get(['id', 'first_name', 'last_name'])
+            : collect();
         $cases = CaseModel::query()
             ->visibleTo($request->user())
             ->active()
+            ->when($investigatorFilter !== null, fn ($query) => $query->where('investigator_id', $investigatorFilter))
             ->with(['timeline', 'investigator'])
             ->get();
 
@@ -63,31 +60,22 @@ class AlertController extends Controller
             $case->timeline?->setRelation('case', $case);
             $milestones = $deadlines->statusesFor($case->timeline, $today);
 
-            // No timeline row, or one with no date of docket: there is nothing
-            // to count from. Reported separately rather than folded into "on
-            // track", which would claim a case is fine that was never measured.
             if ($milestones === []) {
                 $untracked++;
 
                 continue;
             }
 
-            // The milestone with the least time left is both the one to show and
-            // the one that decides the case's state: overdue runs negative, due
-            // soon spans nought to the warning window, on track is past it. So
-            // one sort answers both questions and they cannot disagree.
             $driver = $deadlines->nextOutstandingFor($case->timeline, $today);
 
-            // Every milestone discharged — the case has filed everything it owes
-            // and belongs with the cases that need nothing done.
             $status = $driver['status'] ?? CaseDeadlineService::STATUS_ON_TRACK;
 
             $counts[$status]++;
 
-            // The table is the work queue, so on-track cases stay in the tile
-            // count and off the list.
             if ($calendarMonth === null && $status !== CaseDeadlineService::STATUS_ON_TRACK) {
-                $rows[] = ['case' => $case, 'milestone' => $driver];
+                if ($urgencyFilter === null || $status === $urgencyFilter) {
+                    $rows[] = ['case' => $case, 'milestone' => $driver];
+                }
             }
 
             if ($calendarMonth !== null) {
@@ -107,6 +95,9 @@ class AlertController extends Controller
             'trackedCount' => array_sum($counts),
             'untrackedCount' => $untracked,
             'unclassifiedCount' => $cases->whereNull('is_torture_case')->count(),
+            'urgencyFilter' => $urgencyFilter,
+            'investigatorFilter' => $investigatorFilter,
+            'investigators' => $investigators,
         ];
 
         if ($calendarMonth !== null) {
@@ -132,8 +123,6 @@ class AlertController extends Controller
 
         usort($rows, fn (array $a, array $b) => [$a['milestone']['days_remaining'], $a['case']->id] <=> [$b['milestone']['days_remaining'], $b['case']->id]);
 
-        // In-memory pagination over the classified rows — see the ponytail:
-        // comment above for why this isn't a query-level paginate().
         $perPage = 15;
         $page = LengthAwarePaginator::resolveCurrentPage();
         $resumeCaseId = $request->user()->isSupervisor()

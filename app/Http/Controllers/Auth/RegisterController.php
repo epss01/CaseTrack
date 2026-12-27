@@ -12,63 +12,25 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\View\View;
 
 class RegisterController extends Controller
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Register Controller
-    |--------------------------------------------------------------------------
-    |
-    | This controller handles the registration of new users as well as their
-    | validation and creation. By default this controller uses a trait to
-    | provide this functionality without requiring any additional code.
-    |
-    */
-
     use RegistersUsers;
 
-    /**
-     * Where to redirect users after registration.
-     *
-     * @var string
-     */
     protected $redirectTo = '/home';
 
-    /**
-     * Create a new controller instance.
-     *
-     * @return void
-     */
     public function __construct()
     {
         $this->middleware('guest');
-        // The finding this closes named the missing gate specifically:
-        // POST /register had no rate limit at all. Login already gets 5/min
-        // for free from laravel/ui's ThrottlesLogins; registration needed
-        // its own line since RegistersUsers carries no such trait.
         $this->middleware('throttle:5,1')->only('register');
         $this->middleware('submission:register')->only('register');
     }
 
-    /**
-     * Show the registration form, with the case-handling roles a registrant
-     * may pick between. Admin is deliberately not offered here — see
-     * Role::selectableRoleRule().
-     *
-     * @return View
-     */
     public function showRegistrationForm()
     {
         return view('auth.register', ['roles' => Role::query()->whereIn('role_name', Role::CASE_HANDLING)->orderBy('role_name')->get()]);
     }
 
-    /**
-     * Get a validator for an incoming registration request.
-     *
-     * @return \Illuminate\Contracts\Validation\Validator
-     */
     protected function validator(array $data)
     {
         return Validator::make($data, [
@@ -81,18 +43,6 @@ class RegisterController extends Controller
         ]);
     }
 
-    /**
-     * Create a new user instance after a valid registration.
-     *
-     * The role is now the registrant's own choice (Investigator or
-     * Supervisor — Role::selectableRoleRule() enforces the boundary,
-     * Admin is never a reachable value here), but the account still can't do
-     * anything with it until an Admin approves it: every new registration
-     * lands `registration_status = pending`, which is also the column's own
-     * default, so this line is redundant with intent rather than load-bearing.
-     *
-     * @return User
-     */
     protected function create(array $data)
     {
         return DB::transaction(function () use ($data) {
@@ -106,8 +56,6 @@ class RegisterController extends Controller
                 'registration_status' => User::REGISTRATION_PENDING,
             ]);
 
-            // Actor and target are the same user — a registrant acts alone,
-            // there is no one else yet to attribute the creation to.
             AuditLog::record($user, null, AuditLog::ACTION_ACCOUNT_CREATED, $user);
 
             return $user;

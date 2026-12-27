@@ -6,8 +6,7 @@
  *
  *   1. Schema changes made outside database/migrations/.
  *   2. A model $fillable column that no migration ever creates.
- *   3. Date math on case_timelines fields written outside CaseDeadlineService
- *      (only once that class exists — it does not yet).
+ *   3. Date math on case_timelines fields written outside CaseDeadlineService.
  *
  * Runs after the write, so it reads the file from disk rather than parsing
  * the tool payload, and reports instead of blocking. Exit 2 hands the findings
@@ -56,13 +55,13 @@ if (str_contains($relative, 'app/Models/')
     }
 }
 
-// 3. Deadline math belongs in one testable place. Dormant until it exists.
+// 3. Deadline math belongs in one testable place.
 $service = 'app/Services/CaseDeadlineService.php';
 
 if (file_exists("{$root}/{$service}")
     && $relative !== $service
     && str_starts_with($relative, 'app/')
-    && preg_match('/\b(date_of_docket|date_submission_rop|extension_30_days|submission_60th_day|submission_120th_day|target_date_fir|date_fir_submitted)\b/', $source)
+    && preg_match('/\b(date_of_docket|date_submission_rop|extension_30_days|extension_60th_days|submission_60th_day|date_submission_60th_day_rorp|submission_120th_day|target_date_fir|date_fir_submitted|date_extension_30_days_requested|date_submission_120th_day_rop)\b/', $source)
     && preg_match('/\b(addDays?|subDays?|addMonths?|subMonths?|diffIn\w+|Carbon::|strtotime)\b/', $source, $m)) {
     $findings[] = "{$relative} does date math ({$m[1]}) on a case_timelines field outside CaseDeadlineService. "
         .'Move it into App\Services\CaseDeadlineService so it stays unit-testable — see CLAUDE.md, Conventions.';

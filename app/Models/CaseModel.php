@@ -2,10 +2,14 @@
 
 namespace App\Models;
 
+use App\Services\CaseDeadlineService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\In;
@@ -13,42 +17,17 @@ use Illuminate\Validation\Rules\In;
 class CaseModel extends Model
 {
     use HasFactory;
-
-    /**
-     * Deleting a case keeps the row, so its audit_logs entries keep a valid
-     * case_id and a case removed in error can be restored.
-     */
     use SoftDeletes;
 
-    /**
-     * The status a case carries the moment it is docketed at intake.
-     */
     public const STATUS_DOCKETED = 'Docketed';
 
-    /**
-     * The status that takes a case out of an investigator's active caseload.
-     */
     public const STATUS_CLOSED = 'Closed';
 
-    /**
-     * A case actively being worked, prior to review.
-     */
     public const STATUS_UNDER_INVESTIGATION = 'Under investigation';
 
-    /**
-     * A case awaiting a supervisor's review before it can move further.
-     */
     public const STATUS_FOR_REVIEW = 'For review';
 
-    /**
-     * The ratified four-value status vocabulary,
-     * each mapped to the colour it renders as everywhere a status is shown.
-     *
-     * Listed in the order a case moves through them — this array also drives
-     * legend/sort order wherever it's consumed. A status not listed here
-     * (status is still an unconstrained string column) is still handled by
-     * every consumer, via a hashed fallback; it just isn't one of the five.
-     */
+    /** @var array<string, string> */
     public const STATUS_COLOURS = [
         self::STATUS_DOCKETED => '#1d4ed8',
         self::STATUS_UNDER_INVESTIGATION => '#3b82f6',
@@ -69,23 +48,19 @@ class CaseModel extends Model
         'is_torture_case',
     ];
 
+    /** @return array<string, string> */
     protected function casts(): array
     {
         return [
             'investigator_id' => 'integer',
             'complexity_weight' => 'integer',
+            'complexity_defaulted_on_import' => 'boolean',
             'lock_version' => 'integer',
             'is_torture_case' => 'boolean',
         ];
     }
 
-    /**
-     * "New" if docketed this calendar year, "Pending" if an earlier year
-     * (CHR-Answers-2026-08-01, item 8). Derived, not stored, so it can never
-     * drift out of sync with date_of_docket. Null when the case has no
-     * timeline row yet — load the timeline relation before reading this or
-     * it N+1s per case.
-     */
+    /** @return Attribute<?string, never> */
     protected function docketPhase(): Attribute
     {
         return Attribute::make(
@@ -101,36 +76,21 @@ class CaseModel extends Model
         );
     }
 
-    /**
-     * Validation rules for the complexity weight (C_j in the Workload
-     * Capacity Score).
-     *
-     * A 1-5 judgment made when the case is docketed. Shared by intake and the
-     * edit form so the two cannot drift apart.
-     *
-     * @return list<string>
-     */
+    /** @return list<string> */
     public static function complexityWeightRules(): array
     {
         return ['required', 'integer', 'between:1,5'];
     }
 
-    /**
-     * Validation rules for the ratified status vocabulary.
-     *
-     * @return list<string|In>
-     */
+    /** @return list<string|In> */
     public static function statusRulesFor(self $case): array
     {
         return ['required', 'string', 'max:255', Rule::in(array_keys(self::STATUS_COLOURS))];
     }
 
     /**
-     * Limit the query to cases still being worked on.
-     *
-     * This is A_i in the Workload Capacity Score: a closed case no longer
-     * counts against the investigator holding it. Soft-deleted cases are
-     * already excluded by SoftDeletes.
+     * @param  Builder<self>  $query
+     * @return Builder<self>
      */
     public function scopeActive(Builder $query): Builder
     {
@@ -138,10 +98,8 @@ class CaseModel extends Model
     }
 
     /**
-     * Limit the query to the cases the given user is allowed to see.
-     *
-     * Supervisors see the whole office; investigators see their own caseload.
-     * This mirrors CaseModelPolicy::view() for list queries.
+     * @param  Builder<self>  $query
+     * @return Builder<self>
      */
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
@@ -151,65 +109,34 @@ class CaseModel extends Model
     }
 
     /**
-     * Narrow the query to the report filters the user asked for.
-     *
-     * A scope rather than controller code so every report — the listing, the
-     * CSV, the per-case page — filters through one definition, the way
-     * scopeVisibleTo() gives them all one answer to who may see what. An absent
-     * or empty filter drops out via when(), so no filter means the whole
-     * visible set.
-     *
-     * The date range reads case_timelines.date_of_docket, which is the only
-     * date a case is guaranteed to have. That has a consequence worth stating:
-     * a case with no timeline row cannot satisfy a date filter and disappears
-     * from the results, so a filtered report must report that count separately
-     * rather than let the cases vanish silently — the same call /alerts makes
-     * with its untracked tile.
-     *
-     * The dates arrive as validated strings and are handed to the query as
-     * they are. Parsing them here would be date math on a case_timelines
-     * column outside CaseDeadlineService (CLAUDE.md, Conventions).
-     *
-     * whereDate() rather than a plain comparison, and it is not cosmetic: the
-     * date cast on CaseTimeline stores date_of_docket as '2026-03-31 00:00:00',
-     * which string-compares greater than '2026-03-31' and drops the last day of
-     * every range. MySQL's real DATE column hides that; the SQLite the tests
-     * run on does not. whereDate() normalizes both sides on either driver.
-     *
+     * @param  Builder<self>  $query
      * @param  array<string, mixed>  $filters
+     * @return Builder<self>
      */
     public function scopeFilteredBy(Builder $query, array $filters): Builder
     {
+        $from = $filters['from'] ?? null;
+        $to = $filters['to'] ?? null;
+
         return $query
             ->when($filters['investigator_id'] ?? null, fn (Builder $q, $id) => $q->where('investigator_id', $id))
             ->when($filters['status'] ?? null, fn (Builder $q, $status) => $q->where('status', $status))
-            ->when($filters['from'] ?? null, fn (Builder $q, $from) => $q->whereHas(
-                'timeline', fn (Builder $timeline) => $timeline->whereDate('date_of_docket', '>=', $from)
-            ))
-            ->when($filters['to'] ?? null, fn (Builder $q, $to) => $q->whereHas(
-                'timeline', fn (Builder $timeline) => $timeline->whereDate('date_of_docket', '<=', $to)
-            ));
+            ->when($from || $to, fn (Builder $q) => $q->whereHas('timeline', function (Builder $timeline) use ($from, $to) {
+                if ($from) {
+                    $timeline->where('date_of_docket', '>=', CaseDeadlineService::inclusiveStartDate($from));
+                }
+
+                if ($to) {
+                    $timeline->where('date_of_docket', '<', CaseDeadlineService::exclusiveEndDate($to));
+                }
+            }));
     }
 
     /**
-     * Narrow the query to cases matching a free-text search term.
+     * Keep the OR group inside one closure so chained scopeVisibleTo() boundaries hold.
      *
-     * Matches the case's own docket number and title, or the name of any
-     * linked victim, respondent, or complainant — there is no standalone
-     * people-directory page, so "search the case and people tables" resolves
-     * to this one scope reached through from /cases.
-     *
-     * The whole disjunction sits inside one where(fn ...) closure — that
-     * grouping is the security boundary. scopeVisibleTo() adds a leading
-     * `where investigator_id = ?`; an ungrouped orWhere here would turn "my
-     * cases matching X" into "my cases, or anyone's case matching X". Chain
-     * search() after visibleTo(), never before.
-     *
-     * ponytail: % and _ in $term act as LIKE wildcards, which only widens the
-     * match set within the caller's already-scoped query — it cannot escape
-     * scopeVisibleTo(). Not escaped: SQLite needs an explicit ESCAPE clause
-     * to neutralize them and MySQL doesn't, and the behaviour this guards
-     * against (a slightly looser match) isn't worth a driver-specific branch.
+     * @param  Builder<self>  $query
+     * @return Builder<self>
      */
     public function scopeSearch(Builder $query, ?string $term): Builder
     {
@@ -229,36 +156,38 @@ class CaseModel extends Model
         });
     }
 
-    public function investigator()
+    /** @return BelongsTo<User, $this> */
+    public function investigator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'investigator_id');
     }
 
-    public function timeline()
+    /** @return HasOne<CaseTimeline, $this> */
+    public function timeline(): HasOne
     {
         return $this->hasOne(CaseTimeline::class, 'case_id');
     }
 
-    public function victims()
+    /** @return HasMany<Victim, $this> */
+    public function victims(): HasMany
     {
         return $this->hasMany(Victim::class, 'case_id');
     }
 
-    public function respondents()
+    /** @return HasMany<Respondent, $this> */
+    public function respondents(): HasMany
     {
         return $this->hasMany(Respondent::class, 'case_id');
     }
 
-    /**
-     * A case may name several complainants, or none at all when it is opened
-     * from a media report or on the Commission's own initiative.
-     */
-    public function complainants()
+    /** @return HasMany<Complainant, $this> */
+    public function complainants(): HasMany
     {
         return $this->hasMany(Complainant::class, 'case_id');
     }
 
-    public function auditLogs()
+    /** @return HasMany<AuditLog, $this> */
+    public function auditLogs(): HasMany
     {
         return $this->hasMany(AuditLog::class, 'case_id');
     }

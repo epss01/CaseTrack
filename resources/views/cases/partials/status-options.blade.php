@@ -1,10 +1,4 @@
-{{--
-    Ordinary editing never crosses the Closed boundary. Dedicated case-detail
-    actions handle closing and reopening with an explicit confirmation.
-
-    $case     — the case being edited.
-    $selected — the value to preselect (old() on validation failure, else current).
---}}
+{{-- Props: $case, $selected --}}
 @php
     $options = \App\Models\CaseModel::STATUS_COLOURS;
 

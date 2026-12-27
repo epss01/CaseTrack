@@ -10,17 +10,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-/**
- * The timeline-tracking milestones for a case.
- *
- * Intake opens the timeline with the date of docket; the milestones that
- * follow (ROP submission, the 30-day extension, the 60th/120th day, the FIR)
- * only become known weeks or months later, so they are set here instead.
- *
- * These are custom actions, so authorizeResource() does not apply and each
- * one authorizes explicitly. The ability is 'update' on the case itself:
- * whoever may edit the case may set its timeline.
- */
 class CaseTimelineController extends Controller
 {
     public function __construct()
@@ -29,9 +18,6 @@ class CaseTimelineController extends Controller
         $this->middleware('submission:update')->only('update');
     }
 
-    /**
-     * Show the Set Timeline form.
-     */
     public function edit(CaseModel $case, CaseDeadlineService $deadlines)
     {
         $this->authorize('update', $case);
@@ -45,15 +31,6 @@ class CaseTimelineController extends Controller
         ]);
     }
 
-    /**
-     * Persist the timeline.
-     *
-     * updateOrCreate covers cases docketed before intake started writing a
-     * timeline row, which would otherwise have nothing to update.
-     *
-     * Audited against the parent case: audit_logs is keyed to cases, and the
-     * timeline is 1:1 with one anyway.
-     */
     public function update(UpdateCaseTimelineRequest $request, CaseModel $case)
     {
         $this->authorize('update', $case);
@@ -87,11 +64,39 @@ class CaseTimelineController extends Controller
                     'extension_note' => __('Enter the external approval reference or an explanatory note for recording, removing or recalculating the extension.'),
                 ]);
             }
-            $fresh->timeline()->updateOrCreate(
-                ['case_id' => $fresh->id],
+
+            $previousFir = $fresh->timeline?->date_fir_submitted?->format('Y-m-d');
+            $snapshotAttributes = [];
+            if (array_key_exists('date_fir_submitted', $validated)) {
+                $newFir = filled($validated['date_fir_submitted'])
+                    ? CarbonImmutable::parse($validated['date_fir_submitted'])->format('Y-m-d')
+                    : null;
+                if ($previousFir === null && $newFir !== null) {
+                    $snapshotAttributes = [
+                        'fir_snapshot_complexity' => (int) $fresh->complexity_weight,
+                        'fir_snapshot_victims_count' => $fresh->victims()->count(),
+                        'fir_snapshot_respondents_count' => $fresh->respondents()->count(),
+                        'fir_snapshot_complainants_count' => $fresh->complainants()->count(),
+                    ];
+                } elseif ($previousFir !== null && $newFir === null) {
+                    $snapshotAttributes = [
+                        'fir_snapshot_complexity' => null,
+                        'fir_snapshot_victims_count' => null,
+                        'fir_snapshot_respondents_count' => null,
+                        'fir_snapshot_complainants_count' => null,
+                    ];
+                }
+            }
+
+            $timeline = $fresh->timeline()->firstOrNew(['case_id' => $fresh->id]);
+            $timeline->fill(
                 collect($validated)->except(['lock_version', 'reason', 'torture_extension_granted', 'extension_note'])->all()
                     + ['extension_60th_days' => $extension]
             );
+            foreach ($snapshotAttributes as $column => $value) {
+                $timeline->{$column} = $value;
+            }
+            $timeline->save();
             $fresh->lock_version++;
             $fresh->save();
 

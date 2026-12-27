@@ -1,4 +1,4 @@
-{{-- complexity_weight (1-5) as a segmented meter. Expects $weight. --}}
+{{-- Props: $weight --}}
 <span class="weight-meter" aria-hidden="true">
     @for ($i = 1; $i <= 5; $i++)
         <span @class(['weight-meter__seg', 'is-filled' => $i <= $weight])></span>

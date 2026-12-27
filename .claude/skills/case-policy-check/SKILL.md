@@ -58,9 +58,8 @@ public function yourAction(User $user, CaseModel $case): bool
 }
 ```
 
-Use `$user->isSupervisor()` / `isInvestigator()` / `hasRole()`. **Never branch
-on `is_staff`** — the column still exists but nothing reads it for
-authorization.
+Use `$user->isSupervisor()` / `isInvestigator()` / `isAdmin()` / `hasRole()`.
+The legacy `is_staff` column has been dropped from `users`; use roles exclusively.
 
 ## Step 4 — invoke it
 

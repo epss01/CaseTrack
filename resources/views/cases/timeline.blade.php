@@ -27,11 +27,18 @@
     <div class="row justify-content-center">
         <div class="col-md-10">
             <div class="card">
-                <div class="card-header"><h1 class="h5 mb-0">{{ __('Set Timeline') }} &mdash; {{ $case->docket_no }}</h1></div>
+                <div class="card-header d-flex align-items-center gap-1">
+                    <h1 class="h5 mb-0">{{ __('Set Timeline') }} &mdash; {{ $case->docket_no }}</h1>
+                    @include('partials.info-toggle', ['helpId' => 'timeline-help-panel', 'helpLabel' => __('About timeline submission dates')])
+                </div>
 
                 <div class="card-body">
                     <p><a href="{{ route('cases.edit', $case) }}">{{ __('Edit case details and people') }}</a></p>
-                    <p id="timeline-help" class="text-muted">{{ __('Extension request and 120th-day ROP submission dates record what happened. They do not grant an extension, change a deadline, or mark the FIR submitted.') }}</p>
+                    <div id="timeline-help-panel" class="collapse">
+                        <div class="info-panel mb-3">
+                            <p id="timeline-help" class="mb-0">{{ __('Extension request and 120th-day ROP submission dates record what happened. They do not grant an extension, change a deadline, or mark the FIR submitted.') }}</p>
+                        </div>
+                    </div>
                     @include('cases.partials.torture-deadline')
                     <form data-submit-feedback method="POST" action="{{ route('cases.timeline.update', $case) }}">
                         @csrf

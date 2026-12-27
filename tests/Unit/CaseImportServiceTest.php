@@ -13,19 +13,6 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use ReflectionClass;
 use Tests\TestCase;
 
-/**
- * CaseImportService, in isolation from the upload/preview/commit HTTP flow
- * (that's CaseImportTest). Covers the parts most likely to silently drift or
- * misparse real-world data: the header-to-column mapping staying in step
- * with the export contract, the export's formula-guard escape being undone
- * on the way back in, Excel-serial vs. free-text dates both normalizing the
- * same way, and Option B's row-collapsing (several rows sharing one Docket
- * No. becoming one case with several people, or a genuine disagreement
- * between rows being rejected instead of silently picking one).
- *
- * Uses RefreshDatabase because validate() resolves the Investigator column
- * against real users.* rows.
- */
 class CaseImportServiceTest extends TestCase
 {
     use RefreshDatabase;
@@ -44,12 +31,6 @@ class CaseImportServiceTest extends TestCase
 
     // ------------------------------------------------------- column contract
 
-    /**
-     * CaseImportService::CASE_COLUMNS is a hand-kept mirror of
-     * ReportController::columns()'s labels (minus Office Region, which has
-     * nowhere to land on import — see the class docblock). This is the
-     * guard against the two drifting apart silently.
-     */
     public function test_case_column_labels_match_the_export_contract_minus_office_region(): void
     {
         $reportController = (new ReflectionClass(ReportController::class))->newInstanceWithoutConstructor();
@@ -90,8 +71,6 @@ class CaseImportServiceTest extends TestCase
 
     public function test_parse_leaves_an_ordinary_leading_apostrophe_alone(): void
     {
-        // Only "'" followed by = + - @ is the export's escape; any other
-        // leading apostrophe (e.g. a name) is real data.
         $path = $this->writeCsv([
             ['Docket No.', 'Title', 'Date of Docket'],
             ['DK-1', "'Twas a case", '2026-01-01'],

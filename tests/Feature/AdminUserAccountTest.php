@@ -10,11 +10,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
-/**
- * Account management: activate/deactivate, role change, admin-performed
- * password reset. Closes "no way to disable a departing/compromised
- * account short of a direct database edit".
- */
 class AdminUserAccountTest extends TestCase
 {
     use RefreshDatabase;
@@ -69,9 +64,6 @@ class AdminUserAccountTest extends TestCase
 
         $this->assertFalse($investigator->fresh()->is_active);
 
-        // actingAs() leaves the admin authenticated for the rest of the
-        // test; log out so the next request actually reaches the login
-        // form's guest-only path instead of bouncing off it as the admin.
         $this->post('/logout');
 
         $this->post('/login', ['username' => 'to-deactivate', 'password' => 'password'])
@@ -91,7 +83,6 @@ class AdminUserAccountTest extends TestCase
         $admin = User::factory()->admin()->create();
         $investigator = User::factory()->investigator()->create();
 
-        // The investigator is mid-session when the admin deactivates them.
         $this->actingAs($investigator)->get('/home')->assertOk();
 
         $investigator->update(['is_active' => false]);
@@ -135,7 +126,6 @@ class AdminUserAccountTest extends TestCase
         $investigator = User::factory()->investigator()->create();
         $supervisorRole = Role::firstOrCreate(['role_name' => Role::SUPERVISOR]);
 
-        // Supervisor-only route, blocked before the change.
         $this->actingAs($investigator)->get(route('workload.index'))->assertForbidden();
 
         $this->actingAs($admin)

@@ -7,9 +7,11 @@ use App\Models\Role;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Factories\CaseTimelineFactory;
+use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoDataSeeder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class DemoDataSeederTest extends TestCase
@@ -32,14 +34,25 @@ class DemoDataSeederTest extends TestCase
 
         $this->assertCount(5, User::whereRelation('role', 'role_name', Role::INVESTIGATOR)->get());
         $this->assertCount(2, User::whereRelation('role', 'role_name', Role::SUPERVISOR)->get());
-        $this->assertCount(15, $this->demoCases());
+        $this->assertCount(42, $this->demoCases());
+        $this->assertTrue(Hash::check(DemoDataSeeder::DEMO_PASSWORD, User::where('username', 'talonzo')->firstOrFail()->password));
+        $this->assertTrue(Hash::check(DemoDataSeeder::DEMO_PASSWORD, User::where('username', 'abautista')->firstOrFail()->password));
+    }
+
+    public function test_database_seeder_sets_simple_testing_passwords(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        foreach (['admin', 'supervisor', 'investigator'] as $username) {
+            $user = User::where('username', $username)->firstOrFail();
+            $this->assertTrue(Hash::check(DatabaseSeeder::TEST_PASSWORD, $user->password));
+        }
     }
 
     public function test_every_seeded_case_is_marked_as_demo_data(): void
     {
         $this->seed(DemoDataSeeder::class);
 
-        // No seeded case may look like a real CHR docket number.
         $this->assertSame(0, CaseModel::where('docket_no', 'not like', 'DEMO-VIII-%')->count());
     }
 
@@ -61,7 +74,7 @@ class DemoDataSeederTest extends TestCase
         $withNone = $this->demoCases()->filter(fn (CaseModel $case) => $case->complainants->isEmpty());
 
         $this->assertGreaterThan(0, $withNone->count());
-        $this->assertLessThan(15, $withNone->count());
+        $this->assertLessThan(42, $withNone->count());
     }
 
     public function test_the_monitoring_deadlines_are_derived_from_the_date_of_docket(): void
@@ -95,15 +108,13 @@ class DemoDataSeederTest extends TestCase
         $this->assertSame(4, $buckets['OVERDUE'] ?? 0, 'expected 4 overdue cases');
         $this->assertSame(4, $buckets['DUE SOON'] ?? 0, 'expected 4 cases due within a fortnight');
         $this->assertSame(4, $buckets['ON TRACK'] ?? 0, 'expected 4 comfortably on-track cases');
-        $this->assertSame(3, $buckets['CLOSED'] ?? 0, 'expected 3 closed cases');
+        $this->assertSame(30, $buckets['CLOSED'] ?? 0, 'expected 30 FIR-submitted cases');
     }
 
     public function test_a_filed_submission_stops_its_deadline_counting_against_the_case(): void
     {
         $this->seed(DemoDataSeeder::class);
 
-        // The on-track cases include one docketed well past its 30-day mark;
-        // it is only on track because the ROP was actually filed.
         $ropFiledLate = $this->demoCases()->first(function (CaseModel $case) {
             $timeline = $case->timeline;
 
@@ -122,9 +133,6 @@ class DemoDataSeederTest extends TestCase
     {
         $this->seed(DemoDataSeeder::class);
 
-        // The 60th-day RORP milestone binds torture cases only, and no
-        // case-type field exists yet — so it is excluded from bucketFor().
-        // One case is still seeded close to it so the rule is testable later.
         $nearSixtieth = $this->demoCases()->first(fn (CaseModel $case) => CarbonImmutable::parse(
             $case->timeline->submission_60th_day
         )->betweenIncluded(CarbonImmutable::today(), CarbonImmutable::today()->addDays(14)));
@@ -154,8 +162,27 @@ class DemoDataSeederTest extends TestCase
             ->values()
             ->all();
 
-        // Workload balancing needs something to actually balance.
-        $this->assertSame([5, 4, 3, 2, 1], $counts);
+        $this->assertSame([19, 8, 7, 5, 3], $counts);
+    }
+
+    public function test_seeded_cases_populate_three_case_profiles_for_supervisors_and_primary_investigator(): void
+    {
+        $this->seed(DemoDataSeeder::class);
+
+        $supervisor = User::where('username', 'talonzo')->firstOrFail();
+        $supReport = $this->actingAs($supervisor)->get(route('reports.case-profiles'))->assertOk()->viewData('report');
+        $this->assertSame(30, $supReport['eligible']);
+        $this->assertNull($supReport['reason']);
+        $this->assertCount(3, $supReport['profiles']);
+        $this->assertGreaterThan(0, $supReport['provenance']['snapshot_count']);
+        $this->assertGreaterThan(0, $supReport['provenance']['current_fallback_count']);
+        $this->assertGreaterThan(0, $supReport['provenance']['import_default_count']);
+
+        $investigator = User::where('username', 'abautista')->firstOrFail();
+        $invReport = $this->actingAs($investigator)->get(route('reports.case-profiles'))->assertOk()->viewData('report');
+        $this->assertSame(15, $invReport['eligible']);
+        $this->assertNull($invReport['reason']);
+        $this->assertCount(3, $invReport['profiles']);
     }
 
     public function test_running_it_twice_does_not_duplicate_anything(): void
@@ -163,9 +190,9 @@ class DemoDataSeederTest extends TestCase
         $this->seed(DemoDataSeeder::class);
         $this->seed(DemoDataSeeder::class);
 
-        $this->assertCount(15, $this->demoCases());
+        $this->assertCount(42, $this->demoCases());
         $this->assertSame(7, User::count());
-        $this->assertDatabaseCount('case_timelines', 15);
+        $this->assertDatabaseCount('case_timelines', 42);
     }
 
     public function test_the_seeded_cases_render_on_the_case_profile_matrix(): void

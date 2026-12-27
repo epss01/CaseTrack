@@ -13,16 +13,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-/**
- * Bulk case intake from a CSV/XLSX file — Option B (case + timeline +
- * people). Both case-handling roles may import; Investigators are confined
- * to their own caseload by the shared validator. Admins cannot import.
- *
- * Three steps, no per-case decision anywhere in them for a policy class to
- * make: upload, a dry-run preview nothing is written from, and a commit that
- * re-validates before writing. Matches the app's existing bias toward
- * confirmation before an irreversible action (the delete confirmation page).
- */
 class CaseImportController extends Controller
 {
     public function __construct()
@@ -42,14 +32,6 @@ class CaseImportController extends Controller
         ]);
     }
 
-    /**
-     * Parse and validate the uploaded file, but write nothing. The file is
-     * stashed on the private disk under an immutable preview identifier.
-     *
-     * shortcut: no scheduled sweep for a preview a user uploads and
-     * never commits. A new preview removes that session's previous upload;
-     * add a sweep if abandoned browser sessions accumulate files.
-     */
     public function preview(UploadCaseImportRequest $request, CaseImportService $importer)
     {
         $upload = $request->file('file');
@@ -78,8 +60,6 @@ class CaseImportController extends Controller
             'case_import.investigator_id' => $fallback,
         ]);
 
-        // Ready rows only carry investigator_id; resolved here so the
-        // preview table can show a name without an N+1 lookup per row.
         $investigatorNames = User::whereIn('id', collect($result['ready'])->pluck('investigator_id'))
             ->get()
             ->pluck('full_name', 'id');
@@ -91,14 +71,6 @@ class CaseImportController extends Controller
         ]);
     }
 
-    /**
-     * Re-parses and re-validates the stashed file rather than trusting the
-     * preview's result — a docket number or an account could have changed in
-     * the meantime, and creating from a stale read would be exactly the kind
-     * of silent drift the dry-run step exists to prevent. Any row that
-     * passed preview but fails here simply shows up in the rejected count
-     * below instead of being created.
-     */
     public function store(Request $request, CaseImportService $importer)
     {
         $path = session('case_import.path');
@@ -119,6 +91,7 @@ class CaseImportController extends Controller
         abort_if($fallback !== null && ! $request->user()->isSupervisor(), 403);
 
         try {
+            // Re-validate on commit so docket or assignee changes since preview cannot slip through.
             $result = $importer->validate($importer->parse(Storage::path($path)), $request->user(), $fallback);
         } catch (\RuntimeException $e) {
             Storage::delete($path);
@@ -137,7 +110,7 @@ class CaseImportController extends Controller
             $cases = [];
 
             foreach ($result['ready'] as $row) {
-                $case = CaseModel::create([
+                $case = new CaseModel([
                     'docket_no' => $row['docket_no'],
                     'case_title' => $row['case_title'],
                     'incident_details' => $row['incident_details'],
@@ -146,12 +119,14 @@ class CaseImportController extends Controller
                     'complexity_weight' => $row['complexity_weight'],
                     'status' => $row['status'],
                 ]);
+                $case->complexity_defaulted_on_import = (bool) ($row['complexity_defaulted_on_import'] ?? false);
+                $case->save();
 
                 $case->complainants()->createMany($row['complainants']);
                 $case->victims()->createMany($row['victims']);
                 $case->respondents()->createMany($row['respondents']);
 
-                $case->timeline()->create([
+                $timeline = $case->timeline()->make([
                     'date_of_docket' => $row['date_of_docket'],
                     'date_submission_rop' => $row['date_submission_rop'],
                     'extension_30_days' => $row['extension_30_days'],
@@ -163,15 +138,20 @@ class CaseImportController extends Controller
                     'date_submission_60th_day_rorp' => $row['date_submission_60th_day_rorp'],
                     'target_date_fir' => $row['target_date_fir'],
                 ]);
+                if ($row['date_fir_submitted'] !== null) {
+                    $timeline->fir_snapshot_complexity = (int) $row['complexity_weight'];
+                    $timeline->fir_snapshot_victims_count = count($row['victims']);
+                    $timeline->fir_snapshot_respondents_count = count($row['respondents']);
+                    $timeline->fir_snapshot_complainants_count = count($row['complainants']);
+                }
+                $timeline->save();
 
                 AuditLog::record($request->user(), $case, AuditLog::ACTION_CREATE);
 
                 $cases[] = $case;
             }
 
-            if ($cases !== []) {
-                AuditLog::record($request->user(), null, AuditLog::ACTION_IMPORTED);
-            }
+            AuditLog::record($request->user(), null, AuditLog::ACTION_IMPORTED);
 
             return $cases;
         });
