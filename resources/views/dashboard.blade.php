@@ -21,17 +21,12 @@
                 </div>
             @endif
 
-            {{-- The investigator, and their caseload in three figures. --}}
             <div class="identity-bar identity-bar--highlighted mb-4">
                 <div class="identity-bar__heading d-flex flex-wrap justify-content-between align-items-start gap-3">
                     <div class="d-flex align-items-center gap-3">
                         <span class="avatar-initials" aria-hidden="true">{{ mb_strtoupper($initials) }}</span>
 
                         <div>
-                            {{-- The heading leads with what the page is, then who it
-                                 belongs to: a proper name alone told a screen-reader
-                                 user jumping by heading nothing about where they had
-                                 landed. The name stays the visual anchor. --}}
                             <h1 class="identity-bar__title">
                                 <span class="identity-bar__eyebrow">{{ __('My Caseload') }}</span>
                                 <span class="identity-bar__name">
@@ -89,7 +84,6 @@
 
             @include('partials.needs-attention', ['officeWide' => false])
 
-            {{-- The mix within the active caseload. --}}
             @if ($activeByStatus->isNotEmpty())
                 <div class="card mb-4">
                     <div class="card-body">
@@ -134,9 +128,6 @@
                                 <tbody>
                                     @foreach ($cases as $case)
                                         <tr>
-                                            {{-- nowrap: the wrapper already scrolls, so letting a
-                                                 docket number break across four lines on a phone
-                                                 costs legibility and buys nothing. --}}
                                             <td class="text-nowrap">{{ $case->docket_no }}</td>
                                             <td class="col-title">{{ $case->case_title }}</td>
                                             <td>@include('cases.partials.status-badge', ['status' => $case->status])</td>
@@ -157,7 +148,6 @@
                         </div>
                     @endif
 
-                    {{-- Outside the branch above: an investigator whose cases are all closed still needs the way out. --}}
                     <p class="mb-0 mt-3">
                         <a href="{{ route('cases.index') }}">{{ __('View all my cases') }}</a>
                     </p>

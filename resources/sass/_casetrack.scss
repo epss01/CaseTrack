@@ -1,16 +1,8 @@
-// CaseTrack components
-//
-// Imported after Bootstrap, so it can lean on Bootstrap's variables and
-// override its output. Everything here is app-specific and has no Bootstrap
-// equivalent worth bending into shape.
-
-// Flat panels keep dense records distinct without decorative elevation.
 .card {
     box-shadow: none;
     border-radius: $border-radius-lg;
 }
 
-// The first Tab stop was the brand link on every page, with no way past the nav.
 .skip-link {
     position: absolute;
     left: 0.5rem;
@@ -29,8 +21,6 @@
     }
 }
 
-// Navbar: the brand mark, and an indication of which page you are on. Stock
-// Bootstrap gives the active nav link no treatment at all.
 .navbar-brand {
     display: inline-flex;
     align-items: center;
@@ -244,7 +234,6 @@ h1, .h1 {
     position: relative;
 }
 
-// Both bars share one zero-based scale; labels and values remain plain text.
 .analytics-bar-track {
     height: 1.5rem;
     background: $casetrack-slate-bg;
@@ -268,7 +257,7 @@ h1, .h1 {
     color: $casetrack-navy;
 }
 
-// ---------------------------------------------------------------- identity bar
+// --- Identity bar
 
 .identity-bar {
     background: #fff;
@@ -278,9 +267,6 @@ h1, .h1 {
     padding: 1.5rem;
 }
 
-// The h1 leads with the page's purpose and follows with whose caseload it is, so
-// the heading describes where you are rather than only who you are. The eyebrow
-// is small; the name stays the visual anchor.
 .identity-bar__title {
     margin: 0;
 }
@@ -313,7 +299,6 @@ h1, .h1 {
     margin: 1.25rem 0 1rem;
 }
 
-// A strong page anchor above a light, readable strip of caseload figures.
 .identity-bar--highlighted {
     .identity-bar__heading {
         margin: -1.5rem -1.5rem 1.25rem;
@@ -402,7 +387,6 @@ h1, .h1 {
     }
 }
 
-// A role pill, not a Bootstrap badge — those are too heavy on the dark ground.
 .role-pill {
     display: inline-block;
     padding: 0.15rem 0.6rem;
@@ -414,7 +398,6 @@ h1, .h1 {
     letter-spacing: 0.02em;
 }
 
-// Initials rather than a photo: users has no avatar column and none is planned.
 .avatar-initials {
     display: grid;
     place-items: center;
@@ -428,7 +411,7 @@ h1, .h1 {
     font-size: 0.95rem;
 }
 
-// ------------------------------------------------------------------ stat tiles
+// --- Stat tiles
 
 .stat-tile {
     display: grid;
@@ -441,7 +424,6 @@ h1, .h1 {
 }
 
 .stat-tile__icon {
-    // Center beside the label and count; supporting notes must not lower the icon.
     grid-column: 1;
     grid-row: 1 / 3;
     align-self: center;
@@ -487,7 +469,6 @@ h1, .h1 {
     font-size: 0.875rem;
 }
 
-// Dashboard refinements stay local; Alerts shares the identity and stat components.
 .dashboard {
     .identity-bar__eyebrow, .stat-tile__value, .analytics-value, h1 {
         font-weight: 600;
@@ -520,7 +501,7 @@ h1, .h1 {
     }
 }
 
-// -------------------------------------------------------- status distribution
+// --- Status distribution
 
 .legend-dot {
     display: inline-block;
@@ -531,11 +512,7 @@ h1, .h1 {
     vertical-align: baseline;
 }
 
-// ----------------------------------------------------------------- status tags
-//
-// Soft tints rather than Bootstrap's solid text-bg-* badges, which shout next to
-// the navy bar. Measured against their own backgrounds: blue 7.15:1,
-// slate 6.5:1, amber 6.4:1 (see the note on $casetrack-amber), red 6.8:1.
+// --- Status tags
 
 .badge-soft-blue {
     color: $casetrack-blue-text;
@@ -557,19 +534,6 @@ h1, .h1 {
     background-color: $casetrack-red-bg;
 }
 
-// The alerts stat tile promises N overdue cases; without something in the
-// table those rows have nothing to distinguish them. The row tint itself is
-// Bootstrap's .table-warning, applied in the markup alongside .row-pending —
-// striping sets --bs-table-bg-type through a higher-specificity selector
-// (.table-striped > tbody > tr:nth-of-type(odd) > *), so that tint already
-// survives striping on its own and needs nothing added here.
-//
-// This used to add a 3px border-left in the docket cell — the single most
-// recognizable "AI-generated UI" tell there is, per the design detector, and
-// it was wrong in one more way besides: hardcoded to amber, so /alerts'
-// Overdue rows (a red-meaning state) got an amber edge. A row-flag icon in
-// the same cell replaces it, reusing the alert-triangle glyph the stat tile
-// uses instead of inventing a second visual language.
 .row-flag {
     display: inline-flex;
     margin-right: 0.35rem;
@@ -585,78 +549,37 @@ h1, .h1 {
     }
 }
 
-// ------------------------------------------------------------------ wide pages
-//
-// The pages built around a case table want the width. Bootstrap's .container
-// caps at 1320px and the grid column inside it gave back another 10%, so a
-// 1920px screen rendered 1043px of table and left the rest empty — the columns
-// fitted but read cramped.
-//
-// Capped rather than full-bleed, and padded rather than flush. Two separate
-// jobs: the cap stops a row getting so wide the eye loses which one it is on
-// tracking from a docket number to a deadline, while the padding keeps the
-// card off the window edge at the widths below the cap, where container-fluid
-// would otherwise leave only the 12px gutter.
+// --- Wide pages
+
 .container-wide {
     max-width: 1400px;
     padding-inline: clamp(1rem, 3vw, 2.5rem);
 }
 
-// ----------------------------------------------------------------- data tables
-//
-// The case tables share one shape: a scrolling wrapper, a row per case, and a
-// trailing action button. They shared a fault too. Every data cell carried
-// .text-nowrap, so each column's minimum width was its longest string and the
-// table could not respond to its container at all — measured at a 1280px
-// viewport the reports table demanded 1281px inside an 893px wrapper, pushing
-// the View button 388px out of reach. Worse, the one column that could wrap
-// (Title) absorbed the entire squeeze and rendered at 79px.
-//
-// The fix is mostly in the markup, where .text-nowrap now marks only the values
-// that read worse broken than wrapped: docket numbers, dates and badges. What is
-// left here is what markup cannot say.
+// --- Data tables
 
 .table-data {
-    // A title with no spaces in it — a docket reference, a pasted URL — would
-    // otherwise set a minimum width no container could satisfy. Breaking mid-word
-    // is ugly; a table that scrolls sideways is worse, and nothing is hidden.
     td {
         overflow-wrap: anywhere;
     }
 
-    // Without a floor, an ordinary multi-word title absorbs the same squeeze
-    // .text-nowrap was fixed for above: at 375–704px it shrank to where
-    // overflow-wrap: anywhere broke every word into single characters, because
-    // nothing forced the table past the wrapper's width to trigger its scroll
-    // first. This floor is sized for a normal title to keep wrapping at spaces;
-    // .table-responsive still takes over for anything that needs more.
     td.col-title {
         min-width: 14rem;
     }
 
-    // The action column takes its content's width and no more. `width: 1%` is
-    // the auto-layout idiom for "give this column its minimum" — the browser
-    // cannot honour 1% without breaking the content, so it settles at the button.
-    // It is not a real percentage, and it is what keeps the button from ever
-    // being the column that pays for a long title.
+    // Shrink-wraps the trailing action column in auto table layout.
     :is(th, td):last-child {
         width: 1%;
         white-space: nowrap;
     }
 }
 
-// A deadline and the submission that discharges it, in one cell: the pair is one
-// fact about a case, and splitting it across two columns cost 80px of width to
-// say something the reader then had to reassemble.
 .cell-sub {
     display: block;
     font-size: 0.875rem;
 }
 
-// --------------------------------------------------------------- weight meter
-//
-// complexity_weight is a 1-5 judgment. A bare digit gave no sense of scale and
-// crowded the neighbouring date column when right-aligned.
+// --- Weight meter
 
 .weight-meter {
     display: inline-flex;
@@ -668,8 +591,6 @@ h1, .h1 {
     width: 0.3rem;
     height: 0.85rem;
     border-radius: 1px;
-    // Not a fainter grey: at #e5e9f0 the unfilled segments disappeared against
-    // the row, so a 2-of-5 read as two floating bars with no scale behind them.
     background-color: #cbd5e1;
 
     &.is-filled {
@@ -677,9 +598,8 @@ h1, .h1 {
     }
 }
 
-// ---------------------------------------------------------------------- icons
-//
-// Inline SVG icons rendered by partials/icon.blade.php
+// --- Icons
+
 .ct-icon {
     display: inline-block;
     width: 1.125rem;
@@ -687,7 +607,8 @@ h1, .h1 {
     vertical-align: -0.125em;
 }
 
-// Shared institutional treatment, including reports, imports and account pages.
+// --- Analytics
+
 .analytics-overview {
     display: grid;
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
@@ -1074,7 +995,7 @@ a {
     font-weight: 600;
     cursor: pointer;
 }
-// Folder view keeps the case identifier and workflow state readable at every size.
+
 .case-folders {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
@@ -1120,7 +1041,8 @@ a {
     cursor: pointer;
 }
 
-// Spacing-only refinement for the Cases list and Reports screens.
+// --- Record spacing
+
 .record-spacing {
     --record-space-sm: 8px;
     --record-space-md: 16px;
@@ -1132,7 +1054,6 @@ a {
     }
 
     @media (max-width: 575.98px) {
-        // Two padded metric tiles leave too little room for their labels on phones.
         .identity-bar .row > .col { width: 100%; }
     }
 

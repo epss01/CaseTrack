@@ -7,20 +7,6 @@ use App\Services\AccountCredentialService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 
-/**
- * Rotates one or more accounts off a known/shared password, from the shell.
- *
- * Built for the seeded factory/demo accounts (UserFactory::definition() hands
- * every factory-made user the same static Hash::make('password')) but works
- * on any username. No route, no policy check: there is no authenticated
- * request here, so shell access is the gate — same posture as
- * feature/admin-role's make:admin.
- *
- * Rotating the password alone would not revoke an already-open session:
- * SESSION_DRIVER=database and no AuthenticateSession middleware is
- * registered, so this also clears the remember-me token and deletes the
- * account's session rows.
- */
 class RotatePasswordCommand extends Command
 {
     protected $signature = 'users:rotate-password

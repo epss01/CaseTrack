@@ -107,8 +107,6 @@ class CaseAccessControlTest extends TestCase
                 'status' => 'For review',
                 'complexity_weight' => $case->complexity_weight,
                 'lock_version' => $case->lock_version,
-                // A supervisor editing a case they aren't assigned to must
-                // state why (CHR-Answers-2026-08-01, item 6).
                 'reason' => 'Covering while the assigned investigator is on leave.',
             ])
             ->assertRedirect(route('cases.show', $case));
@@ -159,13 +157,10 @@ class CaseAccessControlTest extends TestCase
         $this->assertFalse($colleague->can('update', $case));
         $this->assertTrue($supervisor->can('view', $case));
 
-        // Both roles run intake.
         $this->assertTrue($investigator->can('create', CaseModel::class));
         $this->assertTrue($supervisor->can('create', CaseModel::class));
         $this->assertFalse(User::factory()->withRole('Records Clerk')->create()->can('create', CaseModel::class));
 
-        // Deleting and reassigning are supervisory, never casework — an
-        // investigator is denied even on the case assigned to them.
         $this->assertTrue($supervisor->can('delete', $case));
         $this->assertTrue($supervisor->can('reassign', $case));
         $this->assertFalse($investigator->can('delete', $case));

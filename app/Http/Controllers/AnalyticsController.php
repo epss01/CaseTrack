@@ -46,11 +46,6 @@ class AnalyticsController extends Controller
         ]);
     }
 
-    /**
-     * CEPEJ Clearance Rate and Disposition Time for the visible caseload.
-     *
-     * @return Renderable
-     */
     public function index(ReportFilterRequest $request, CaseAnalyticsService $analytics)
     {
         $filters = $request->filters();

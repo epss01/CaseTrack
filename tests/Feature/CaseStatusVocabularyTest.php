@@ -8,10 +8,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
-/**
- * The ratified four-value status vocabulary
- * and the derived New/Pending docket phase (item 8).
- */
 class CaseStatusVocabularyTest extends TestCase
 {
     use RefreshDatabase;
@@ -66,12 +62,6 @@ class CaseStatusVocabularyTest extends TestCase
         $this->assertSame(CaseModel::STATUS_DOCKETED, $case->fresh()->status);
     }
 
-    /**
-     * The bug this closes: the badge used to collapse Docketed, Under
-     * investigation, and For review into one identical blue, while the
-     * dashboard's bar rendered them as three distinct colours one click
-     * away. Both now read off CaseModel::STATUS_COLOURS.
-     */
     public function test_the_case_list_badge_renders_a_distinct_colour_per_status(): void
     {
         $investigator = User::factory()->investigator()->create();
@@ -90,7 +80,6 @@ class CaseStatusVocabularyTest extends TestCase
             }
         }
 
-        // The three statuses no longer share one colour.
         $this->assertNotSame(
             CaseModel::STATUS_COLOURS[CaseModel::STATUS_DOCKETED],
             CaseModel::STATUS_COLOURS[CaseModel::STATUS_UNDER_INVESTIGATION]
@@ -126,10 +115,10 @@ class CaseStatusVocabularyTest extends TestCase
         $investigator = User::factory()->investigator()->create();
 
         $newCase = CaseModel::factory()->assignedTo($investigator)->create();
-        $newCase->timeline()->create(['date_of_docket' => Carbon::now()->startOfYear()]); // Jan 1 this year
+        $newCase->timeline()->create(['date_of_docket' => Carbon::now()->startOfYear()]);
 
         $pendingCase = CaseModel::factory()->assignedTo($investigator)->create();
-        $pendingCase->timeline()->create(['date_of_docket' => Carbon::now()->subYear()->endOfYear()]); // Dec 31 last year
+        $pendingCase->timeline()->create(['date_of_docket' => Carbon::now()->subYear()->endOfYear()]);
 
         $this->assertSame('New', $newCase->fresh()->load('timeline')->docket_phase);
         $this->assertSame('Pending', $pendingCase->fresh()->load('timeline')->docket_phase);

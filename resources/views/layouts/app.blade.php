@@ -3,14 +3,10 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-
-    <!-- CSRF Token -->
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    {{-- Every page shared one title, so browser tabs were indistinguishable. --}}
     <title>@hasSection('title')@yield('title') &middot; @endif{{ config('app.name', 'Laravel') }}</title>
 
-    <!-- Scripts -->
     @vite(['resources/sass/app.scss', 'resources/js/app.js'])
 </head>
 <body>
@@ -18,13 +14,6 @@
     <div id="app">
         <a class="skip-link" href="#content">{{ __('Skip to main content') }}</a>
 
-        {{-- The same shell the table-first pages use (dashboards, /reports,
-             /alerts), so the brand and the nav links line up with the card
-             edge below them instead of sitting 20px inboard of it. One width
-             for the chrome rather than one per route: the pages still on
-             .container centre a col-md-8/10/11 card that reaches neither
-             cap, so there is no edge on them for the navbar to disagree
-             with — including the auth screens, whose form is unchanged. --}}
         <nav class="navbar navbar-expand-xl navbar-dark workspace-nav" aria-label="{{ __('Main navigation') }}">
             <div class="container-fluid container-wide">
                 <a class="navbar-brand" href="{{ url('/') }}">
@@ -36,7 +25,6 @@
                 </button>
 
                 <div class="collapse navbar-collapse" id="navbarSupportedContent">
-                    <!-- Left Side Of Navbar -->
                     <ul class="navbar-nav me-auto">
                         @auth
                             @if (Auth::user()->isAdmin())
@@ -46,10 +34,6 @@
                                        href="{{ route('home') }}">{{ __('Dashboard') }}</a>
                                 </li>
                             @endif
-                            {{-- Both case-handling roles get a dashboard at /home now:
-                                 the investigator's own caseload, or the office-wide one.
-                                 Anyone else lands on the plain page and has no use for
-                                 the link. --}}
                             @if (Auth::user()->hasRole(...App\Models\Role::CASE_HANDLING))
                                 <li class="nav-item">
                                     <a class="nav-link @if (request()->routeIs('home')) active @endif"
@@ -66,9 +50,6 @@
                                 </li>
                             @endcan
 
-                            {{-- Same condition as the dashboard: /alerts is scoped by
-                                 the same rule, an investigator's own cases or the whole
-                                 office. --}}
                             @if (Auth::user()->hasRole(...App\Models\Role::CASE_HANDLING))
                                 <li class="nav-item">
                                     <a class="nav-link @if (request()->routeIs('alerts.*')) active @endif"
@@ -77,9 +58,6 @@
                                 </li>
                             @endif
 
-                            {{-- Same condition again: a report is scoped by the same
-                                 rule as the dashboard and /alerts, an investigator's
-                                 own cases or the whole office. --}}
                             @if (Auth::user()->hasRole(...App\Models\Role::CASE_HANDLING))
                                 <li class="nav-item">
                                     <a class="nav-link @if (request()->routeIs('reports.*')) active @endif"
@@ -122,9 +100,7 @@
                         @endauth
                     </ul>
 
-                    <!-- Right Side Of Navbar -->
                     <ul class="navbar-nav ms-auto">
-                        <!-- Authentication Links -->
                         @guest
                             @if (Route::has('login'))
                                 <li class="nav-item">
@@ -150,9 +126,6 @@
                                         <span class="text-muted">{{ Auth::user()->role?->role_name }}</span>
                                     </div>
                                     <hr class="dropdown-divider">
-                                    {{-- A real submit button, not an anchor pointing at a
-                                         POST-only route: if the script failed to attach, the
-                                         scaffold's version navigated to /logout and 405'd. --}}
                                     <form data-submit-feedback action="{{ route('logout') }}" method="POST">
                                         @csrf
 

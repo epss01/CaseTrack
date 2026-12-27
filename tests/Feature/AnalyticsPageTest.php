@@ -10,13 +10,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * CEPEJ analytics at /reports/analytics.
- *
- * Every case pins its status explicitly because CaseModelFactory randomizes it.
- * Every figure is asserted with its label so a digit in the Vite asset hash
- * cannot satisfy the assertion by accident.
- */
 class AnalyticsPageTest extends TestCase
 {
     use RefreshDatabase;

@@ -55,8 +55,6 @@
                                         <tr>
                                             <td>
                                                 {{ $investigator->full_name }}
-                                                {{-- Lowest WCS office-wide, not just first on this page — the
-                                                     badge would otherwise relabel page 2's top row. --}}
                                                 @if ($loop->first && $investigators->currentPage() === 1)
                                                     <span class="badge bg-success">{{ __('suggested') }}</span>
                                                 @endif

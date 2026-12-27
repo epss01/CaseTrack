@@ -59,15 +59,15 @@ class ChrMonitoringExportService
             $sheet = clone $template;
             $investigator = $records->first()?->investigator;
             // The ID guarantees unique sheet names even when staff share a name.
-            $name = preg_replace('~[\\\\/?*\[\]:]~u', '-', $investigator?->full_name ?? 'No matching cases');
+            $name = preg_replace('~[\\\\/?*\[\]:]~u', '-', $investigator->full_name ?? 'No matching cases');
             $name = trim($name, " '\t\n\r");
             $suffix = $investigatorId === '' ? '' : ' ('.$investigatorId.')';
             $sheet->setTitle(mb_substr($name, 0, 31 - mb_strlen($suffix)).$suffix);
             $book->addSheet($sheet);
             // A username also resolves unambiguously when full names collide at import.
-            $sheet->setCellValueExplicit('A6', 'NAME OF INVESTIGATOR: '.($investigator?->username ?? ''), DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit('B4', 'Office: '.($investigator?->office_region ?? ''), DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit('A7', $investigator?->full_name ?? 'No cases match these filters.', DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit('A6', 'NAME OF INVESTIGATOR: '.($investigator->username ?? ''), DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit('B4', 'Office: '.($investigator->office_region ?? ''), DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit('A7', $investigator->full_name ?? 'No cases match these filters.', DataType::TYPE_STRING);
             $rowNumber = 12;
 
             foreach ($records as $index => $case) {

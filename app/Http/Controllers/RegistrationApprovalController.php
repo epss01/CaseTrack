@@ -7,11 +7,6 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-/**
- * The registration-approval gate. Admin-only, enforced by the role:Admin
- * middleware on the route group — nothing here is scoped to an individual
- * case, so (like /workload) there's no policy class.
- */
 class RegistrationApprovalController extends Controller
 {
     public function __construct()
@@ -30,10 +25,6 @@ class RegistrationApprovalController extends Controller
         return view('admin.registrations', ['pending' => $pending]);
     }
 
-    /**
-     * Approve a registration. Sets approved_by/approved_at so approval is
-     * traceable independent of the general audit trail.
-     */
     public function approve(Request $request, User $user)
     {
         abort_if($user->is($request->user()), 403);
@@ -57,10 +48,6 @@ class RegistrationApprovalController extends Controller
             ->with('status', __('Approved :name.', ['name' => $user->full_name]));
     }
 
-    /**
-     * Reject a registration. Only flips the status — no account deletion is
-     * implied, and audit_logs.user_id has no delete path anyway.
-     */
     public function reject(Request $request, User $user)
     {
         abort_if($user->is($request->user()), 403);

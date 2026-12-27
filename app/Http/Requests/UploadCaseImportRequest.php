@@ -9,19 +9,13 @@ class UploadCaseImportRequest extends FormRequest
 {
     public const MAX_SIZE_KB = 20480;
 
-    /**
-     * Routes enforce case-handling roles; the controller enforces the
-     * case-creation policy and the importer validates assignment per case.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
     /**
-     * extensions:, not mimes: — a CSV's detected MIME type is unreliable
-     * across browsers and OSes, while the extension is exactly what
-     * CaseImportService::parse() dispatches its reader on.
+     * Uses extensions: rather than mimes: because CSV MIME detection varies across browsers and OSes.
      *
      * @return array<string, mixed>
      */

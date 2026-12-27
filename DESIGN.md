@@ -47,8 +47,12 @@ reset links, hypothetical case data or mockup-only metrics.
 Use navy #1e3a5f for chrome and primary actions, secondary blue #2c5282 for links,
 canvas #f7f8fa, slate text #2d3748, and white work panels. Gold #f5cc29 is the CT
 identity accent. Status colours retain the existing contrast-tested pairs:
-blue #1e40af / #dbeafe, amber #92400e / #fef3c7, red #991b1b / #fee2e2,
-and slate #475569 / #e9eef5. Amber means due soon; red means overdue or danger.
+blue #1e40af / #dbeafe (7.15:1), amber #92400e / #fef3c7 (6.4:1 — darkened from
+#b45309, which measured 4.51:1 and left only a 0.01 margin against monitor gamma
+variance), red #991b1b / #fee2e2 (6.8:1 — used for overdue/danger so triage pages
+clearly separate overdue from due-soon amber), and slate #475569 / #e9eef5 (6.5:1).
+Amber means due soon; red means overdue or danger. Soft tint badges are used
+instead of Bootstrap solid `text-bg-*` fills to avoid clashing with the navy chrome.
 Muted text is #596579; input boundaries are #8896a8.
 
 Keep locally bundled Manrope headings and Source Sans 3 body, table and control

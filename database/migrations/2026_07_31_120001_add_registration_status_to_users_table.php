@@ -6,20 +6,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Registration approval gate.
- *
- * `registration_status` defaults to 'pending' — fail closed, so a row
- * inserted by anything other than RegisterController or the Admin
- * account-management screen still can't authenticate. `approved_by` and
- * `approved_at` record who approved a registration and when, independent of
- * the general audit_logs trail (audit_logs has no per-row detail beyond the
- * action constant, so this is the only place that answer lives).
- *
- * Every account already in the database predates this feature and was
- * already in active use, so it backfills to 'approved' in this same
- * migration — this can't retroactively lock out every existing user.
- */
 return new class extends Migration
 {
     public function up(): void

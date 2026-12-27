@@ -3,11 +3,6 @@
 @section('title', __('Case Report') . ' · ' . $case->docket_no)
 
 @section('content')
-{{-- Narrower than the listing that reaches it, deliberately. This page is a
-     definition list, and stretching it to the wide shell's 1336px only pushes
-     each label away from its own value. Width helps a table; it does not help
-     a form. The navbar above is on that wide shell and this content is not —
-     also deliberate, and measured: the card here does not move. --}}
 <div class="container record-spacing">
     <div class="row justify-content-center">
         <div class="col-lg-11 col-xl-10">
@@ -26,8 +21,6 @@
                     </div>
 
                     <div class="d-flex flex-wrap gap-2">
-                        {{-- The report is a read of the case, so editing stays
-                             where editing lives. --}}
                         <a href="{{ route('cases.show', $case) }}" class="btn btn-sm btn-outline-primary">
                             {{ __('Case profile') }}
                         </a>
@@ -89,10 +82,6 @@
                 </div>
 
                 <div class="card-body">
-                    {{-- The same fields, in the same order, that this case takes
-                         in the listing and the CSV — so a case read on its own
-                         cannot say something different from a case read in a
-                         batch. --}}
                     <dl class="row mb-0">
                         @foreach ($columns as $name => $label)
                             <dt class="col-sm-4">{{ $label }}</dt>
@@ -115,9 +104,6 @@
 
                 <div class="card-body">
                     @include('cases.partials.torture-deadline', ['tortureMilestone' => $milestones[\App\Services\CaseDeadlineService::SIXTIETH_DAY] ?? null])
-                    {{-- What the listing has no room for. A case with no timeline
-                         row cannot be measured at all, which is not the same as
-                         being on track and must not read as it. --}}
                     @if ($milestones === [])
                         <p class="text-muted mb-0">
                             {{ __('No timeline has been recorded for this case, so no deadline can be measured.') }}
@@ -142,9 +128,6 @@
                                         <tr>
                                             <td class="text-nowrap">{{ __($milestone['label']) }}</td>
                                             <td class="text-nowrap">{{ $milestone['deadline']->format('d M Y') }}</td>
-                                            {{-- days_remaining is already computed by
-                                                 CaseDeadlineService; this only words it,
-                                                 the same way /alerts does. --}}
                                             <td class="text-nowrap">
                                                 @if ($remaining < 0)
                                                     {{ trans_choice('{1} :n day late|[2,*] :n days late', abs($remaining), ['n' => abs($remaining)]) }}
@@ -184,10 +167,6 @@
                                 @foreach ($parties as $party)
                                     <li>
                                         {{ $party->name }}
-                                        {{-- Complainants carry a name and nothing else, so the
-                                             columns are asked for rather than assumed. A null
-                                             status on a respondent is a blank field; on a
-                                             complainant there is no field at all. --}}
                                         @if (array_key_exists('status', $party->getAttributes()))
                                             <span class="text-muted">
                                                 &mdash;

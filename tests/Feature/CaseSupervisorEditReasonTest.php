@@ -8,13 +8,6 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * CHR-Answers-2026-08-01, item 6: supervisor edit access exists to cover an
- * investigator on leave or handing a case over, not as general-purpose
- * access. There is no hard technical gate — the supervisor's edit rights are
- * unchanged — but editing a case they are not assigned to requires a stated
- * reason, recorded in the audit trail as ACTION_EDIT_ON_BEHALF.
- */
 class CaseSupervisorEditReasonTest extends TestCase
 {
     use RefreshDatabase;
@@ -91,9 +84,6 @@ class CaseSupervisorEditReasonTest extends TestCase
 
     public function test_a_supervisor_editing_their_own_assigned_case_needs_no_reason(): void
     {
-        // A supervisor is never the assigned investigator on a case in
-        // practice, but the guard is investigator_id-based, not role-based —
-        // prove the "self" branch of that comparison directly.
         $supervisor = User::factory()->supervisor()->create();
         $case = CaseModel::factory()->create(['investigator_id' => $supervisor->id]);
 

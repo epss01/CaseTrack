@@ -10,17 +10,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * The deadline alerts page at /alerts.
- *
- * Every case pins its status explicitly, because CaseModelFactory defaults it to
- * a random pick that includes 'Closed' — an unpinned case would drop out of the
- * active set at random. Timelines are built by hand rather than through the
- * factory so each fixture states the one date the test is about.
- *
- * Stat-tile figures are asserted with assertSeeInOrder([label, value]), never a
- * bare assertSee on a digit: a lone digit matches the Vite asset hash.
- */
 class DeadlineAlertsPageTest extends TestCase
 {
     use RefreshDatabase;
@@ -64,10 +53,6 @@ class DeadlineAlertsPageTest extends TestCase
             ->assertDontSee($theirs->docket_no);
     }
 
-    /**
-     * Every fixture belongs to a different investigator, so a query that had
-     * accidentally scoped itself to the supervisor's own cases would fail here.
-     */
     public function test_a_supervisor_sees_the_whole_office(): void
     {
         $supervisor = User::factory()->supervisor()->create();
@@ -216,10 +201,6 @@ class DeadlineAlertsPageTest extends TestCase
 
     // ------------------------------------------------------- the 60-day gate
 
-    /**
-     * A case 90 days in with its ROP filed: the 60th day passed a month ago and
-     * is the only milestone that could put it on this page.
-     */
     public function test_an_unclassified_case_does_not_raise_a_sixtieth_day_alert(): void
     {
         $investigator = User::factory()->investigator()->create();
@@ -230,9 +211,6 @@ class DeadlineAlertsPageTest extends TestCase
             'date_submission_rop' => CarbonImmutable::today()->subDays(70),
         ]);
 
-        // Without this the test would pass on a fixture that was never overdue
-        // in the first place. The 60th day is a month behind us: gate it wrongly
-        // and this case is top of the queue.
         $this->assertTrue(
             CaseDeadlineService::deadlineOn(
                 CarbonImmutable::today()->subDays($docketedDaysAgo),
@@ -287,8 +265,6 @@ class DeadlineAlertsPageTest extends TestCase
     {
         $investigator = User::factory()->investigator()->create();
 
-        // 16 overdue cases, each a day more overdue than the last, so the
-        // worst-first sort is deterministic across both pages.
         $cases = [];
         for ($i = 0; $i < 16; $i++) {
             $cases[] = $this->overdueCase(assignedTo: $investigator, docketedDaysAgo: 40 + $i);
@@ -395,12 +371,6 @@ class DeadlineAlertsPageTest extends TestCase
 
     // ----------------------------------------------------------------- helpers
 
-    /**
-     * A case with a timeline whose only dates are the ones given here.
-     *
-     * Deliberately not CaseTimelineFactory: that fills every derived column, and
-     * these fixtures are about one date at a time.
-     */
     private function caseWithTimeline(
         User $investigator,
         int $docketedDaysAgo,
@@ -417,9 +387,6 @@ class DeadlineAlertsPageTest extends TestCase
         return $case->load('timeline');
     }
 
-    /**
-     * Past the 30-day mark with no ROP filed.
-     */
     private function overdueCase(
         ?User $assignedTo = null,
         int $docketedDaysAgo = 40,
@@ -432,9 +399,6 @@ class DeadlineAlertsPageTest extends TestCase
         );
     }
 
-    /**
-     * Inside the warning window on the 30-day mark, not past it.
-     */
     private function dueSoonCase(?User $assignedTo = null): CaseModel
     {
         return $this->caseWithTimeline(
@@ -443,9 +407,6 @@ class DeadlineAlertsPageTest extends TestCase
         );
     }
 
-    /**
-     * Freshly docketed, so every milestone is beyond the warning window.
-     */
     private function onTrackCase(?User $assignedTo = null): CaseModel
     {
         return $this->caseWithTimeline(

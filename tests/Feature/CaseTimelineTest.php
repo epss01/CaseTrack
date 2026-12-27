@@ -44,7 +44,6 @@ class CaseTimelineTest extends TestCase
             ->assertSee('Set Timeline')
             ->assertSee($case->docket_no)
             ->assertSee('Submission (60th Day)')
-            // Existing values are prefilled.
             ->assertSee('2026-06-12', escape: false);
     }
 
@@ -145,12 +144,6 @@ class CaseTimelineTest extends TestCase
         $this->assertSame('2026-06-12', $case->fresh()->timeline->date_of_docket->toDateString());
     }
 
-    /**
-     * New with case import (wiki/project/case-import.md): every milestone
-     * must fall on or after date_of_docket. Shared via
-     * CaseTimeline::chronologyRules() rather than import-only, so the manual
-     * form gains the same guard — nothing enforced this before.
-     */
     public function test_a_milestone_before_the_date_of_docket_is_rejected(): void
     {
         $investigator = User::factory()->investigator()->create();
@@ -217,8 +210,6 @@ class CaseTimelineTest extends TestCase
             ->put(route('cases.timeline.update', $case), $this->timelinePayload())
             ->assertSessionHasNoErrors();
 
-        // Against the parent case: the milestones are what the 30/60/120-day
-        // alerts read, so who moved them is a question about the case.
         $this->assertDatabaseHas('audit_logs', [
             'user_id' => $investigator->id,
             'case_id' => $case->id,

@@ -4,7 +4,22 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property ?Carbon $date_of_docket
+ * @property ?Carbon $date_submission_rop
+ * @property ?Carbon $extension_30_days
+ * @property ?Carbon $extension_60th_days
+ * @property ?Carbon $submission_60th_day
+ * @property ?Carbon $date_submission_60th_day_rorp
+ * @property ?Carbon $submission_120th_day
+ * @property ?Carbon $target_date_fir
+ * @property ?Carbon $date_fir_submitted
+ * @property ?Carbon $date_extension_30_days_requested
+ * @property ?Carbon $date_submission_120th_day_rop
+ */
 class CaseTimeline extends Model
 {
     use HasFactory;
@@ -25,6 +40,7 @@ class CaseTimeline extends Model
         'date_submission_120th_day_rop',
     ];
 
+    /** @return array<string, string> */
     protected function casts(): array
     {
         return [
@@ -42,31 +58,7 @@ class CaseTimeline extends Model
         ];
     }
 
-    /**
-     * Validation rules keeping every milestone on or after the date the case
-     * was docketed.
-     *
-     * Nothing has enforced this before — the manual Set Timeline form
-     * (UpdateCaseTimelineRequest) had no after:/before: rules, so a 120th day
-     * could be typed earlier than the date of docket by hand. Shared here
-     * rather than duplicated so both the manual form and case import gain
-     * the same guard from one definition.
-     *
-     * Deliberately anchors every milestone to date_of_docket only, not to
-     * each other (e.g. ROP submitted before the 120th day) — the naming of
-     * extension_30_days is itself ambiguous between "an extension granted"
-     * and "the 30-day deadline" (see wiki/project/database-schema.md), and
-     * asserting an order between milestones risks rejecting genuinely valid
-     * data over that ambiguity. date_of_docket is the one column every case
-     * is guaranteed to have and the one anchor every milestone is safe to
-     * require chronologically.
-     *
-     * These are plain validation rule strings, not offset or difference
-     * arithmetic, so this stays outside the date math CLAUDE.md reserves for
-     * CaseDeadlineService.
-     *
-     * @return array<string, list<string>>
-     */
+    /** @return array<string, list<string>> */
     public static function chronologyRules(): array
     {
         $after = ['after_or_equal:date_of_docket'];
@@ -85,7 +77,8 @@ class CaseTimeline extends Model
         ];
     }
 
-    public function case()
+    /** @return BelongsTo<CaseModel, $this> */
+    public function case(): BelongsTo
     {
         return $this->belongsTo(CaseModel::class, 'case_id');
     }

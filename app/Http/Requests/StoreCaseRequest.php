@@ -8,18 +8,11 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class StoreCaseRequest extends FormRequest
 {
-    /**
-     * Authorization is handled by CaseModelPolicy::create() via the
-     * authorizeResource() call in CaseController.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
-    /**
-     * Drop blank repeater rows and pin the assignment before validating.
-     */
     protected function prepareForValidation(): void
     {
         $this->merge([
@@ -28,8 +21,6 @@ class StoreCaseRequest extends FormRequest
             'respondents' => $this->withoutBlankRows($this->input('respondents')),
         ]);
 
-        // An investigator always files under their own name; only a
-        // supervisor chooses who a case is assigned to.
         if (! $this->user()->isSupervisor()) {
             $this->merge(['investigator_id' => $this->user()->id]);
         }
@@ -44,11 +35,6 @@ class StoreCaseRequest extends FormRequest
     }
 
     /**
-     * The rules a new case must satisfy, shared with CaseImportService so an
-     * imported case is validated identically to one entered by hand — the
-     * whole reason Option B import reuses this rather than a looser,
-     * import-only rule set (wiki/project/case-import.md).
-     *
      * @return array<string, mixed>
      */
     public static function intakeRules(): array
@@ -58,34 +44,16 @@ class StoreCaseRequest extends FormRequest
             'case_title' => ['required', 'string', 'max:255'],
             'incident_details' => ['required', 'string'],
             'source_info' => ['nullable', 'string', 'max:255'],
-
-            // C_j in the Workload Capacity Score — captured here because the
-            // score is meaningless if every case is docketed weightless.
             'complexity_weight' => CaseModel::complexityWeightRules(),
-
-            // Required, not defaulted (CHR-Answers-2026-08-01, item 3): the
-            // 60-day RORP milestone binds torture cases only, and this has to
-            // be determined at docketing, not guessed later. See
-            // CaseModel::$fillable and the is_torture_case migration for why
-            // pre-existing cases are nullable instead.
             'is_torture_case' => ['required', 'boolean'],
-
-            // Opens the case timeline. The remaining milestone dates are not
-            // known at intake and are filled in later via the timeline form.
             'date_of_docket' => ['required', 'date'],
-
-            // Must be a user who actually holds the Investigator role.
             'investigator_id' => ['required', 'integer', Role::assignableInvestigatorRule()],
-
-            // Optional: a case opened from a media report or on the
-            // Commission's own initiative has no complainant to name.
             'complainants' => ['nullable', 'array'],
             'victims' => ['required', 'array', 'min:1'],
             'respondents' => ['required', 'array', 'min:1'],
         ] + static::peopleRules();
     }
 
-    /** Field rules shared by intake, import and corrections; group minimums belong to intake. */
     public static function peopleRules(): array
     {
         return [
@@ -143,9 +111,6 @@ class StoreCaseRequest extends FormRequest
     }
 
     /**
-     * Remove repeater rows the user added but left entirely empty, so an
-     * untouched extra row is ignored rather than reported as invalid.
-     *
      * @return array<int, array<string, mixed>>
      */
     protected function withoutBlankRows(mixed $rows): array

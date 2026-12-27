@@ -62,11 +62,6 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
-    /**
-     * Reconnaissance-by-URL-probing was the finding; a successful login is
-     * the other half of "who is doing what" — closes the audit trail's
-     * complete absence of authentication events.
-     */
     public function test_a_successful_login_is_audited(): void
     {
         $user = User::factory()->create(['username' => 'jdelacruz', 'password' => 'password']);
@@ -82,13 +77,6 @@ class AuthenticationTest extends TestCase
         ]);
     }
 
-    /**
-     * A wrong password never resolves a user credentials() can attribute an
-     * entry to — logging only the attributable subset (right username, wrong
-     * password) would look like failed-login coverage without actually being
-     * it, since every unknown/pending/rejected/deactivated username fails the
-     * exact same way and none of those resolve a user either.
-     */
     public function test_a_failed_login_writes_no_audit_entry(): void
     {
         User::factory()->create(['username' => 'jdelacruz', 'password' => 'password']);
@@ -99,12 +87,6 @@ class AuthenticationTest extends TestCase
         $this->assertSame(0, AuditLog::count());
     }
 
-    /**
-     * The reason ACTION_LOGIN is fired from a Login event listener rather
-     * than a LoginController::authenticated() hook: a remember-me cookie
-     * resumes a session (Guard::viaRemember()) without the controller
-     * running at all, and that path still has to be audited.
-     */
     public function test_a_remembered_session_resuming_without_a_form_login_is_audited(): void
     {
         $user = User::factory()->create();
@@ -113,11 +95,6 @@ class AuthenticationTest extends TestCase
 
         $recaller = $user->id.'|'.$token.'|'.$user->getAuthPassword();
 
-        // A plain withCookie(), not withUnencryptedCookie(): EncryptCookies
-        // tries to decrypt every cookie it doesn't explicitly exempt and
-        // nulls it out on failure, so the cookie has to arrive encrypted
-        // the same way a real remember-me cookie would — which is exactly
-        // what withCookie() (unlike the "unencrypted" variant) does.
         $this->withCookie(Auth::guard('web')->getRecallerName(), $recaller)
             ->get('/home')
             ->assertOk();
@@ -143,8 +120,6 @@ class AuthenticationTest extends TestCase
             'password_confirmation' => 'secret-password',
         ]);
 
-        // A pending registration is never logged in — it awaits an Admin's
-        // approval before it can authenticate at all.
         $response->assertRedirect('/login');
         $this->assertGuest();
 
@@ -154,11 +129,6 @@ class AuthenticationTest extends TestCase
         $this->assertSame(Role::INVESTIGATOR, $user->role->role_name);
         $this->assertSame(User::REGISTRATION_PENDING, $user->registration_status);
 
-        // Actor and target are the same user — a registrant acts alone.
-        // No ACTION_LOGIN entry alongside it: RegistersUsers logs the new
-        // account in before ::registered() immediately logs it back out,
-        // and a pending account's momentary session is guarded out of
-        // ACTION_LOGIN specifically because it never survives the request.
         $this->assertDatabaseHas('audit_logs', [
             'user_id' => $user->id,
             'target_user_id' => $user->id,
@@ -220,12 +190,6 @@ class AuthenticationTest extends TestCase
         $this->get('/email/verify')->assertNotFound();
     }
 
-    /**
-     * ThrottlesLogins (via AuthenticatesUsers on LoginController) caps failed
-     * attempts at 5 before locking out — no throttle: route middleware
-     * needed, the trait already keys on username+IP. The 6th attempt is
-     * blocked before the password is even checked.
-     */
     public function test_repeated_failed_logins_are_locked_out(): void
     {
         $this->freezeTime();
@@ -258,11 +222,6 @@ class AuthenticationTest extends TestCase
         $this->assertAuthenticated();
     }
 
-    /**
-     * The throttle key is username+IP (ThrottlesLogins::throttleKey()), not
-     * IP alone — a lockout on one username must not block a different
-     * username from the same client.
-     */
     public function test_a_lockout_on_one_username_does_not_block_another(): void
     {
         User::factory()->create(['username' => 'jdelacruz', 'password' => 'password']);
@@ -278,11 +237,6 @@ class AuthenticationTest extends TestCase
         $this->assertAuthenticatedAs(User::where('username', 'mreyes')->first());
     }
 
-    /**
-     * A correct password before the 5-attempt cap clears the counter
-     * (ThrottlesLogins::clearLoginAttempts() in sendLoginResponse()) — a
-     * legitimate user who mistypes twice isn't penalized afterward.
-     */
     public function test_a_successful_login_clears_prior_failed_attempts(): void
     {
         $user = User::factory()->create(['username' => 'jdelacruz', 'password' => 'password']);
@@ -296,12 +250,6 @@ class AuthenticationTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
-    /**
-     * A lockout against a real, approved+active username is audited so a
-     * password-guessing run against a known account is visible in the
-     * trail — see ACTION_LOGIN_LOCKOUT's docblock for why this is
-     * deliberately the only case that gets recorded.
-     */
     public function test_a_lockout_against_a_real_account_is_audited(): void
     {
         $user = User::factory()->create(['username' => 'jdelacruz', 'password' => 'password']);
@@ -319,11 +267,6 @@ class AuthenticationTest extends TestCase
         ]);
     }
 
-    /**
-     * An unknown username resolves no user for the Lockout listener to
-     * attribute an entry to, same reasoning as failed logins generally —
-     * logging only the attributable sliver would misrepresent coverage.
-     */
     public function test_a_lockout_against_an_unknown_username_writes_no_audit_entry(): void
     {
         for ($i = 0; $i < 5; $i++) {
