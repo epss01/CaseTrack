@@ -4,6 +4,12 @@
 // override its output. Everything here is app-specific and has no Bootstrap
 // equivalent worth bending into shape.
 
+:root {
+    --ct-ease: cubic-bezier(0.2, 0, 0, 1);
+    --ct-duration-fast: 140ms;
+    --ct-duration-normal: 180ms;
+}
+
 // Flat panels keep dense records distinct without decorative elevation.
 .card {
     box-shadow: none;
@@ -53,6 +59,10 @@
 
 h1, .h1 {
     font-weight: 700;
+}
+
+h1, h2, h3, .h1, .h2, .h3 {
+    text-wrap: balance;
 }
 
 .form-label, .table-data th {
@@ -128,6 +138,9 @@ h1, .h1 {
         color: #fff;
         border-radius: $border-radius-sm;
         padding: 0.65rem 0.75rem;
+        white-space: nowrap;
+        transition: background-color var(--ct-duration-fast) var(--ct-ease),
+                    color var(--ct-duration-fast) var(--ct-ease);
 
         &:hover, &:focus-visible {
             color: #fff;
@@ -136,7 +149,7 @@ h1, .h1 {
 
         &.active {
             color: #fff;
-            background: $primary;
+            background: rgba(255, 255, 255, 0.14);
             text-decoration: underline;
             text-underline-offset: 0.3em;
         }
@@ -161,35 +174,119 @@ h1, .h1 {
 }
 
 .account-toggle {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    display: inline-flex;
     align-items: center;
-    column-gap: 0.5rem;
+    gap: 0.5rem;
     background: transparent;
     border: 0;
+    padding: 0.25rem 0.4rem;
+    min-height: 44px;
     text-align: left;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    max-width: 20rem;
-
-    span {
-        grid-column: 1;
-    }
 
     &::after {
-        grid-column: 2;
-        grid-row: 1 / 3;
+        margin-left: 0.15rem;
     }
+}
+
+.account-toggle__mobile-label {
+    line-height: 1.2;
 }
 
 .account-role {
     display: block;
     font-size: 0.875rem;
+    opacity: 0.85;
 }
 
 .account-identity {
+    min-width: 14rem;
     max-width: 20rem;
     overflow-wrap: anywhere;
+}
+
+.avatar-initials--nav {
+    width: 2.25rem;
+    height: 2.25rem;
+    background: $casetrack-gold;
+    border-color: $casetrack-gold;
+    color: $casetrack-navy;
+    font-size: 0.875rem;
+    letter-spacing: 0.02em;
+    transition: transform var(--ct-duration-fast) var(--ct-ease);
+}
+
+.account-toggle:hover .avatar-initials--nav {
+    transform: scale(1.04);
+}
+
+.avatar-initials--sm {
+    width: 2rem;
+    height: 2rem;
+    font-size: 0.8125rem;
+    background: $casetrack-slate-bg;
+    border-color: $card-border-color;
+    color: $casetrack-navy;
+}
+
+// Borderless info icon trigger and unified inline disclosure panel.
+.info-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: $casetrack-slate;
+    box-shadow: none;
+    flex-shrink: 0;
+
+    &:hover,
+    &[aria-expanded="true"] {
+        background-color: rgba($primary, 0.08);
+        color: $casetrack-navy;
+    }
+
+    &:active {
+        background-color: rgba($primary, 0.14);
+    }
+
+    .ct-icon {
+        width: 1.2rem;
+        height: 1.2rem;
+    }
+}
+
+.info-panel {
+    background: #f8fafc;
+    border: 1px solid $card-border-color;
+    border-radius: $border-radius;
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+    color: $body-color;
+    max-width: 72ch;
+
+    p:last-child {
+        margin-bottom: 0;
+    }
+}
+
+// Keep closely related subheader notes tightly grouped instead of separated by
+// full paragraph margins.
+.subheader-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    margin-bottom: 1rem;
+
+    p {
+        margin-bottom: 0;
+        line-height: 1.45;
+    }
 }
 
 .page-heading {
@@ -198,12 +295,12 @@ h1, .h1 {
     justify-content: space-between;
     align-items: center;
     gap: 1rem;
-    margin-bottom: 1.25rem;
+    margin-bottom: 1rem;
 
     h1 {
         font-size: $h1-font-size;
         font-weight: 700;
-        margin-bottom: 0.25rem;
+        margin-bottom: 0.15rem;
         overflow-wrap: anywhere;
     }
 }
@@ -212,16 +309,45 @@ h1, .h1 {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.25rem 1rem;
-    border-bottom: 1px solid $card-border-color;
+    gap: 0.35rem 0.5rem;
+    border-bottom: 1px solid #d5dfe9;
     margin-bottom: 1.25rem;
+    padding-bottom: 0;
 
     a {
-        padding: 0.65rem 0.25rem;
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0.5rem 0.9rem;
+        margin-bottom: -1px;
+        border: 1px solid transparent;
+        border-bottom: 3px solid transparent;
+        border-radius: $border-radius $border-radius 0 0;
+        color: $casetrack-slate;
         font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background-color var(--ct-duration-fast) var(--ct-ease),
+                    color var(--ct-duration-fast) var(--ct-ease),
+                    border-color var(--ct-duration-fast) var(--ct-ease);
+
+        &:hover {
+            color: $casetrack-navy;
+            background: rgba($primary, 0.06);
+            border-bottom-color: rgba($primary, 0.35);
+        }
+
+        &:active {
+            background: rgba($primary, 0.1);
+        }
 
         &[aria-current] {
-            border-bottom: 3px solid $primary;
+            color: $casetrack-navy;
+            background: #fff;
+            border-color: #d5dfe9 #d5dfe9 $primary;
+            border-bottom-width: 3px;
         }
     }
 }
@@ -489,14 +615,6 @@ h1, .h1 {
 
 // Dashboard refinements stay local; Alerts shares the identity and stat components.
 .dashboard {
-    .identity-bar__eyebrow, .stat-tile__value, .analytics-value, h1 {
-        font-weight: 600;
-    }
-
-    .identity-bar__name {
-        font-weight: 400;
-    }
-
     .identity-bar__heading {
         margin-bottom: 1.5rem;
     }
@@ -821,8 +939,248 @@ a {
     min-height: 44px;
 }
 
+// Clear button hierarchy: solid navy primary, crisp white-surface secondary
+// controls that never blend into #f7f8fa, and subtle ghost cancel/link actions.
+.btn {
+    transition: background-color var(--ct-duration-fast) var(--ct-ease),
+                border-color var(--ct-duration-fast) var(--ct-ease),
+                color var(--ct-duration-fast) var(--ct-ease),
+                box-shadow var(--ct-duration-fast) var(--ct-ease),
+                transform var(--ct-duration-fast) var(--ct-ease);
+
+    &:active:not(:disabled):not([aria-disabled="true"]) {
+        transform: translateY(1px);
+    }
+}
+
+.btn-primary {
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.14);
+
+    &:hover {
+        background-color: #162c49;
+        border-color: #162c49;
+    }
+}
+
+.btn-outline-primary {
+    background-color: #fff;
+    border-color: #5b7596;
+    color: $primary;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+
+    &:hover, &:active {
+        background-color: #edf3fa;
+        border-color: $primary;
+        color: $primary;
+    }
+}
+
+.btn-outline-secondary {
+    background-color: #fff;
+    border-color: #8896a8;
+    color: #334155;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+
+    &:hover, &:active {
+        background-color: #eef2f7;
+        border-color: #475569;
+        color: #1e293b;
+    }
+}
+
+.btn-outline-danger {
+    background-color: #fff;
+    border-color: #b91c1c;
+    color: $danger;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+
+    &:hover, &:active {
+        background-color: $danger;
+        border-color: $danger;
+        color: #fff;
+    }
+}
+
+.btn-outline-success {
+    background-color: #fff;
+    border-color: #166534;
+    color: #14532d;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+
+    &:hover, &:active {
+        background-color: #166534;
+        border-color: #166534;
+        color: #fff;
+    }
+}
+
+.btn-link {
+    text-decoration: none;
+    color: $secondary;
+    border-radius: $border-radius;
+
+    &:hover {
+        background-color: rgba($primary, 0.06);
+        color: $primary;
+        text-decoration: underline;
+    }
+}
+
+.identity-bar--highlighted {
+    .btn-outline-primary {
+        background-color: transparent;
+        border-color: rgba(255, 255, 255, 0.8);
+        color: #fff;
+        box-shadow: none;
+
+        &:hover, &:active {
+            background-color: #fff;
+            border-color: #fff;
+            color: $casetrack-navy;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --ct-duration-fast: 0.01ms;
+        --ct-duration-normal: 0.01ms;
+    }
+
+    *, *::before, *::after {
+        scroll-behavior: auto !important;
+    }
+
+    .btn:active,
+    .account-toggle:hover .avatar-initials--nav {
+        transform: none !important;
+    }
+}
+
 .alerts-calendar-actions .btn:focus-visible {
     outline: 3px solid $secondary;
+}
+
+.alerts-triage-strip .triage-tile {
+    display: block;
+    height: 100%;
+    padding: 0.875rem 1rem;
+    background: #fff;
+    border: 1px solid $card-border-color;
+    border-radius: $border-radius-lg;
+    color: inherit;
+    text-decoration: none;
+    transition: border-color var(--ct-duration-fast) var(--ct-ease),
+                background-color var(--ct-duration-fast) var(--ct-ease),
+                box-shadow var(--ct-duration-fast) var(--ct-ease);
+
+    .stat-tile {
+        height: 100%;
+    }
+
+    &:hover:not(.triage-tile--static) {
+        border-color: #94a3b8;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+
+    &.is-active {
+        border-color: $primary;
+        box-shadow: inset 0 0 0 1px $primary;
+    }
+
+    &--overdue {
+        background: $casetrack-red-bg;
+        border-color: rgba($casetrack-red, 0.28);
+
+        .stat-tile__label,
+        .stat-tile__value,
+        .stat-tile__note,
+        .stat-tile__icon svg {
+            color: $casetrack-red;
+        }
+
+        .stat-tile__icon {
+            background: rgba(255, 255, 255, 0.7);
+        }
+
+        &.is-active {
+            border-color: $casetrack-red;
+            box-shadow: inset 0 0 0 1px $casetrack-red;
+        }
+    }
+
+    &--due-soon {
+        background: $casetrack-amber-bg;
+        border-color: rgba($casetrack-amber, 0.28);
+
+        .stat-tile__label,
+        .stat-tile__value,
+        .stat-tile__note,
+        .stat-tile__icon svg {
+            color: $casetrack-amber;
+        }
+
+        .stat-tile__icon {
+            background: rgba(255, 255, 255, 0.7);
+        }
+
+        &.is-active {
+            border-color: $casetrack-amber;
+            box-shadow: inset 0 0 0 1px $casetrack-amber;
+        }
+    }
+}
+
+.alerts-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.alerts-urgency-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.alerts-investigator-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+
+    .form-select {
+        width: auto;
+        min-width: 13rem;
+        min-height: 44px;
+    }
+}
+
+.alerts-calendar-arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    padding-inline: 0.65rem;
+}
+
+.alerts-calendar-layout {
+    display: grid;
+    gap: 1.25rem;
+    align-items: start;
+}
+
+@media (min-width: 1200px) {
+    .alerts-calendar-layout {
+        grid-template-columns: minmax(0, 1.6fr) minmax(19rem, 1fr);
+    }
+
+    .alerts-calendar-agenda {
+        position: sticky;
+        top: 1rem;
+    }
 }
 
 .alerts-calendar {
@@ -831,13 +1189,87 @@ a {
     &__day {
         display: flex;
         flex-direction: column;
-        min-height: 44px;
-        padding: 0.25rem 0.125rem;
-        text-align: center;
+        min-height: 4.5rem;
+        padding: 0.4rem 0.45rem;
+        text-align: left;
+        color: $body-color;
+        text-decoration: none;
+        transition: background-color var(--ct-duration-fast) var(--ct-ease),
+                    color var(--ct-duration-fast) var(--ct-ease);
+
+        &.is-today {
+            box-shadow: inset 0 0 0 2px $casetrack-gold;
+        }
+    }
+
+    &__day--interactive {
+        background: #f8fafc;
+
+        &:hover {
+            background: #e9f0f8;
+            color: $casetrack-navy;
+        }
+
+        &.has-overdue {
+            background: #fff5f5;
+        }
+
+        &.has-due-soon {
+            background: #fffbeb;
+        }
+
+        &.is-selected {
+            background: $casetrack-navy;
+            color: #fff;
+
+            .alerts-calendar__preview {
+                color: rgba(255, 255, 255, 0.9);
+            }
+
+            .alerts-calendar__count {
+                background: rgba(255, 255, 255, 0.2);
+                color: #fff;
+            }
+        }
+    }
+
+    &__day-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.25rem;
+    }
+
+    &__count {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 1.4rem;
+        height: 1.4rem;
+        padding: 0 0.35rem;
+        border-radius: 999px;
+        background: $casetrack-slate-bg;
+        color: $casetrack-navy;
+        font-size: 0.75rem;
+        font-weight: 700;
+
+        &--overdue {
+            background: $casetrack-red-bg;
+            color: $casetrack-red;
+        }
+
+        &--due-soon {
+            background: $casetrack-amber-bg;
+            color: $casetrack-amber;
+        }
+    }
+
+    &__preview {
+        color: $casetrack-slate;
     }
 
     .alerts-calendar__day:focus-visible {
-        outline: 3px solid currentColor;
+        outline: 3px solid $secondary;
         outline-offset: -3px;
         box-shadow: none;
     }
@@ -1031,8 +1463,12 @@ a {
 
 .auth-help, .auth-footer {
     font-size: 0.875rem;
-    margin: 1.25rem 0 0;
+    margin: 1rem 0 0;
     color: $text-muted;
+}
+
+.auth-help + .auth-help {
+    margin-top: 0.35rem;
 }
 
 .auth-heading p, .auth-help, .auth-identity__message p {
@@ -1164,7 +1600,7 @@ a {
 
     .case-folder__title { margin-bottom: 0; }
     .identity-bar__divider { margin-block: var(--record-space-lg); }
-    .identity-bar__meta { margin-top: var(--record-space-sm); }
+    .identity-bar__meta { margin-top: 0.25rem; }
     .analytics-chart-empty { margin-block: var(--record-space-lg); }
 
     .analytics-pie-legend > div {
@@ -1200,6 +1636,14 @@ a {
         padding: var(--record-space-sm);
     }
 
+    .info-toggle-btn.icon-control {
+        min-width: 44px;
+        min-height: 44px;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+    }
+
     #case-status { min-height: 48px; }
     #worksheet-filter-summary { margin-bottom: var(--record-space-md); }
     .worksheet-status-summary {
@@ -1229,4 +1673,201 @@ a {
     .report-downloads { min-width: 0; max-width: 100%; }
     .report-help p { margin: 0 0 var(--record-space-sm) !important; }
     .report-help p:last-child { margin-bottom: 0 !important; }
+}
+
+// --------------------------------------------------------- case slide-over drawer
+
+body.case-drawer-open {
+    overflow: hidden;
+}
+
+.case-drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1040;
+    background: rgba(15, 23, 42, 0.35);
+    opacity: 0;
+    transition: opacity var(--ct-duration-normal) var(--ct-ease);
+
+    &.is-open {
+        opacity: 1;
+    }
+}
+
+.case-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1045;
+    display: flex;
+    flex-direction: column;
+    width: min(760px, 100vw);
+    max-width: 100vw;
+    background: $body-bg;
+    border-left: 1px solid #d5dfe9;
+    box-shadow: -8px 0 28px rgba(15, 23, 42, 0.14);
+    transform: translateX(100%);
+    transition: transform var(--ct-duration-normal) var(--ct-ease),
+                width var(--ct-duration-normal) var(--ct-ease);
+
+    &.is-open {
+        transform: translateX(0);
+    }
+
+    &.is-maximized {
+        width: 100vw;
+        border-left: 0;
+    }
+
+    &:focus {
+        outline: none;
+    }
+}
+
+.case-drawer__header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.875rem 1.25rem;
+    background: #fff;
+    border-bottom: 1px solid $card-border-color;
+}
+
+.case-drawer__heading {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-width: 0;
+    flex: 1 1 14rem;
+}
+
+.case-drawer__controls {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-shrink: 0;
+}
+
+.case-drawer__nav-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-right: 0.25rem;
+}
+
+.case-drawer__icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    flex-shrink: 0;
+}
+
+.case-drawer__body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 1.25rem;
+}
+
+.case-drawer__loading {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    background: #fff;
+    border: 1px solid $card-border-color;
+    border-radius: $border-radius;
+    color: $casetrack-slate;
+    font-size: 0.875rem;
+}
+
+.case-drawer__tabs {
+    margin-bottom: 1rem;
+}
+
+.case-drawer__tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.5rem 0.9rem;
+    margin-bottom: -1px;
+    border: 1px solid transparent;
+    border-bottom: 3px solid transparent;
+    border-radius: $border-radius $border-radius 0 0;
+    background: transparent;
+    color: $casetrack-slate;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--ct-duration-fast) var(--ct-ease),
+                color var(--ct-duration-fast) var(--ct-ease),
+                border-color var(--ct-duration-fast) var(--ct-ease);
+
+    &:hover {
+        color: $casetrack-navy;
+        background: rgba($primary, 0.06);
+        border-bottom-color: rgba($primary, 0.35);
+    }
+
+    &[aria-selected="true"] {
+        color: $casetrack-navy;
+        background: #fff;
+        border-color: #d5dfe9 #d5dfe9 $primary;
+        border-bottom-width: 3px;
+    }
+}
+
+.case-drawer__subview .card {
+    margin-bottom: 0;
+}
+
+// ------------------------------------------------------------ Chart.js stages
+
+.ct-chart-stage {
+    position: relative;
+    width: 100%;
+
+    &--flow {
+        height: 150px;
+    }
+
+    &--doughnut {
+        height: 210px;
+        max-width: 240px;
+        margin: 0.75rem auto 1.25rem;
+    }
+
+    &--profile {
+        height: 155px;
+    }
+}
+
+[data-ct-chart]:not(.ct-chart-enhanced) .ct-chart-stage {
+    display: none;
+}
+
+.ct-chart-enhanced .ct-chart-fallback {
+    display: none;
+}
+
+.ct-profile-chart-card {
+    height: 100%;
+    padding: 0.875rem 1rem;
+    background: #f8fafc;
+    border: 1px solid $card-border-color;
+    border-radius: $border-radius;
+}
+
+.ct-profile-chart-card:not(.ct-chart-enhanced) {
+    display: none;
 }

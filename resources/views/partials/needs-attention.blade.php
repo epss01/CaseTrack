@@ -22,7 +22,12 @@
                         @foreach ($attentionRows as $row)
                             <tr>
                                 <th scope="row">
-                                    <a class="text-nowrap" href="{{ route('cases.show', $row['case']) }}#case-timeline">{{ $row['case']->docket_no }}</a>
+                                    <a class="text-nowrap"
+                                       href="{{ route('cases.show', $row['case']) }}#case-timeline"
+                                       data-case-drawer
+                                       data-drawer-tab="timeline"
+                                       data-drawer-docket="{{ $row['case']->docket_no }}"
+                                       data-drawer-title="{{ $row['case']->case_title }}">{{ $row['case']->docket_no }}</a>
                                     <span class="d-block fw-normal">{{ $row['case']->case_title }}</span>
                                 </th>
                                 @if ($officeWide)<td>{{ $row['case']->investigator?->full_name ?? '—' }}</td>@endif

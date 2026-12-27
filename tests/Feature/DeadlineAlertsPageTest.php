@@ -393,6 +393,41 @@ class DeadlineAlertsPageTest extends TestCase
             ->assertDontSee('id="alerts-resume"', false);
     }
 
+    public function test_urgency_and_supervisor_investigator_filters_narrow_the_triage_queue(): void
+    {
+        $supervisor = User::factory()->supervisor()->create();
+        $first = User::factory()->investigator()->create();
+        $second = User::factory()->investigator()->create();
+
+        $overdue = $this->overdueCase(assignedTo: $first);
+        $dueSoon = $this->dueSoonCase(assignedTo: $second);
+
+        $this->actingAs($supervisor)
+            ->get(route('alerts.index', ['urgency' => CaseDeadlineService::STATUS_OVERDUE]))
+            ->assertOk()
+            ->assertSee($overdue->docket_no)
+            ->assertDontSee($dueSoon->docket_no);
+
+        $this->actingAs($supervisor)
+            ->get(route('alerts.index', ['urgency' => CaseDeadlineService::STATUS_DUE_SOON]))
+            ->assertOk()
+            ->assertSee($dueSoon->docket_no)
+            ->assertDontSee($overdue->docket_no);
+
+        $this->actingAs($supervisor)
+            ->get(route('alerts.index', ['investigator_id' => $second->id]))
+            ->assertOk()
+            ->assertSee($dueSoon->docket_no)
+            ->assertDontSee($overdue->docket_no);
+
+        // Investigators cannot widen scope using investigator_id.
+        $this->actingAs($first)
+            ->get(route('alerts.index', ['investigator_id' => $second->id]))
+            ->assertOk()
+            ->assertSee($overdue->docket_no)
+            ->assertDontSee($dueSoon->docket_no);
+    }
+
     // ----------------------------------------------------------------- helpers
 
     /**

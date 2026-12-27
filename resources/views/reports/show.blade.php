@@ -31,7 +31,7 @@
                         <a href="{{ route('cases.show', $case) }}" class="btn btn-sm btn-outline-primary">
                             {{ __('Case profile') }}
                         </a>
-                        <a href="{{ route('reports.index') }}" class="btn btn-sm btn-outline-primary">
+                        <a href="{{ route('reports.index') }}" class="btn btn-sm btn-outline-secondary">
                             {{ __('All reports') }}
                         </a>
                     </div>

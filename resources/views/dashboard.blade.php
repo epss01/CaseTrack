@@ -146,7 +146,11 @@
                                             <td class="text-nowrap">{{ $case->timeline?->date_of_docket?->format('d M Y') ?? '—' }}</td>
                                             <td class="text-nowrap">{{ $case->timeline?->submission_120th_day?->format('d M Y') ?? '—' }}</td>
                                             <td class="text-end">
-                                                <a href="{{ route('cases.show', $case) }}" class="btn btn-sm btn-outline-primary">
+                                                <a href="{{ route('cases.show', $case) }}"
+                                                   class="btn btn-sm btn-outline-primary"
+                                                   data-case-drawer
+                                                   data-drawer-docket="{{ $case->docket_no }}"
+                                                   data-drawer-title="{{ $case->case_title }}">
                                                     {{ __('View') }}<span class="visually-hidden"> {{ __('case') }} {{ $case->docket_no }}</span>
                                                 </a>
                                             </td>

@@ -3,12 +3,15 @@
 @section('title', __('Pending Registrations'))
 
 @section('content')
-<div class="container">
+<div class="container-fluid container-wide">
     <div class="row justify-content-center">
-        <div class="col-md-10">
+        <div class="col-12">
+            <div class="page-heading">
+                <h1>{{ __('Pending Registrations') }}</h1>
+            </div>
             <div class="card">
                 <div class="card-header">
-                    <h1 class="h5 mb-0">{{ __('Pending Registrations') }}</h1>
+                    <h2 class="h6 mb-0">{{ __('Awaiting approval') }}</h2>
                 </div>
 
                 <div class="card-body">

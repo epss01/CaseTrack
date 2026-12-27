@@ -7,13 +7,23 @@
     @include('reports.partials.navigation')
     <div class="page-heading">
         <div>
-            <h1>{{ __('Case profiles') }}</h1>
-            <p class="text-muted mb-0">
+            <div class="d-flex align-items-center gap-1">
+                <h1 class="mb-0">{{ __('Case profiles') }}</h1>
+                @include('partials.info-toggle', ['helpId' => 'profiles-grouping-help', 'helpLabel' => __('How cases are grouped')])
+            </div>
+            <p class="text-muted mb-0 mt-1">
                 {{ auth()->user()->isSupervisor() ? __('Office-wide') : __('My cases') }}
                 &middot; {{ __(':eligible of :submitted FIR submissions eligible', ['eligible' => number_format($report['eligible']), 'submitted' => number_format($report['submitted'])]) }}
             </p>
         </div>
         @include('reports.partials.filter-controls', ['panelId' => 'profile-filters', 'clearUrl' => route('reports.case-profiles'), 'filters' => ['from' => $from, 'to' => $to], 'investigators' => collect()])
+    </div>
+    <div id="profiles-grouping-help" class="collapse">
+        <div class="info-panel mb-4">
+            <p class="mb-2">{{ __('K-means groups cases with similar complexity, party record counts and days from docket to FIR submission. Each measurement is standardized across the eligible cases so the three carry equal weight. A value shared by every case has no effect on grouping.') }}</p>
+            <p class="mb-2">{{ __('The period uses the date of Final Investigation Report (FIR) submission, regardless of case status. Cases without a submission date cannot be placed in a period. Party records count each victim, respondent and complainant entry, including entries for the same person in different roles.') }}</p>
+            <p class="mb-0">{{ __('Complexity and party counts reflect current records. Imports can substitute a default complexity when a source value is missing or invalid. The stored weight alone cannot identify which cases received that default.') }}</p>
+        </div>
     </div>
     <div id="profile-filters" class="collapse @if ($errors->any()) show @endif">
     <form data-submit-feedback method="GET" action="{{ route('reports.case-profiles') }}" class="card filter-panel mb-4">
@@ -52,6 +62,41 @@
             @else
                 <p>{{ __('Profiles are ordered by average days from docket to Final Investigation Report (FIR) submission. Profile numbers apply only to this selection.') }}</p>
             @endif
+            @if ($report['profiles'])
+                @php
+                    $profileLabels = collect($report['profiles'])->values()->map(fn ($_, $idx) => __('Profile :n', ['n' => $idx + 1]))->push(__('All eligible'))->all();
+                    $profileCharts = [
+                        [
+                            'title' => __('Mean complexity (1–5)'),
+                            'values' => collect($report['profiles'])->map(fn ($p) => round($p['means'][0], 1))->push(round($report['cohort'][0], 1))->all(),
+                            'suggestedMax' => 5,
+                        ],
+                        [
+                            'title' => __('Mean party records'),
+                            'values' => collect($report['profiles'])->map(fn ($p) => round($p['means'][1], 1))->push(round($report['cohort'][1], 1))->all(),
+                            'suggestedMax' => null,
+                        ],
+                        [
+                            'title' => __('Mean days to FIR'),
+                            'values' => collect($report['profiles'])->map(fn ($p) => round($p['means'][2], 1))->push(round($report['cohort'][2], 1))->all(),
+                            'suggestedMax' => null,
+                        ],
+                    ];
+                @endphp
+                <div class="row g-3 mb-4 ct-profile-charts" aria-hidden="true">
+                    @foreach ($profileCharts as $chart)
+                        <div class="col-lg-4">
+                            <div class="ct-profile-chart-card" data-ct-chart="profile-metric" data-chart-payload='@json(['labels' => $profileLabels, 'values' => $chart['values'], 'suggestedMax' => $chart['suggestedMax']])'>
+                                <h3 class="h6 mb-2">{{ $chart['title'] }}</h3>
+                                <div class="ct-chart-stage ct-chart-stage--profile">
+                                    <canvas></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+
             @if ($report['cohort'] !== null)
                 <div class="table-responsive" tabindex="0" role="region" aria-label="{{ __('Case profile comparison') }}">
                     <table class="table table-data align-middle mb-0" aria-label="{{ __('Profile averages compared with all eligible cases') }}">
@@ -127,11 +172,5 @@
             </div>
         </section>
     @endif
-    <details class="calculation-details">
-        <summary>{{ __('How cases are grouped') }}</summary>
-        <p class="mt-2">{{ __('K-means groups cases with similar complexity, party record counts and days from docket to FIR submission. Each measurement is standardized across the eligible cases so the three carry equal weight. A value shared by every case has no effect on grouping.') }}</p>
-        <p>{{ __('The period uses the date of Final Investigation Report (FIR) submission, regardless of case status. Cases without a submission date cannot be placed in a period. Party records count each victim, respondent and complainant entry, including entries for the same person in different roles.') }}</p>
-        <p class="mb-0">{{ __('Complexity and party counts reflect current records. Imports can substitute a default complexity when a source value is missing or invalid. The stored weight alone cannot identify which cases received that default.') }}</p>
-    </details>
 </div>
 @endsection

@@ -160,7 +160,7 @@ class CaseController extends Controller
             ]).'#alerts-day';
         }
 
-        return view('cases.show', [
+        $viewData = [
             'case' => $case,
             'alertsReturnUrl' => $alertsReturnUrl,
             'nextObligation' => $deadlines->nextOutstandingFor($case->timeline),
@@ -175,7 +175,17 @@ class CaseController extends Controller
                 ->latest('timestamp')->latest('id')
                 ->paginate(10, ['*'], 'extension_history_page')
                 ->withQueryString()->fragment('extension-history'),
-        ]);
+        ];
+
+        if ($request->header('X-CaseTrack-Drawer') === '1') {
+            return response()
+                ->view('cases.partials.drawer-show', $viewData)
+                ->header('Vary', 'X-CaseTrack-Drawer');
+        }
+
+        return response()
+            ->view('cases.show', $viewData)
+            ->header('Vary', 'X-CaseTrack-Drawer');
     }
 
     /**

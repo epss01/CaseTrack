@@ -23,8 +23,10 @@
                     @endcan
                 </div>
             </div>
-            <p class="small mb-2">{{ __('Unknown torture-case classifications in your authorized caseload: :active active / :total overall.', ['active' => $unknownActive, 'total' => $unknownTotal]) }}</p>
-            <p class="small text-muted mb-4">{{ __('Preflight checks stored dates; it does not certify that every case has been classified.') }}</p>
+            <div class="subheader-stack">
+                <p class="small">{{ __('Unknown torture-case classifications in your authorized caseload: :active active / :total overall.', ['active' => $unknownActive, 'total' => $unknownTotal]) }}</p>
+                <p class="small text-muted">{{ __('Preflight checks stored dates; it does not certify that every case has been classified.') }}</p>
+            </div>
             <div class="card filter-panel mb-4">
                 <div class="card-body">
                     @php
@@ -93,8 +95,11 @@
 
             <div class="card">
                 <div class="card-body">
-                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
-                        <p class="mb-0">{{ trans_choice('{1} :count case|[0,*] :count cases', $cases->total()) }}</p>
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                        <div class="d-flex align-items-center gap-1">
+                            <p class="mb-0 fw-semibold">{{ trans_choice('{1} :count case|[0,*] :count cases', $cases->total()) }}</p>
+                            @include('partials.info-toggle', ['helpId' => 'cases-record-help', 'helpLabel' => __('What do status and year grouping mean?')])
+                        </div>
                         <nav class="btn-group" aria-label="{{ __('Case view') }}">
                             @foreach (['folders' => __('Folder view'), 'list' => __('List view')] as $mode => $label)
                                 <a href="{{ route('cases.index', array_merge(request()->only('search', 'page', 'classification', 'status', 'deadlines'), ['view' => $mode])) }}"
@@ -106,13 +111,17 @@
                             @endforeach
                         </nav>
                     </div>
+                    <div id="cases-record-help" class="collapse">
+                        <div class="info-panel mb-3">
+                            @include('cases.partials.record-label-help', ['contentOnly' => true])
+                        </div>
+                    </div>
                     @if ($unassessableDeadlines)
                         <p class="mb-3">{{ __('Showing active cases with no docket date or timeline.') }}</p>
                     @endif
                     @if ($classification === 'unknown')
                         <p class="mb-3">{{ __('Active cases are shown first. Use Review classification to check the case records before choosing Yes or No. Otherwise keep Unknown; the 60-day deadline is not evaluated.') }}</p>
                     @endif
-                    @include('cases.partials.record-label-help')
                     @if (session('status'))
                         <div class="alert alert-success" role="alert">
                             {{ session('status') }}
@@ -141,7 +150,13 @@
                             <ul class="case-folders list-unstyled">
                                 @foreach ($cases as $case)
                                     <li>
-                                        <a class="case-folder" href="{{ $classification === 'unknown' ? route('cases.edit', [$case, 'classification' => 'unknown']) : route('cases.show', $case) }}">
+                                        <a class="case-folder"
+                                           href="{{ $classification === 'unknown' ? route('cases.edit', [$case, 'classification' => 'unknown']) : route('cases.show', $case) }}"
+                                           @if ($classification !== 'unknown')
+                                               data-case-drawer
+                                               data-drawer-docket="{{ $case->docket_no }}"
+                                               data-drawer-title="{{ $case->case_title }}"
+                                           @endif>
                                             <span class="case-folder__icon">@include('partials.icon', ['name' => 'folder'])</span>
                                             <span class="case-folder__docket">{{ $case->docket_no }}</span>
                                             <span class="case-folder__title">{{ $case->case_title }}</span>
@@ -188,7 +203,13 @@
                                                 <td>{{ $case->investigator?->full_name }}</td>
                                             @endif
                                             <td class="text-end">
-                                                <a href="{{ $classification === 'unknown' ? route('cases.edit', [$case, 'classification' => 'unknown']) : route('cases.show', $case) }}" class="btn btn-sm btn-outline-primary">
+                                                <a href="{{ $classification === 'unknown' ? route('cases.edit', [$case, 'classification' => 'unknown']) : route('cases.show', $case) }}"
+                                                   class="btn btn-sm btn-outline-primary"
+                                                   @if ($classification !== 'unknown')
+                                                       data-case-drawer
+                                                       data-drawer-docket="{{ $case->docket_no }}"
+                                                       data-drawer-title="{{ $case->case_title }}"
+                                                   @endif>
                                                     {{ $classification === 'unknown' ? __('Review classification') : __('View') }}<span class="visually-hidden"> {{ __('case') }} {{ $case->docket_no }}</span>
                                                 </a>
                                             </td>
