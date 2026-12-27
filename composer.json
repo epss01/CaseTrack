@@ -44,7 +44,8 @@
             "@php artisan package:discover --ansi",
             "npm ci --include=dev",
             "npm run build",
-            "@php -r \"exit(is_readable('deployment/certs/survey-ca.pem') && extension_loaded('pdo_mysql') ? 0 : 1);\""
+            "@php -r \"exit(is_readable('deployment/certs/survey-ca.pem') && extension_loaded('pdo_mysql') ? 0 : 1);\"",
+            "@php scripts/vercel-migrate.php"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
