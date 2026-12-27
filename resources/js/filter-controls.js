@@ -26,11 +26,30 @@ document.querySelectorAll('[data-filter-toggle], [data-view-toggle], [data-ui-to
     document.querySelectorAll('a[href="#from"]').forEach((link) => {
         const field = panel.querySelector('#from');
         if (!field) return;
-        link.addEventListener('click', () => {
-            if (panel.classList.contains('show')) return;
-            panel.addEventListener('shown.bs.collapse', () => field.focus(), { once: true });
-            Collapse.getOrCreateInstance(panel, { toggle: false }).show();
+        link.addEventListener('click', (event) => {
+            event.preventDefault();
+            if (panel.classList.contains('show')) {
+                field.scrollIntoView({ behavior: 'auto', block: 'center' });
+                field.focus();
+                return;
+            }
+            if (!panel.classList.contains('collapsing')) {
+                panel.addEventListener('shown.bs.collapse', () => {
+                    field.scrollIntoView({ behavior: 'auto', block: 'center' });
+                    field.focus();
+                }, { once: true });
+                Collapse.getOrCreateInstance(panel, { toggle: false }).show();
+            }
         });
+    });
+});
+
+document.querySelectorAll('a[data-profile-jump]').forEach((link) => {
+    link.addEventListener('click', () => {
+        const target = document.getElementById(link.dataset.profileJump);
+        if (target && target.tagName === 'DETAILS') {
+            target.open = true;
+        }
     });
 });
 

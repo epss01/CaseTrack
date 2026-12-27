@@ -75,6 +75,7 @@ class CaseModel extends Model
         return [
             'investigator_id' => 'integer',
             'complexity_weight' => 'integer',
+            'complexity_defaulted_on_import' => 'boolean',
             'lock_version' => 'integer',
             'is_torture_case' => 'boolean',
         ];

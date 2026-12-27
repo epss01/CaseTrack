@@ -87,11 +87,39 @@ class CaseTimelineController extends Controller
                     'extension_note' => __('Enter the external approval reference or an explanatory note for recording, removing or recalculating the extension.'),
                 ]);
             }
-            $fresh->timeline()->updateOrCreate(
-                ['case_id' => $fresh->id],
+
+            $previousFir = $fresh->timeline?->date_fir_submitted?->format('Y-m-d');
+            $snapshotAttributes = [];
+            if (array_key_exists('date_fir_submitted', $validated)) {
+                $newFir = filled($validated['date_fir_submitted'])
+                    ? CarbonImmutable::parse($validated['date_fir_submitted'])->format('Y-m-d')
+                    : null;
+                if ($previousFir === null && $newFir !== null) {
+                    $snapshotAttributes = [
+                        'fir_snapshot_complexity' => (int) $fresh->complexity_weight,
+                        'fir_snapshot_victims_count' => $fresh->victims()->count(),
+                        'fir_snapshot_respondents_count' => $fresh->respondents()->count(),
+                        'fir_snapshot_complainants_count' => $fresh->complainants()->count(),
+                    ];
+                } elseif ($previousFir !== null && $newFir === null) {
+                    $snapshotAttributes = [
+                        'fir_snapshot_complexity' => null,
+                        'fir_snapshot_victims_count' => null,
+                        'fir_snapshot_respondents_count' => null,
+                        'fir_snapshot_complainants_count' => null,
+                    ];
+                }
+            }
+
+            $timeline = $fresh->timeline()->firstOrNew(['case_id' => $fresh->id]);
+            $timeline->fill(
                 collect($validated)->except(['lock_version', 'reason', 'torture_extension_granted', 'extension_note'])->all()
                     + ['extension_60th_days' => $extension]
             );
+            foreach ($snapshotAttributes as $column => $value) {
+                $timeline->{$column} = $value;
+            }
+            $timeline->save();
             $fresh->lock_version++;
             $fresh->save();
 

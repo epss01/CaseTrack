@@ -763,6 +763,11 @@ h1, h2, h3, .h1, .h2, .h3 {
     }
 }
 
+.table-data--metrics :is(th, td):last-child {
+    width: auto;
+    white-space: normal;
+}
+
 // A deadline and the submission that discharges it, in one cell: the pair is one
 // fact about a case, and splitting it across two columns cost 80px of width to
 // say something the reader then had to reassemble.
@@ -1847,8 +1852,8 @@ body.case-drawer-open {
         margin: 0.75rem auto 1.25rem;
     }
 
-    &--profile {
-        height: 155px;
+    &--profile-range {
+        height: 205px;
     }
 }
 
@@ -1860,14 +1865,268 @@ body.case-drawer-open {
     display: none;
 }
 
-.ct-profile-chart-card {
+.profile-overview-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
     height: 100%;
-    padding: 0.875rem 1rem;
-    background: #f8fafc;
+    padding: 1rem;
+    background: $body-bg;
     border: 1px solid $card-border-color;
     border-radius: $border-radius;
 }
 
-.ct-profile-chart-card:not(.ct-chart-enhanced) {
-    display: none;
+.profile-overview-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.35rem 0.5rem;
+}
+
+.profile-overview-card__primary {
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid $card-border-color;
+}
+
+.profile-overview-card__value {
+    font-size: 1.65rem;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    color: $casetrack-navy;
+}
+
+.profile-overview-card__metrics {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: 0.875rem;
+
+    > div {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 0.5rem;
+    }
+
+    dt {
+        font-weight: 400;
+        color: $text-muted;
+    }
+
+    dd {
+        margin: 0;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+    }
+}
+
+.profile-overview-card__alert {
+    color: $casetrack-red;
+}
+
+.profile-overview-card__jump {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    min-height: 44px;
+    margin-top: auto;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.profile-range-figure {
+    padding: 1rem;
+    background: $body-bg;
+    border: 1px solid $card-border-color;
+    border-radius: $border-radius;
+}
+
+.profile-range-figure__head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.profile-range-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0;
+    list-style: none;
+    font-size: 0.8125rem;
+    color: $text-muted;
+
+    li {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+}
+
+.profile-range-legend__bar {
+    display: inline-block;
+    width: 1.1rem;
+    height: 0.65rem;
+    background: $casetrack-blue-bg;
+    border: 2px solid $casetrack-navy-light;
+    border-radius: 2px;
+}
+
+.profile-range-legend__dot {
+    display: inline-block;
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: 50%;
+    background: $casetrack-navy;
+}
+
+.profile-range-legend__ref {
+    display: inline-block;
+    width: 0;
+    height: 0.85rem;
+    border-left: 2px dashed $casetrack-slate;
+
+    &--limit {
+        border-left-color: $casetrack-red;
+    }
+}
+
+.profile-range-fallback__row + .profile-range-fallback__row {
+    margin-top: 0.75rem;
+}
+
+.profile-range-fallback__track {
+    position: relative;
+    height: 1.35rem;
+    background: #fff;
+    border: 1px solid $card-border-color;
+    border-radius: $border-radius-sm;
+}
+
+.profile-range-fallback__bar {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    min-width: 2px;
+    background: $casetrack-blue-bg;
+    border: 2px solid $casetrack-navy-light;
+    border-radius: 2px;
+}
+
+.profile-range-fallback__dot {
+    position: absolute;
+    z-index: 2;
+    top: 50%;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: $casetrack-navy;
+    border: 2px solid #fff;
+    transform: translate(-50%, -50%);
+}
+
+.profile-range-fallback__ref {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    bottom: 0;
+    border-left: 1.5px dashed $casetrack-slate;
+
+    &--limit {
+        border-left-color: $casetrack-red;
+    }
+}
+
+.profile-docket-cell {
+    min-width: 12rem;
+    overflow-wrap: anywhere;
+}
+
+.profile-docket-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 600;
+}
+
+.profile-details {
+    scroll-margin-top: 1rem;
+    border-top: 1px solid $card-border-color;
+    padding-block: 0.25rem;
+
+    &:last-child {
+        border-bottom: 1px solid $card-border-color;
+    }
+
+    > summary {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.35rem 0.65rem;
+        cursor: pointer;
+        font-weight: 600;
+        color: $casetrack-navy;
+        padding: 0.5rem 0.25rem;
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        &::before {
+            content: '';
+            display: inline-block;
+            width: 0.45rem;
+            height: 0.45rem;
+            margin-inline: 0.15rem 0.1rem;
+            border-right: 2px solid $casetrack-slate;
+            border-bottom: 2px solid $casetrack-slate;
+            transform: rotate(-45deg);
+            flex-shrink: 0;
+            transition: transform var(--ct-duration-fast) var(--ct-ease);
+        }
+
+        &:hover {
+            background: rgba($primary, 0.04);
+            border-radius: $border-radius-sm;
+        }
+    }
+
+    &[open] > summary {
+        margin-bottom: 0.5rem;
+
+        &::before {
+            transform: rotate(45deg);
+        }
+    }
+}
+
+.profile-details__meta {
+    font-weight: 400;
+    font-size: 0.875rem;
+    color: $text-muted;
+
+    @media (min-width: 768px) {
+        margin-left: auto;
+    }
+}
+
+.profile-table-scroll {
+    max-height: 60vh;
+    overflow: auto;
+
+    thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: $body-bg;
+        box-shadow: inset 0 -1px 0 $table-border-color;
+    }
 }

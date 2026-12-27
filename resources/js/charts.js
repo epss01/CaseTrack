@@ -27,10 +27,12 @@ const animationConfig = reducedMotion ? false : { duration: 220, easing: 'easeOu
 const FONT_FAMILY = "'Source Sans 3', 'Segoe UI', sans-serif";
 const COLOR_NAVY = '#1e3a5f';
 const COLOR_BLUE = '#2c5282';
-const COLOR_SLATE = '#64748b';
+const COLOR_SLATE = '#475569';
 const COLOR_PENDING = '#cbd5e1';
-const COLOR_GRID = '#e6ecf3';
+const COLOR_GRID = '#d5dfe9';
 const COLOR_TEXT = '#2d3748';
+const COLOR_RED = '#991b1b';
+const COLOR_RANGE_FILL = '#dbeafe';
 
 function mountChart(host, build) {
     const raw = host.dataset.chartPayload;
@@ -141,11 +143,77 @@ function initOutcomeChart(host) {
     });
 }
 
-function initProfileMetricChart(host) {
+function initProfileRangeChart(host) {
     mountChart(host, (canvas, payload) => {
-        const colors = payload.values.map((_, idx) => (
-            idx === payload.values.length - 1 ? COLOR_SLATE : [COLOR_NAVY, COLOR_BLUE, '#4a6fa5'][idx % 3]
-        ));
+        const formatDec = (n) => Number(n).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+        const formatMedian = (n) => (Number.isInteger(Number(n)) ? Number(n).toLocaleString() : formatDec(n));
+
+        const rangePlugin = {
+            id: 'ctProfileRangeMarkers',
+            afterDatasetsDraw(chart) {
+                const { ctx, chartArea, scales } = chart;
+                if (!chartArea || !scales.x) return;
+
+                const measureBox = (value, label) => {
+                    const x = scales.x.getPixelForValue(value);
+                    if (x < chartArea.left - 1 || x > chartArea.right + 1) return null;
+                    ctx.save();
+                    ctx.font = `600 12px ${FONT_FAMILY}`;
+                    const width = ctx.measureText(label).width;
+                    ctx.restore();
+                    const left = Math.max(chartArea.left, Math.min(x - width / 2, chartArea.right - width));
+                    return { x, left, right: left + width, label };
+                };
+
+                const drawRefLine = (box, color, dash, labelY) => {
+                    if (!box) return;
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.setLineDash(dash);
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeStyle = color;
+                    ctx.moveTo(box.x, chartArea.top);
+                    ctx.lineTo(box.x, chartArea.bottom);
+                    ctx.stroke();
+
+                    ctx.setLineDash([]);
+                    ctx.font = `600 12px ${FONT_FAMILY}`;
+                    ctx.fillStyle = color;
+                    ctx.textAlign = 'left';
+                    ctx.textBaseline = 'bottom';
+                    ctx.fillText(box.label, box.left, labelY);
+                    ctx.restore();
+                };
+
+                const avgBox = measureBox(payload.cohortMean, `Avg ${formatDec(payload.cohortMean)} d`);
+                const hasLimit = payload.statutoryMark !== null && payload.statutoryMark !== undefined;
+                const limitBox = hasLimit ? measureBox(payload.statutoryMark, `${payload.statutoryMark}-day mark`) : null;
+                const labelsOverlap = Boolean(
+                    avgBox && limitBox && avgBox.right + 8 > limitBox.left && limitBox.right + 8 > avgBox.left,
+                );
+
+                drawRefLine(avgBox, COLOR_SLATE, [5, 4], chartArea.top - 6);
+                drawRefLine(limitBox, COLOR_RED, [4, 3], labelsOverlap ? chartArea.top - 22 : chartArea.top - 6);
+
+                // Draw crisp median circle on every profile row so single-day ranges remain visible.
+                const meta = chart.getDatasetMeta(0);
+                if (!meta?.data) return;
+                ctx.save();
+                payload.medians.forEach((median, idx) => {
+                    const bar = meta.data[idx];
+                    if (!bar) return;
+                    const mx = scales.x.getPixelForValue(median);
+                    ctx.beginPath();
+                    ctx.arc(mx, bar.y, 6, 0, Math.PI * 2);
+                    ctx.fillStyle = COLOR_NAVY;
+                    ctx.fill();
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.stroke();
+                });
+                ctx.restore();
+            },
+        };
 
         new Chart(canvas, {
             type: 'bar',
@@ -153,18 +221,30 @@ function initProfileMetricChart(host) {
                 labels: payload.labels,
                 datasets: [
                     {
-                        data: payload.values,
-                        backgroundColor: colors,
+                        data: payload.ranges,
+                        backgroundColor: COLOR_RANGE_FILL,
+                        borderColor: COLOR_BLUE,
+                        borderWidth: 2,
+                        borderSkipped: false,
                         borderRadius: 4,
                         barThickness: 22,
                     },
                 ],
             },
+            plugins: [rangePlugin],
             options: {
                 indexAxis: 'y',
                 responsive: true,
                 maintainAspectRatio: false,
                 animation: animationConfig,
+                layout: {
+                    padding: { top: 42, right: 16, bottom: 0, left: 4 },
+                },
+                interaction: {
+                    mode: 'index',
+                    axis: 'y',
+                    intersect: false,
+                },
                 plugins: {
                     legend: { display: false },
                     tooltip: {
@@ -172,13 +252,35 @@ function initProfileMetricChart(host) {
                         titleFont: { family: FONT_FAMILY, weight: '600' },
                         bodyFont: { family: FONT_FAMILY },
                         padding: 10,
+                        callbacks: {
+                            title(items) {
+                                const idx = items[0]?.dataIndex ?? 0;
+                                return `${payload.labels[idx]} (${payload.counts[idx].toLocaleString()} cases · ${formatDec(payload.shares[idx])}%)`;
+                            },
+                            label(ctx) {
+                                const idx = ctx.dataIndex;
+                                const [min, max] = payload.ranges[idx];
+                                return [
+                                    ` Range: ${min.toLocaleString()}–${max.toLocaleString()} days`,
+                                    ` Median: ${formatMedian(payload.medians[idx])} days · Mean: ${formatDec(payload.means[idx])} days`,
+                                    ` Over 120 days: ${payload.over120[idx].toLocaleString()}`,
+                                ];
+                            },
+                        },
                     },
                 },
                 scales: {
                     x: {
                         beginAtZero: true,
-                        suggestedMax: payload.suggestedMax ?? undefined,
+                        suggestedMax: payload.axisMax,
+                        title: {
+                            display: true,
+                            text: 'Calendar days from docket to FIR',
+                            color: COLOR_SLATE,
+                            font: { family: FONT_FAMILY, size: 12, weight: '600' },
+                        },
                         ticks: {
+                            precision: 0,
                             color: COLOR_SLATE,
                             font: { family: FONT_FAMILY, size: 12 },
                         },
@@ -188,7 +290,7 @@ function initProfileMetricChart(host) {
                     y: {
                         ticks: {
                             color: COLOR_TEXT,
-                            font: { family: FONT_FAMILY, size: 12, weight: '600' },
+                            font: { family: FONT_FAMILY, size: 13, weight: '600' },
                         },
                         grid: { display: false },
                         border: { display: false },
@@ -203,5 +305,5 @@ document.querySelectorAll('[data-ct-chart]').forEach((host) => {
     const type = host.dataset.ctChart;
     if (type === 'flow') initFlowChart(host);
     else if (type === 'outcome') initOutcomeChart(host);
-    else if (type === 'profile-metric') initProfileMetricChart(host);
+    else if (type === 'profile-range') initProfileRangeChart(host);
 });
