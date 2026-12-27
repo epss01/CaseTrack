@@ -54,7 +54,7 @@
 
                 <div class="d-flex flex-wrap gap-2 align-items-center">
                     @can('update', $case)
-                        <a href="{{ route('cases.edit', $case) }}" class="btn btn-outline-primary">{{ __('Edit case') }}</a>
+                        <a href="{{ route('cases.edit', $case) }}" class="btn {{ Auth::user()->can('changeClosure', $case) ? 'btn-outline-primary' : 'btn-primary' }}">{{ __('Edit case') }}</a>
                         <a href="{{ route('cases.timeline.edit', $case) }}" class="btn btn-outline-secondary">{{ __('Set timeline') }}</a>
                     @endcan
 

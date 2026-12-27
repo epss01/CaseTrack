@@ -3,11 +3,11 @@
 @section('title', __('Audit Log'))
 
 @section('content')
-<div class="container">
+<div class="container-fluid container-wide">
     <div class="row justify-content-center">
-        <div class="col-md-11">
+        <div class="col-12">
             <div class="page-heading"><h1>{{ __('Audit Log') }}</h1></div>
-            <div class="card filter-panel mb-3">
+            <div class="card filter-panel mb-4">
                 <div class="card-body">
                     <form data-submit-feedback method="GET" action="{{ route('admin.audit-logs.index') }}">
                         <div class="filter-fields">

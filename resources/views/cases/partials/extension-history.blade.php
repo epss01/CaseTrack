@@ -6,9 +6,16 @@
     ];
 @endphp
 <section class="mt-4" id="extension-history" tabindex="-1" aria-labelledby="extension-history-heading">
-    <h3 id="extension-history-heading" class="h6">{{ __('Extension history') }}</h3>
-    <p class="small text-muted">{{ __('Newest entries first. These entries record external decisions entered by staff; CaseTrack does not approve extensions.') }}</p>
-    <p class="small text-muted">{{ __('Dates below are recorded extension deadlines. None recorded means no extension date; other case deadlines still apply.') }}</p>
+    <div class="d-flex align-items-center gap-1 mb-2">
+        <h3 id="extension-history-heading" class="h6 mb-0">{{ __('Extension history') }}</h3>
+        @include('partials.info-toggle', ['helpId' => 'extension-history-help', 'helpLabel' => __('About extension history')])
+    </div>
+    <div id="extension-history-help" class="collapse">
+        <div class="info-panel mb-3">
+            <p class="mb-1">{{ __('Newest entries first. These entries record external decisions entered by staff; CaseTrack does not approve extensions.') }}</p>
+            <p class="mb-0">{{ __('Dates below are recorded extension deadlines. None recorded means no extension date; other case deadlines still apply.') }}</p>
+        </div>
+    </div>
 
     @if ($extensionHistory->total() === 0)
         @if ($timeline?->extension_60th_days)

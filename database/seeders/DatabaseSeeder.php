@@ -4,10 +4,11 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
+    public const TEST_PASSWORD = 'password123';
+
     public function run(): void
     {
         if (! app()->environment(['local', 'testing'])) {
@@ -19,6 +20,7 @@ class DatabaseSeeder extends Seeder
         $this->call(RoleSeeder::class);
 
         $accounts = [
+            ['role' => 'admin', 'username' => 'admin', 'first_name' => 'System', 'last_name' => 'Admin'],
             ['role' => 'supervisor', 'username' => 'supervisor', 'first_name' => 'Office', 'last_name' => 'Supervisor'],
             ['role' => 'investigator', 'username' => 'investigator', 'first_name' => 'Field', 'last_name' => 'Investigator'],
         ];
@@ -26,19 +28,23 @@ class DatabaseSeeder extends Seeder
         $credentials = [];
 
         foreach ($accounts as $account) {
-            $password = Str::password(16);
+            $existing = User::where('username', $account['username'])->first();
 
-            User::factory()->{$account['role']}()->create([
-                'username' => $account['username'],
-                'first_name' => $account['first_name'],
-                'last_name' => $account['last_name'],
-                'password' => $password,
-            ]);
+            if ($existing) {
+                $existing->update(['password' => self::TEST_PASSWORD]);
+            } else {
+                User::factory()->{$account['role']}()->create([
+                    'username' => $account['username'],
+                    'first_name' => $account['first_name'],
+                    'last_name' => $account['last_name'],
+                    'password' => self::TEST_PASSWORD,
+                ]);
+            }
 
-            $credentials[] = [$account['username'], $password];
+            $credentials[] = [$account['username'], self::TEST_PASSWORD];
         }
 
         $this->command?->table(['username', 'password'], $credentials);
-        $this->command?->warn('Copy these now — they are not stored or shown again.');
+        $this->command?->warn('Local/testing accounts only — do not use this weak password in production.');
     }
 }

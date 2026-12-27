@@ -44,9 +44,9 @@
                 </div>
 
                 <div id="report-about" class="collapse">
-                    <div class="report-help pt-3">
+                    <div class="report-help info-panel mt-3">
                         <p>{{ __('Review the CHR monitoring fields below, or download every matching case as an Excel workbook with one worksheet per investigator. The table is paginated; downloads include all matching cases.') }}</p>
-                        <p class="small">{{ __('About downloads and re-importing') }}</p>
+                        <p class="small fw-semibold">{{ __('About downloads and re-importing') }}</p>
                         <p class="small mb-0">{{ __('CHR Excel follows the office template, including extra rows for people and recorded submission dates. It omits CaseTrack-only fields such as progress status and complexity and is not a complete backup. Import reads the active worksheet only, previews new cases, and rejects existing docket numbers. The simpler CSV download retains its existing eleven columns.') }}</p>
                     </div>
                 </div>
@@ -181,7 +181,7 @@
                     </div>
 
                     <div id="report-record-help" class="collapse">
-                        <div class="report-help small pb-3">
+                        <div class="report-help info-panel small mb-3">
                             @include('cases.partials.record-label-help', ['contentOnly' => true])
                         </div>
                     </div>

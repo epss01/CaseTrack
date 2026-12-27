@@ -4,8 +4,12 @@
 
 @section('content')
 <div class="container-fluid container-wide">
-    <h1 class="h3 mb-2">{{ __('Backup status') }}</h1>
-    <p class="text-muted mb-4">{{ __('Read-only operator results for this local installation. Contact the operator when a result is missing, old or failed.') }}</p>
+    <div class="page-heading">
+        <div>
+            <h1>{{ __('Backup status') }}</h1>
+            <p class="text-muted mb-0">{{ __('Read-only operator results for this local installation. Contact the operator when a result is missing, old or failed.') }}</p>
+        </div>
+    </div>
 
     @if ($backup['state'] === 'unavailable')
         <div class="alert alert-warning">
@@ -55,11 +59,13 @@
             <p class="mb-0 text-break">{{ config('backup.escalation') }}</p>
         </div>
     </section>
-    <section aria-labelledby="backup-limits">
-        <h2 class="h5" id="backup-limits">{{ __('Policy and local-only limits') }}</h2>
-        <p class="mb-1"><strong>{{ __('Backup frequency not set') }}</strong></p>
-        <p>{{ __('Backup frequency, retention, recovery point and recovery time targets are not configured. CHR office policy and operator responsibilities still require confirmation.') }}</p>
-        <p class="mb-0">{{ __('Local-only results do not prove protection against loss of the whole computer or office. A separate verified copy and an accepted restore drill are needed; this page does not perform backup or recovery operations.') }}</p>
+    <section class="card" aria-labelledby="backup-limits">
+        <div class="card-body">
+            <h2 class="h5 mb-2" id="backup-limits">{{ __('Policy and local-only limits') }}</h2>
+            <p class="mb-1"><strong>{{ __('Backup frequency not set') }}</strong></p>
+            <p class="mb-2">{{ __('Backup frequency, retention, recovery point and recovery time targets are not configured. CHR office policy and operator responsibilities still require confirmation.') }}</p>
+            <p class="mb-0">{{ __('Local-only results do not prove protection against loss of the whole computer or office. A separate verified copy and an accepted restore drill are needed; this page does not perform backup or recovery operations.') }}</p>
+        </div>
     </section>
 </div>
 @endsection

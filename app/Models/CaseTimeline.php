@@ -55,6 +55,10 @@ class CaseTimeline extends Model
             'date_fir_submitted' => 'date',
             'date_extension_30_days_requested' => 'date',
             'date_submission_120th_day_rop' => 'date',
+            'fir_snapshot_complexity' => 'integer',
+            'fir_snapshot_victims_count' => 'integer',
+            'fir_snapshot_respondents_count' => 'integer',
+            'fir_snapshot_complainants_count' => 'integer',
         ];
     }
 

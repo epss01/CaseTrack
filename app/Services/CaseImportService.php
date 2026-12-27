@@ -310,6 +310,7 @@ class CaseImportService
                 'incident_details' => $fields['incident_details'] ?? null,
                 'source_info' => $fields['source_info'] ?? null,
                 'complexity_weight' => $complexityWeight,
+                'complexity_defaulted_on_import' => $defaulted,
                 'date_of_docket' => $fields['date_of_docket'] ?? null,
                 'investigator_id' => $investigatorId,
                 'status' => $fields['status'] ?? CaseModel::STATUS_DOCKETED,

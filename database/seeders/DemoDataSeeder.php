@@ -12,10 +12,11 @@ use App\Models\Victim;
 use App\Services\CaseDeadlineService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Str;
 
 class DemoDataSeeder extends Seeder
 {
+    public const DEMO_PASSWORD = 'password123';
+
     private const DOCKET_PREFIX = 'DEMO-VIII-';
 
     /** @var list<array{username: string, first: string, last: string}> */
@@ -120,25 +121,216 @@ class DemoDataSeeder extends Seeder
             'complainants' => 1, 'victims' => 2, 'respondents' => 1,
         ],
         [
-            'bucket' => 'CLOSED', 'caseload' => 0, 'docketed' => 150,
-            'title' => 'Alleged torture of suspect in custody, Borongan',
-            'source' => 'Referral', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 5,
-            'rop' => 11, 'fir' => 95, 'recipient' => 'Regional Director',
-            'complainants' => 1, 'victims' => 1, 'respondents' => 2,
+            'bucket' => 'CLOSED', 'caseload' => 0, 'fir_ago' => 12, 'days_to_fir' => 14,
+            'title' => 'Complaint on abrupt market-stall eviction notice, Palo',
+            'source' => 'Walk-in', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 1, 'torture' => false,
+            'rop' => 6, 'recipient' => 'Regional Director',
+            'complainants' => 1, 'victims' => 1, 'respondents' => 1, 'snapshot' => true,
         ],
         [
-            'bucket' => 'CLOSED', 'caseload' => 1, 'docketed' => 132,
+            'bucket' => 'CLOSED', 'caseload' => 0, 'fir_ago' => 26, 'days_to_fir' => 18,
+            'title' => 'Alleged verbal intimidation during barangay mediation, Basey',
+            'source' => 'Walk-in', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 1, 'torture' => false,
+            'rop' => 7, 'recipient' => 'Regional Director',
+            'complainants' => 1, 'victims' => 1, 'respondents' => 1, 'snapshot' => true,
+        ],
+        [
+            'bucket' => 'CLOSED', 'caseload' => 0, 'fir_ago' => 41, 'days_to_fir' => 22,
+            'title' => 'Report on withheld barangay clearance affecting employment, Alangalang',
+            'source' => 'Referral', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 2, 'torture' => false,
+            'rop' => 8, 'recipient' => 'Regional Director',
+            'complainants' => 1, 'victims' => 1, 'respondents' => 1, 'snapshot' => true,
+        ],
+        [
+            'bucket' => 'CLOSED', 'caseload' => 0, 'fir_ago' => 58, 'days_to_fir' => 11,
+            'title' => 'Complaint on arbitrary curfew detention of commuter, Tanauan',
+            'source' => 'Walk-in', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 1, 'torture' => false,
+            'rop' => 5, 'recipient' => 'Regional Director',
+            'complainants' => 0, 'victims' => 1, 'respondents' => 1, 'snapshot' => true,
+        ],
+        [
+            'bucket' => 'CLOSED', 'caseload' => 0, 'fir_ago' => 74, 'days_to_fir' => 25,
+            'title' => 'Reported school-enrollment refusal of indigent pupil, Carigara',
+            'source' => 'Endorsement', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 2, 'torture' => false,
+            'rop' => 9, 'recipient' => 'Regional Director',
+            'complainants' => 1, 'victims' => 1, 'respondents' => 1, 'snapshot' => true,
+        ],
+        [
+            'bucket' => 'CLOSED', 'caseload' => 1, 'fir_ago' => 19, 'days_to_fir' => 16,
+            'title' => 'Complaint on refusal of emergency triage care, Dulag',
+            'source' => 'Walk-in', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 1, 'torture' => false,
+            'rop' => 6, 'recipient' => 'Regional Director',
+            'complainants' => 1, 'victims' => 1, 'respondents' => 1, 'snapshot' => true,
+        ],
+        [
+            'bucket' => 'CLOSED', 'caseload' => 1, 'fir_ago' => 63, 'days_to_fir' => 20,
+            'title' => 'Alleged confiscation of fishing gear without receipt, Guiuan',
+            'source' => 'Walk-in', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 2, 'torture' => false,
+            'rop' => 8, 'recipient' => 'Regional Director',
+            'complainants' => 1, 'victims' => 1, 'respondents' => 1, 'snapshot' => true,
+        ],
+        [
+            'bucket' => 'CLOSED', 'caseload' => 2, 'fir_ago' => 33, 'days_to_fir' => 12,
+            'title' => 'Reported discriminatory denial of senior-citizen aid, Abuyog',
+            'source' => 'Referral', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 1, 'torture' => false,
+            'rop' => 5, 'recipient' => 'Regional Director',
+            'complainants' => 1, 'victims' => 1, 'respondents' => 1, 'snapshot' => true,
+        ],
+        [
+            'bucket' => 'CLOSED', 'caseload' => 3, 'fir_ago' => 49, 'days_to_fir' => 24,
+            'title' => 'Complaint on workplace retaliation after wage inquiry, Isabel',
+            'source' => 'Walk-in', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 2, 'torture' => false,
+            'rop' => 10, 'recipient' => 'Regional Director',
+            'complainants' => 1, 'victims' => 1, 'respondents' => 1, 'snapshot' => true,
+        ],
+        [
+            'bucket' => 'CLOSED', 'caseload' => 4, 'fir_ago' => 85, 'days_to_fir' => 19,
+            'title' => 'Alleged unlawful seizure of tricycle license, Naval',
+            'source' => 'Walk-in', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 1, 'torture' => false,
+            'rop' => 7, 'recipient' => 'Regional Director',
+            'complainants' => 0, 'victims' => 1, 'respondents' => 1, 'snapshot' => false,
+        ],
+        [
+            'bucket' => 'CLOSED', 'caseload' => 0, 'fir_ago' => 15, 'days_to_fir' => 68,
+            'title' => 'Complaint on warrantless checkpoint detention, Sogod',
+            'source' => 'Walk-in', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 3, 'torture' => false,
+            'rop' => 14, 'recipient' => 'Regional Director',
+            'complainants' => 1, 'victims' => 2, 'respondents' => 1, 'snapshot' => true, 'import_default' => true,
+        ],
+        [
+            'bucket' => 'CLOSED', 'caseload' => 0, 'fir_ago' => 38, 'days_to_fir' => 84,
+            'title' => 'Reported harassment of tenant farmers during harvest, Burauen',
+            'source' => 'Referral', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 3, 'torture' => false,
+            'rop' => 16, 'recipient' => 'Regional Director',
+            'complainants' => 1, 'victims' => 2, 'respondents' => 2, 'snapshot' => true,
+        ],
+        [
+            'bucket' => 'CLOSED', 'caseload' => 0, 'fir_ago' => 66, 'days_to_fir' => 58,
+            'title' => 'Complaint on inadequate medical care in municipal lockup, Baybay',
+            'source' => 'Walk-in', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 3, 'torture' => false,
+            'rop' => 12, 'recipient' => 'Regional Director',
+            'complainants' => 1, 'victims' => 1, 'respondents' => 2, 'snapshot' => true, 'import_default' => true,
+        ],
+        [
+            'bucket' => 'CLOSED', 'caseload' => 0, 'fir_ago' => 92, 'days_to_fir' => 76,
+            'title' => 'Alleged intimidation of community journalists covering rally, Tacloban City',
+            'source' => 'Media report', 'status' => CaseModel::STATUS_FOR_REVIEW, 'weight' => 3, 'torture' => false,
+            'rop' => 15, 'recipient' => 'Commission en Banc',
+            'complainants' => 1, 'victims' => 2, 'respondents' => 2, 'snapshot' => true,
+        ],
+        [
+            'bucket' => 'CLOSED', 'caseload' => 0, 'fir_ago' => 118, 'days_to_fir' => 91,
+            'title' => 'Reported obstruction of legal counsel visit in detention, Ormoc City',
+            'source' => 'Referral', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 3, 'torture' => null,
+            'rop' => 18, 'recipient' => 'Regional Director',
+            'complainants' => 1, 'victims' => 1, 'respondents' => 2, 'snapshot' => false,
+        ],
+        [
+            'bucket' => 'CLOSED', 'caseload' => 1, 'fir_ago' => 22, 'days_to_fir' => 96,
             'title' => 'Complaint on unlawful search of residence, Maasin',
-            'source' => 'Walk-in', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 3,
-            'rop' => 7, 'fir' => 118, 'recipient' => 'Commission en Banc',
-            'complainants' => 1, 'victims' => 2, 'respondents' => 1,
+            'source' => 'Walk-in', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 3, 'torture' => false,
+            'rop' => 11, 'recipient' => 'Commission en Banc',
+            'complainants' => 1, 'victims' => 2, 'respondents' => 1, 'snapshot' => true,
         ],
         [
-            'bucket' => 'CLOSED', 'caseload' => 4, 'docketed' => 95,
-            'title' => 'Reported child rights violation, Naval',
-            'source' => 'Endorsement', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 2,
-            'rop' => 6, 'fir' => 88, 'recipient' => 'Regional Director',
-            'complainants' => 2, 'victims' => 1, 'respondents' => 1,
+            'bucket' => 'CLOSED', 'caseload' => 1, 'fir_ago' => 78, 'days_to_fir' => 62,
+            'title' => 'Alleged arbitrary closure of coastal landing for small fishers, Borongan',
+            'source' => 'Endorsement', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 3, 'torture' => false,
+            'rop' => 13, 'recipient' => 'Regional Director',
+            'complainants' => 1, 'victims' => 2, 'respondents' => 2, 'snapshot' => true, 'import_default' => true,
+        ],
+        [
+            'bucket' => 'CLOSED', 'caseload' => 2, 'fir_ago' => 45, 'days_to_fir' => 72,
+            'title' => 'Reported threats against local union organizers, Hilongos',
+            'source' => 'Referral', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 3, 'torture' => false,
+            'rop' => 14, 'recipient' => 'Regional Director',
+            'complainants' => 1, 'victims' => 2, 'respondents' => 1, 'snapshot' => true,
+        ],
+        [
+            'bucket' => 'CLOSED', 'caseload' => 3, 'fir_ago' => 88, 'days_to_fir' => 81,
+            'title' => 'Complaint on improper handling of juvenile suspect in custody, Catarman',
+            'source' => 'Endorsement', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 3, 'torture' => false,
+            'rop' => 10, 'recipient' => 'Regional Director',
+            'complainants' => 1, 'victims' => 1, 'respondents' => 2, 'snapshot' => true,
+        ],
+        [
+            'bucket' => 'CLOSED', 'caseload' => 4, 'fir_ago' => 104, 'days_to_fir' => 88,
+            'title' => 'Reported child rights violation in temporary shelter, Naval',
+            'source' => 'Endorsement', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 3, 'torture' => false,
+            'rop' => 9, 'recipient' => 'Regional Director',
+            'complainants' => 2, 'victims' => 1, 'respondents' => 1, 'snapshot' => false,
+        ],
+
+        // ------------------------------------ FIR-SUBMITTED: PROFILE 3 (Complex / Protracted >120d: 10 cases)
+        [
+            'bucket' => 'CLOSED', 'caseload' => 0, 'fir_ago' => 8, 'days_to_fir' => 148,
+            'title' => 'Alleged torture of suspect in custody, Borongan',
+            'source' => 'Referral', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 5, 'torture' => true,
+            'rop' => 15, 'recipient' => 'Commission en Banc',
+            'complainants' => 1, 'victims' => 3, 'respondents' => 3, 'snapshot' => true,
+        ],
+        [
+            'bucket' => 'CLOSED', 'caseload' => 0, 'fir_ago' => 31, 'days_to_fir' => 165,
+            'title' => 'Violent dispersal of agrarian reform claimants, Kananga',
+            'source' => 'Media report', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 5, 'torture' => false,
+            'rop' => 21, 'recipient' => 'Commission en Banc',
+            'complainants' => 2, 'victims' => 4, 'respondents' => 3, 'snapshot' => true,
+        ],
+        [
+            'bucket' => 'CLOSED', 'caseload' => 0, 'fir_ago' => 54, 'days_to_fir' => 136,
+            'title' => 'Alleged custodial torture and coerced statement, Tacloban City',
+            'source' => 'Referral', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 5, 'torture' => true,
+            'rop' => 19, 'recipient' => 'Commission en Banc',
+            'complainants' => 1, 'victims' => 2, 'respondents' => 3, 'snapshot' => true,
+        ],
+        [
+            'bucket' => 'CLOSED', 'caseload' => 0, 'fir_ago' => 79, 'days_to_fir' => 178,
+            'title' => 'Multi-family coastal demolition without relocation plan, Guiuan',
+            'source' => 'Walk-in', 'status' => CaseModel::STATUS_FOR_REVIEW, 'weight' => 4, 'torture' => false,
+            'rop' => 24, 'recipient' => 'Regional Director',
+            'complainants' => 2, 'victims' => 4, 'respondents' => 2, 'snapshot' => true,
+        ],
+        [
+            'bucket' => 'CLOSED', 'caseload' => 0, 'fir_ago' => 112, 'days_to_fir' => 142,
+            'title' => 'Reported excessive force during joint anti-crime raid, Calbayog',
+            'source' => 'Referral', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 4, 'torture' => null,
+            'rop' => 17, 'recipient' => 'Commission en Banc',
+            'complainants' => 1, 'victims' => 3, 'respondents' => 3, 'snapshot' => false,
+        ],
+        [
+            'bucket' => 'CLOSED', 'caseload' => 1, 'fir_ago' => 18, 'days_to_fir' => 154,
+            'title' => 'Alleged enforced disappearance and illegal detention, Catbalogan',
+            'source' => 'Media report', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 5, 'torture' => true,
+            'rop' => 20, 'recipient' => 'Commission en Banc',
+            'complainants' => 1, 'victims' => 2, 'respondents' => 4, 'snapshot' => true,
+        ],
+        [
+            'bucket' => 'CLOSED', 'caseload' => 2, 'fir_ago' => 42, 'days_to_fir' => 132,
+            'title' => 'Reported prolonged solitary confinement of detainees, Catarman',
+            'source' => 'Referral', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 4, 'torture' => true,
+            'rop' => 16, 'recipient' => 'Regional Director',
+            'complainants' => 1, 'victims' => 3, 'respondents' => 2, 'snapshot' => true,
+        ],
+        [
+            'bucket' => 'CLOSED', 'caseload' => 2, 'fir_ago' => 95, 'days_to_fir' => 189,
+            'title' => 'Displacement of indigenous families from ancestral clearing, Samar',
+            'source' => 'Endorsement', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 5, 'torture' => false,
+            'rop' => 25, 'recipient' => 'Commission en Banc',
+            'complainants' => 2, 'victims' => 5, 'respondents' => 2, 'snapshot' => true,
+        ],
+        [
+            'bucket' => 'CLOSED', 'caseload' => 3, 'fir_ago' => 61, 'days_to_fir' => 145,
+            'title' => 'Coordinated harassment of rural health workers, Northern Samar',
+            'source' => 'Endorsement', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 4, 'torture' => false,
+            'rop' => 18, 'recipient' => 'Commission en Banc',
+            'complainants' => 2, 'victims' => 3, 'respondents' => 3, 'snapshot' => true,
+        ],
+        [
+            'bucket' => 'CLOSED', 'caseload' => 4, 'fir_ago' => 126, 'days_to_fir' => 160,
+            'title' => 'Reported custodial maltreatment across multiple cells, Ormoc City',
+            'source' => 'Referral', 'status' => CaseModel::STATUS_CLOSED, 'weight' => 5, 'torture' => true,
+            'rop' => 22, 'recipient' => 'Commission en Banc',
+            'complainants' => 1, 'victims' => 4, 'respondents' => 3, 'snapshot' => true,
         ],
     ];
 
@@ -173,11 +365,8 @@ class DemoDataSeeder extends Seeder
 
         if ($credentials) {
             $this->command?->table(['username', 'password'], $credentials);
-            $this->command?->warn('Copy these now — they are not stored or shown again.');
+            $this->command?->warn('Local/testing demo accounts only — password is "'.self::DEMO_PASSWORD.'".');
         }
-
-        $this->say('Existing accounts keep their current password — reset a lost one with '
-            .'"php artisan users:rotate-password <username> --actor=<you>".');
 
         if ($this->alreadySeeded()) {
             $this->say('Demo cases already present — skipping. Delete the DEMO- '
@@ -205,22 +394,23 @@ class DemoDataSeeder extends Seeder
     {
         return array_map(function (array $person) use ($roleName, &$credentials) {
             $existing = User::where('username', $person['username'])->first();
+            $credentials[] = [$person['username'], self::DEMO_PASSWORD];
 
             if ($existing) {
-                $existing->update(['performance_rating' => $person['rating'] ?? 1.0]);
+                $existing->update([
+                    'performance_rating' => $person['rating'] ?? 1.0,
+                    'password' => self::DEMO_PASSWORD,
+                ]);
 
                 return $existing;
             }
-
-            $password = Str::password(16);
-            $credentials[] = [$person['username'], $password];
 
             return User::factory()->withRole($roleName)->create([
                 'username' => $person['username'],
                 'first_name' => $person['first'],
                 'last_name' => $person['last'],
                 'performance_rating' => $person['rating'] ?? 1.0,
-                'password' => $password,
+                'password' => self::DEMO_PASSWORD,
             ]);
         }, $people);
     }
@@ -238,7 +428,17 @@ class DemoDataSeeder extends Seeder
      */
     private function createCase(array $blueprint, int $sequence, CarbonImmutable $today, array $investigators): void
     {
-        $docketedOn = $today->subDays($blueprint['docketed']);
+        $hasFir = array_key_exists('days_to_fir', $blueprint);
+        if ($hasFir) {
+            // Clamp FIR date inside the current calendar year so default YTD Case profiles always populate.
+            $firAgo = min($blueprint['fir_ago'], max(0, $today->dayOfYear - 1));
+            $firSubmittedOn = $today->subDays($firAgo);
+            $docketedOn = $firSubmittedOn->subDays($blueprint['days_to_fir']);
+            $firDaysAfterDocket = $blueprint['days_to_fir'];
+        } else {
+            $docketedOn = $today->subDays($blueprint['docketed']);
+            $firDaysAfterDocket = $blueprint['fir'] ?? null;
+        }
 
         $case = CaseModel::factory()
             ->assignedTo($investigators[$blueprint['caseload']])
@@ -249,19 +449,31 @@ class DemoDataSeeder extends Seeder
                 'source_info' => $blueprint['source'],
                 'status' => $blueprint['status'],
                 'complexity_weight' => $blueprint['weight'],
+                'is_torture_case' => array_key_exists('torture', $blueprint) ? $blueprint['torture'] : false,
             ]);
+        if ($blueprint['import_default'] ?? false) {
+            $case->complexity_defaulted_on_import = true;
+            $case->save();
+        }
 
-        $timeline = CaseTimeline::factory()->docketedOn($docketedOn);
+        $timelineFactory = CaseTimeline::factory()->docketedOn($docketedOn);
 
         if ($blueprint['rop'] !== null) {
-            $timeline = $timeline->ropSubmitted($blueprint['rop']);
+            $timelineFactory = $timelineFactory->ropSubmitted($blueprint['rop']);
         }
 
-        if ($blueprint['fir'] !== null) {
-            $timeline = $timeline->firSubmitted($blueprint['fir'], $blueprint['recipient']);
+        if ($firDaysAfterDocket !== null) {
+            $timelineFactory = $timelineFactory->firSubmitted($firDaysAfterDocket, $blueprint['recipient']);
         }
 
-        $timeline->create(['case_id' => $case->id]);
+        $timeline = $timelineFactory->create(['case_id' => $case->id]);
+        if ($firDaysAfterDocket !== null && ($blueprint['snapshot'] ?? false)) {
+            $timeline->fir_snapshot_complexity = (int) $blueprint['weight'];
+            $timeline->fir_snapshot_victims_count = (int) $blueprint['victims'];
+            $timeline->fir_snapshot_respondents_count = (int) $blueprint['respondents'];
+            $timeline->fir_snapshot_complainants_count = (int) $blueprint['complainants'];
+            $timeline->save();
+        }
 
         Complainant::factory()->count($blueprint['complainants'])->create(['case_id' => $case->id]);
         Victim::factory()->count($blueprint['victims'])->create(['case_id' => $case->id]);

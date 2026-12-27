@@ -133,7 +133,7 @@ class CaseController extends Controller
             ]).'#alerts-day';
         }
 
-        return view('cases.show', [
+        $viewData = [
             'case' => $case,
             'alertsReturnUrl' => $alertsReturnUrl,
             'nextObligation' => $deadlines->nextOutstandingFor($case->timeline),
@@ -148,7 +148,17 @@ class CaseController extends Controller
                 ->latest('timestamp')->latest('id')
                 ->paginate(10, ['*'], 'extension_history_page')
                 ->withQueryString()->fragment('extension-history'),
-        ]);
+        ];
+
+        if ($request->header('X-CaseTrack-Drawer') === '1') {
+            return response()
+                ->view('cases.partials.drawer-show', $viewData)
+                ->header('Vary', 'X-CaseTrack-Drawer');
+        }
+
+        return response()
+            ->view('cases.show', $viewData)
+            ->header('Vary', 'X-CaseTrack-Drawer');
     }
 
     public function edit(Request $request, CaseModel $case)
@@ -189,7 +199,12 @@ class CaseController extends Controller
             }
 
             $previousClassification = $fresh->is_torture_case;
+            $wasImportDefaulted = (bool) $fresh->complexity_defaulted_on_import;
             $fresh->fill(collect($validated)->except(['lock_version', 'reason', 'victims', 'respondents', 'complainants'])->all());
+            $replacedImportDefault = $wasImportDefaulted && $fresh->isDirty('complexity_weight');
+            if ($replacedImportDefault) {
+                $fresh->complexity_defaulted_on_import = false;
+            }
             if ($fresh->isDirty('is_torture_case') && $fresh->is_torture_case !== true && $fresh->timeline?->extension_60th_days !== null) {
                 throw ValidationException::withMessages([
                     'is_torture_case' => __('Clear the recorded external extension in the timeline editor before changing this classification to No or Unknown.'),
@@ -197,6 +212,12 @@ class CaseController extends Controller
             }
             $fresh->lock_version++;
             $fresh->save();
+
+            // One-time post-import complexity review replaces the placeholder default in a frozen FIR snapshot.
+            if ($replacedImportDefault && $fresh->timeline !== null && $fresh->timeline->fir_snapshot_complexity !== null) {
+                $fresh->timeline->fir_snapshot_complexity = (int) $fresh->complexity_weight;
+                $fresh->timeline->save();
+            }
 
             foreach (['victims', 'respondents', 'complainants'] as $group) {
                 foreach ($validated[$group] ?? [] as $row) {

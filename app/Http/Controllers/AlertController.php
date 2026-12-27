@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\CaseModel;
+use App\Models\Role;
+use App\Models\User;
 use App\Services\CaseDeadlineService;
 use App\Support\AlertsCalendar;
 use Carbon\CarbonImmutable;
@@ -19,9 +21,28 @@ class AlertController extends Controller
             : null;
         $monthKey = $calendarMonth?->format('Y-m');
 
+        $rawUrgency = $request->query('urgency');
+        $urgencyFilter = is_string($rawUrgency) && in_array($rawUrgency, [
+            CaseDeadlineService::STATUS_OVERDUE,
+            CaseDeadlineService::STATUS_DUE_SOON,
+        ], true) ? $rawUrgency : null;
+
+        $investigatorFilter = $request->user()->isSupervisor()
+            ? filter_var($request->query('investigator_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null
+            : null;
+
+        $investigators = $request->user()->isSupervisor()
+            ? User::query()
+                ->whereRelation('role', 'role_name', Role::INVESTIGATOR)
+                ->approved()
+                ->orderBy('last_name')
+                ->orderBy('first_name')
+                ->get(['id', 'first_name', 'last_name'])
+            : collect();
         $cases = CaseModel::query()
             ->visibleTo($request->user())
             ->active()
+            ->when($investigatorFilter !== null, fn ($query) => $query->where('investigator_id', $investigatorFilter))
             ->with(['timeline', 'investigator'])
             ->get();
 
@@ -52,7 +73,9 @@ class AlertController extends Controller
             $counts[$status]++;
 
             if ($calendarMonth === null && $status !== CaseDeadlineService::STATUS_ON_TRACK) {
-                $rows[] = ['case' => $case, 'milestone' => $driver];
+                if ($urgencyFilter === null || $status === $urgencyFilter) {
+                    $rows[] = ['case' => $case, 'milestone' => $driver];
+                }
             }
 
             if ($calendarMonth !== null) {
@@ -72,6 +95,9 @@ class AlertController extends Controller
             'trackedCount' => array_sum($counts),
             'untrackedCount' => $untracked,
             'unclassifiedCount' => $cases->whereNull('is_torture_case')->count(),
+            'urgencyFilter' => $urgencyFilter,
+            'investigatorFilter' => $investigatorFilter,
+            'investigators' => $investigators,
         ];
 
         if ($calendarMonth !== null) {

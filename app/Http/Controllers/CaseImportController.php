@@ -110,7 +110,7 @@ class CaseImportController extends Controller
             $cases = [];
 
             foreach ($result['ready'] as $row) {
-                $case = CaseModel::create([
+                $case = new CaseModel([
                     'docket_no' => $row['docket_no'],
                     'case_title' => $row['case_title'],
                     'incident_details' => $row['incident_details'],
@@ -119,12 +119,14 @@ class CaseImportController extends Controller
                     'complexity_weight' => $row['complexity_weight'],
                     'status' => $row['status'],
                 ]);
+                $case->complexity_defaulted_on_import = (bool) ($row['complexity_defaulted_on_import'] ?? false);
+                $case->save();
 
                 $case->complainants()->createMany($row['complainants']);
                 $case->victims()->createMany($row['victims']);
                 $case->respondents()->createMany($row['respondents']);
 
-                $case->timeline()->create([
+                $timeline = $case->timeline()->make([
                     'date_of_docket' => $row['date_of_docket'],
                     'date_submission_rop' => $row['date_submission_rop'],
                     'extension_30_days' => $row['extension_30_days'],
@@ -136,6 +138,13 @@ class CaseImportController extends Controller
                     'date_submission_60th_day_rorp' => $row['date_submission_60th_day_rorp'],
                     'target_date_fir' => $row['target_date_fir'],
                 ]);
+                if ($row['date_fir_submitted'] !== null) {
+                    $timeline->fir_snapshot_complexity = (int) $row['complexity_weight'];
+                    $timeline->fir_snapshot_victims_count = count($row['victims']);
+                    $timeline->fir_snapshot_respondents_count = count($row['respondents']);
+                    $timeline->fir_snapshot_complainants_count = count($row['complainants']);
+                }
+                $timeline->save();
 
                 AuditLog::record($request->user(), $case, AuditLog::ACTION_CREATE);
 
