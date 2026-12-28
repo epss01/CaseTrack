@@ -498,7 +498,7 @@ h1, h2, h3, .h1, .h2, .h3 {
         background: $casetrack-red-bg;
         color: $casetrack-red;
 
-        .stat-tile__label, .stat-tile__icon svg {
+        .stat-tile__label, .stat-tile__note, .stat-tile__icon svg {
             color: $casetrack-red;
         }
     }
@@ -616,6 +616,146 @@ h1, h2, h3, .h1, .h2, .h3 {
     .role-pill {
         padding: 0.25rem 0.5rem;
         letter-spacing: normal;
+    }
+}
+
+.dashboard-kpi-link {
+    display: block;
+    height: 100%;
+    color: inherit;
+    text-decoration: none;
+    border-radius: $border-radius-sm;
+
+    .stat-tile {
+        border: 1px solid transparent;
+        transition: border-color var(--ct-duration-fast) var(--ct-ease),
+                    background-color var(--ct-duration-fast) var(--ct-ease);
+    }
+
+    &:hover .stat-tile {
+        border-color: rgba($casetrack-navy, 0.25);
+    }
+
+    &:hover .stat-tile--overdue {
+        border-color: rgba($casetrack-red, 0.45);
+    }
+
+    &:hover .stat-tile--due-soon {
+        border-color: rgba($casetrack-amber, 0.45);
+    }
+
+    &:focus-visible {
+        outline: 3px solid $secondary;
+        outline-offset: 2px;
+    }
+}
+
+.dashboard-stat-value--text {
+    font-size: 1.5rem;
+    overflow-wrap: anywhere;
+}
+
+.dashboard-analytics-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+
+    @media (max-width: 767.98px) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.dashboard-analytics-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid $card-border-color;
+    border-radius: $border-radius;
+    background: $body-bg;
+}
+
+.dashboard-analytics-metric--lead {
+    background: $casetrack-navy;
+    border-color: $casetrack-navy;
+    color: #fff;
+
+    .dashboard-analytics-metric__label,
+    .dashboard-analytics-metric__note {
+        color: rgba(255, 255, 255, 0.85);
+    }
+
+    .dashboard-analytics-metric__value {
+        color: #fff;
+    }
+}
+
+.dashboard-analytics-metric__label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: $text-muted;
+}
+
+.dashboard-analytics-metric__value {
+    font-family: $headings-font-family;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    color: $casetrack-navy;
+    overflow-wrap: anywhere;
+}
+
+.dashboard-analytics-metric__note {
+    font-size: 0.8125rem;
+    color: $text-muted;
+    line-height: 1.35;
+}
+
+.dashboard-profile-count {
+    font-family: $headings-font-family;
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    color: $casetrack-navy;
+}
+
+.dashboard-profile-count__unit {
+    display: block;
+    font-family: $font-family-sans-serif;
+    font-size: 0.875rem;
+    font-weight: 400;
+    color: $text-muted;
+    margin-top: 0.15rem;
+}
+
+.dashboard-backup-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    font-size: 0.875rem;
+
+    > div {
+        padding-bottom: 0.65rem;
+        border-bottom: 1px solid $card-border-color;
+
+        &:last-child {
+            padding-bottom: 0;
+            border-bottom: 0;
+        }
+    }
+
+    dt {
+        font-weight: 600;
+        color: $casetrack-navy;
+        margin-bottom: 0.15rem;
+    }
+
+    dd {
+        margin: 0;
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
     }
 }
 
@@ -1951,6 +2091,10 @@ body.case-drawer-open {
 
     &--flow {
         height: 150px;
+    }
+
+    &--flow-compact {
+        height: 120px;
     }
 
     &--doughnut {

@@ -72,6 +72,8 @@ Nav destinations: **Dashboard**, **Registrations**, **Accounts**, **Audit Log**,
 ## 3. Shared Blade Partials & Prop Contracts
 
 ### General (`resources/views/partials/`)
+- `resources/views/partials/dashboard-analytics-snapshot.blade.php` — `$metrics`, `$periodFrom`, `$periodTo`, `$officeWide`
+- `resources/views/partials/dashboard-case-profiles-card.blade.php` — `$profileSummary`, `$periodFrom`, `$periodTo`, `$officeWide`
 - `resources/views/partials/deadline-badge.blade.php` — `$status` (`CaseDeadlineService::STATUS_*`)
 - `resources/views/partials/filter-controls.blade.php` — `$panelId`, `$activeFilters`, optional `$clearUrl`, `$summaryTarget`, `$summaryOnly`
 - `resources/views/partials/filter-summary.blade.php` — `$activeFilters`, optional `$clearUrl`, `$summaryTarget`
