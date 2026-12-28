@@ -47,6 +47,21 @@ Use these repo-local maps to find files without scanning the whole codebase:
 
 Update the relevant map whenever routes, controllers, models, views, partials, or commands change; `tests/Feature/ArchitectureInvariantsTest.php` enforces map path integrity and route coverage.
 
+## Available scripts
+
+Check this list before writing a new helper or repeating deterministic work.
+Use the `workflow-audit` skill (`.agents/skills/workflow-audit/SKILL.md`) when
+asked to audit workflows and turn recurring deterministic steps into scripts.
+
+- `scripts/check-local-database.php` — read-only check (`php scripts/check-local-database.php`) verifying Laravel's local `mysql` connection points to `C:/xampp/mysql` MariaDB on `127.0.0.1:3307`.
+- `scripts/open-casetrack.ps1` — Windows local launcher (`pwsh -File scripts/open-casetrack.ps1`) that checks XAMPP PHP/MariaDB and built assets, starts services if needed, and opens CaseTrack.
+- `scripts/verify-local.py` — local verification runner (`python scripts/verify-local.py`, supports `--quick`, `--pint-all`, `--build-assets`, `--phpunit-filter`, `--dry-run`, `--json`) running `git diff --check`, tracked-only Pint, PHPUnit with Windows `-d extension=php_sodium.dll`, Larastan, and `npm run test:js`.
+
+For backup, reconciliation, and production-prep scripts, see `deployment/README.md`
+and `deployment/BACKUP_IMPLEMENTATION.md`. Put truly one-off scratch scripts in
+gitignored `tmp/`, not in `scripts/`. `tests/Feature/ArchitectureInvariantsTest.php`
+verifies that every `scripts/...` path listed in this section exists on disk.
+
 ## Session logging
 
 When asked to log the session, write the session note directly to:
