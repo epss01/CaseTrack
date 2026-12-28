@@ -24,7 +24,7 @@ Related maps: `docs/maps/UI_MAP.md` (screens, partials, JS, SCSS, browser checks
   - `app/Http/Controllers/Auth/RegisterController.php`
   - `app/Http/Controllers/Auth/ConfirmPasswordController.php`
   - `app/Http/Controllers/HomeController.php`
-- **Services & Models:** `app/Services/CaseDeadlineService.php`, `app/Models/User.php`, `app/Models/Role.php`, `app/Models/CaseModel.php`, `app/Models/AuditLog.php`.
+- **Services & Models:** `app/Services/CaseDeadlineService.php`, `app/Services/CaseAnalyticsService.php`, `app/Services/BackupStatusReader.php`, `app/Models/User.php`, `app/Models/Role.php`, `app/Models/CaseModel.php`, `app/Models/AuditLog.php`.
 - **Audit actions:** `ACTION_ACCOUNT_CREATED` (registration), `ACTION_LOGIN` and `ACTION_LOGIN_LOCKOUT` (via listeners in `app/Providers/AppServiceProvider.php`).
 - **Tests:** `tests/Feature/AuthenticationTest.php`, `tests/Feature/AdminDashboardTest.php`, `tests/Feature/InvestigatorDashboardTest.php`, `tests/Feature/SupervisorDashboardTest.php`, `tests/Feature/ResponseCacheControlTest.php`.
 - **Gotchas:**

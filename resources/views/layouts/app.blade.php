@@ -116,14 +116,7 @@
                         @else
                             @php
                                 $navUser = Auth::user();
-                                $navInitials = trim(
-                                    mb_substr((string) $navUser->first_name, 0, 1)
-                                    .mb_substr((string) $navUser->last_name, 0, 1)
-                                );
-                                if ($navInitials === '') {
-                                    $navInitials = mb_substr((string) ($navUser->full_name ?: $navUser->username), 0, 2);
-                                }
-                                $navInitials = mb_strtoupper($navInitials);
+                                $navInitials = $navUser->initials;
                                 $navRole = $navUser->role?->role_name;
                             @endphp
                             <li class="nav-item dropdown">

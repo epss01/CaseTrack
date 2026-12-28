@@ -76,6 +76,23 @@ class User extends Authenticatable
         return Attribute::get(fn () => trim("{$this->first_name} {$this->last_name}"));
     }
 
+    /** @return Attribute<uppercase-string, never> */
+    protected function initials(): Attribute
+    {
+        return Attribute::get(function (): string {
+            $initials = trim(
+                mb_substr(trim((string) $this->first_name), 0, 1)
+                .mb_substr(trim((string) $this->last_name), 0, 1)
+            );
+
+            if ($initials === '') {
+                $initials = mb_substr(trim((string) ($this->full_name ?: $this->username)), 0, 2);
+            }
+
+            return mb_strtoupper($initials);
+        });
+    }
+
     public function hasRole(string ...$roleNames): bool
     {
         return in_array($this->role?->role_name, $roleNames, true);
