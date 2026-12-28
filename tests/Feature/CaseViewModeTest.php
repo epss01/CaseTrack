@@ -41,4 +41,41 @@ class CaseViewModeTest extends TestCase
         $this->get(route('cases.index', ['search' => 'No match']))->assertSee('No cases match these filters');
         $this->actingAs(User::factory()->admin()->create())->get(route('cases.index'))->assertForbidden();
     }
+
+    public function test_supervisor_folder_view_shows_investigator_pill_and_complexity_bars(): void
+    {
+        $investigator = User::factory()->investigator()->create([
+            'first_name' => 'Maribel',
+            'last_name' => 'Serrano',
+        ]);
+        $supervisor = User::factory()->supervisor()->create();
+        CaseModel::factory()->assignedTo($investigator)->create([
+            'complexity_weight' => 5,
+            'status' => CaseModel::STATUS_UNDER_INVESTIGATION,
+        ]);
+
+        $this->actingAs($supervisor)->get(route('cases.index', ['view' => 'folders']))
+            ->assertOk()
+            ->assertSee('case-folder__assignee', false)
+            ->assertSee('case-folder__avatar', false)
+            ->assertSee('>MS<', false)
+            ->assertSee('Maribel Serrano')
+            ->assertSee('weight-meter', false)
+            ->assertSee('Complexity 5 of 5')
+            ->assertDontSee('Complexity: 5/5');
+
+        $this->actingAs($supervisor)->get(route('cases.index', ['view' => 'list']))
+            ->assertOk()
+            ->assertDontSee('case-folder__assignee', false)
+            ->assertDontSee('case-folder__avatar', false)
+            ->assertSee('Maribel Serrano')
+            ->assertSee('weight-meter', false);
+
+        $this->actingAs($investigator)->get(route('cases.index', ['view' => 'folders']))
+            ->assertOk()
+            ->assertDontSee('case-folder__assignee', false)
+            ->assertDontSee('case-folder__avatar', false)
+            ->assertSee('weight-meter', false)
+            ->assertDontSee('Complexity: 5/5');
+    }
 }

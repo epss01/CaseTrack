@@ -68,25 +68,24 @@ class CaseStatusVocabularyTest extends TestCase
         CaseModel::factory()->assignedTo($investigator)->create(['status' => CaseModel::STATUS_DOCKETED]);
         CaseModel::factory()->assignedTo($investigator)->create(['status' => CaseModel::STATUS_UNDER_INVESTIGATION]);
         CaseModel::factory()->assignedTo($investigator)->create(['status' => CaseModel::STATUS_FOR_REVIEW]);
+        CaseModel::factory()->assignedTo($investigator)->create(['status' => CaseModel::STATUS_CLOSED]);
 
         $content = $this->actingAs($investigator)
             ->get(route('cases.index'))
             ->assertOk()
             ->getContent();
 
-        foreach (CaseModel::STATUS_COLOURS as $status => $colour) {
-            if (in_array($status, [CaseModel::STATUS_DOCKETED, CaseModel::STATUS_UNDER_INVESTIGATION, CaseModel::STATUS_FOR_REVIEW], true)) {
-                $this->assertStringContainsString($colour, $content);
-            }
+        foreach (CaseModel::STATUS_COLOURS as $colour) {
+            $this->assertStringContainsString($colour, $content);
         }
 
-        $this->assertNotSame(
-            CaseModel::STATUS_COLOURS[CaseModel::STATUS_DOCKETED],
-            CaseModel::STATUS_COLOURS[CaseModel::STATUS_UNDER_INVESTIGATION]
-        );
-        $this->assertNotSame(
-            CaseModel::STATUS_COLOURS[CaseModel::STATUS_UNDER_INVESTIGATION],
-            CaseModel::STATUS_COLOURS[CaseModel::STATUS_FOR_REVIEW]
+        foreach (['docketed', 'under-investigation', 'for-review', 'closed'] as $variant) {
+            $this->assertStringContainsString('case-status-badge--'.$variant, $content);
+        }
+
+        $this->assertCount(
+            count(CaseModel::STATUS_COLOURS),
+            array_unique(array_values(CaseModel::STATUS_COLOURS))
         );
     }
 

@@ -2,7 +2,7 @@
 @php
     use App\Models\CaseModel;
 
-    $ramp = ['#1d4ed8', '#3b82f6', '#93c5fd', '#1e3a8a'];
+    $ramp = ['#1d4ed8', '#0f766e', '#6d28d9', '#475569'];
 
     $fixed = CaseModel::STATUS_COLOURS;
 
