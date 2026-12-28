@@ -4,6 +4,7 @@
 
 @php
     use App\Models\CaseModel;
+    use App\Services\CaseDeadlineService;
 
     $user = Auth::user();
     $initials = mb_substr($user->first_name, 0, 1).mb_substr($user->last_name, 0, 1);
@@ -47,35 +48,56 @@
                         @endcan
 
                         <a href="{{ route('cases.index') }}" class="btn btn-sm btn-outline-primary">{{ __('My cases') }}</a>
+
+                        <a href="{{ route('reports.index') }}" class="btn btn-sm btn-outline-primary">{{ __('Reports') }}</a>
                     </div>
                 </div>
 
                 <div class="identity-bar__divider"></div>
 
-                <div class="row row-cols-1 row-cols-md-3 g-3">
+                <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
                     <div class="col">
-                        <div class="stat-tile stat-tile--primary">
-                            <span>
-                                <span class="stat-tile__label">{{ __('Active cases') }}</span>
-                                <span class="stat-tile__value">{{ $activeCount }}</span>
-                            </span>
-                        </div>
+                        <a href="{{ route('cases.index') }}" class="dashboard-kpi-link">
+                            <div class="stat-tile stat-tile--primary">
+                                <span>
+                                    <span class="stat-tile__label">{{ __('Active cases') }}</span>
+                                    <span class="stat-tile__value">{{ number_format($activeCount) }}</span>
+                                    <span class="stat-tile__note">{{ __('Open assigned caseload') }}</span>
+                                </span>
+                            </div>
+                        </a>
+                    </div>
+
+                    <div class="col">
+                        <a href="{{ route('alerts.index', ['urgency' => CaseDeadlineService::STATUS_OVERDUE]) }}" class="dashboard-kpi-link">
+                            <div class="stat-tile stat-tile--overdue">
+                                <span>
+                                    <span class="stat-tile__label">{{ __('Overdue') }}</span>
+                                    <span class="stat-tile__value">{{ number_format($overdueCount) }}</span>
+                                    <span class="stat-tile__note">{{ __('View overdue alerts') }}</span>
+                                </span>
+                            </div>
+                        </a>
+                    </div>
+
+                    <div class="col">
+                        <a href="{{ route('alerts.index', ['urgency' => CaseDeadlineService::STATUS_DUE_SOON]) }}" class="dashboard-kpi-link">
+                            <div class="stat-tile stat-tile--due-soon">
+                                <span>
+                                    <span class="stat-tile__label">{{ __('Due soon') }}</span>
+                                    <span class="stat-tile__value">{{ number_format($dueSoonCount) }}</span>
+                                    <span class="stat-tile__note">{{ __('Within :n days', ['n' => CaseDeadlineService::WARNING_WINDOW_DAYS]) }}</span>
+                                </span>
+                            </div>
+                        </a>
                     </div>
 
                     <div class="col">
                         <div class="stat-tile">
                             <span>
                                 <span class="stat-tile__label">{{ __('Closed') }}</span>
-                                <span class="stat-tile__value">{{ $closedCount }}</span>
-                            </span>
-                        </div>
-                    </div>
-
-                    <div class="col">
-                        <div class="stat-tile">
-                            <span>
-                                <span class="stat-tile__label">{{ __('Total assigned') }}</span>
-                                <span class="stat-tile__value">{{ $totalCount }}</span>
+                                <span class="stat-tile__value">{{ number_format($closedCount) }}</span>
+                                <span class="stat-tile__note">{{ __('Total assigned: :total', ['total' => number_format($totalCount)]) }}</span>
                             </span>
                         </div>
                     </div>
@@ -84,35 +106,72 @@
 
             @include('partials.needs-attention', ['officeWide' => false])
 
-            @if ($activeByStatus->isNotEmpty())
-                <div class="card mb-4">
-                    <div class="card-body">
-                        <h2 class="mb-3">{{ __('Active caseload by status') }}</h2>
+            <div class="row g-4 mb-4">
+                <div class="col-lg-8">
+                    @include('partials.dashboard-analytics-snapshot', [
+                        'metrics' => $ytdMetrics,
+                        'periodFrom' => $ytdFrom,
+                        'periodTo' => $ytdTo,
+                        'officeWide' => false,
+                    ])
+                </div>
 
-                        @include('partials.status-distribution', [
-                            'counts' => $activeByStatus,
-                            'total' => $activeCount,
+                <div class="col-lg-4">
+                    <div class="d-flex flex-column gap-4 h-100">
+                        @include('partials.dashboard-case-profiles-card', [
+                            'profileSummary' => $profileSummary,
+                            'periodFrom' => $ytdFrom,
+                            'periodTo' => $ytdTo,
+                            'officeWide' => false,
                         ])
+
+                        <section class="card flex-grow-1" aria-labelledby="investigator-status-heading">
+                            <div class="card-body">
+                                <h2 class="mb-3" id="investigator-status-heading">{{ __('Active caseload by status') }}</h2>
+
+                                @if ($activeByStatus->isNotEmpty())
+                                    @include('partials.status-distribution', [
+                                        'counts' => $activeByStatus,
+                                        'total' => $activeCount,
+                                    ])
+                                @else
+                                    <p class="text-muted mb-0">{{ __('No active cases to break down by status.') }}</p>
+                                @endif
+                            </div>
+                        </section>
                     </div>
                 </div>
-            @endif
+            </div>
 
-            <div class="card">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <h2 class="mb-0">{{ __('Active Cases') }}</h2>
-                    <span class="badge badge-soft-blue">{{ $activeCount }}</span>
+            <section class="card" aria-labelledby="active-cases-heading">
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <h2 class="mb-0" id="active-cases-heading">{{ __('Active Cases') }}</h2>
+                        <span class="badge badge-soft-blue">
+                            @if ($activeCount > $activeCasePreviewLimit)
+                                {{ __('Showing :shown of :total', ['shown' => count($activeCaseRows), 'total' => number_format($activeCount)]) }}
+                            @else
+                                {{ number_format($activeCount) }}
+                            @endif
+                        </span>
+                    </div>
+                    <a href="{{ route('cases.index') }}" class="btn btn-sm btn-outline-primary">{{ __('View all my cases') }}</a>
                 </div>
 
                 <div class="card-body">
-                    @if ($cases->isEmpty())
+                    @if ($activeCaseRows === [])
                         <h3 class="h6">{{ __('No active cases assigned to you') }}</h3>
                         <p>{{ __('Your active case list is empty. Closed cases remain available in My cases.') }}</p>
                         <a href="{{ route('cases.index') }}">{{ __('My cases') }}</a>
                     @else
-                        <div class="table-responsive" tabindex="0" role="region" aria-label="{{ __('Active cases') }}">
+                        <p class="text-muted small mb-3">
+                            {{ __('Up to :limit active cases, ordered by earliest next deadline first.', ['limit' => $activeCasePreviewLimit]) }}
+                        </p>
+
+                        <div class="table-responsive" tabindex="0" role="region" aria-labelledby="active-cases-heading">
                             <table class="table table-data align-middle mb-0">
                                 <caption class="visually-hidden">
-                                    {{ __('Your active cases, with docket number, status, complexity and timeline dates.') }}
+                                    {{ __('Your top active cases, ordered by earliest next deadline, with docket number, status, complexity, deadline status, and timeline dates.') }}
                                 </caption>
                                 <thead>
                                     <tr>
@@ -120,19 +179,37 @@
                                         <th scope="col">{{ __('Title') }}</th>
                                         <th scope="col">{{ __('Status') }}</th>
                                         <th scope="col">{{ __('Complexity') }}</th>
+                                        <th scope="col">{{ __('Next deadline') }}</th>
                                         <th scope="col">{{ __('Date of Docket') }}</th>
                                         <th scope="col">{{ __('Submission (120th Day)') }}</th>
                                         <th scope="col"><span class="visually-hidden">{{ __('Actions') }}</span></th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @foreach ($cases as $case)
+                                    @foreach ($activeCaseRows as $row)
+                                        @php
+                                            $case = $row['case'];
+                                            $milestone = $row['milestone'];
+                                            $deadlineStatus = $row['deadlineStatus'];
+                                        @endphp
                                         <tr>
                                             <td class="text-nowrap">{{ $case->docket_no }}</td>
                                             <td class="col-title">{{ $case->case_title }}</td>
                                             <td>@include('cases.partials.status-badge', ['status' => $case->status])</td>
                                             <td>
                                                 @include('cases.partials.weight-meter', ['weight' => $case->complexity_weight])
+                                            </td>
+                                            <td class="text-nowrap">
+                                                @if ($deadlineStatus !== null)
+                                                    @include('partials.deadline-badge', ['status' => $deadlineStatus])
+                                                    @if ($milestone !== null)
+                                                        <span class="cell-sub text-muted">
+                                                            {{ $milestone['label'] }} &middot; {{ $milestone['deadline']->format('d M Y') }}
+                                                        </span>
+                                                    @endif
+                                                @else
+                                                    <span class="text-muted small">{{ __('Untracked') }}</span>
+                                                @endif
                                             </td>
                                             <td class="text-nowrap">{{ $case->timeline?->date_of_docket?->format('d M Y') ?? '—' }}</td>
                                             <td class="text-nowrap">{{ $case->timeline?->submission_120th_day?->format('d M Y') ?? '—' }}</td>
@@ -151,12 +228,8 @@
                             </table>
                         </div>
                     @endif
-
-                    <p class="mb-0 mt-3">
-                        <a href="{{ route('cases.index') }}">{{ __('View all my cases') }}</a>
-                    </p>
                 </div>
-            </div>
+            </section>
         </div>
     </div>
 </div>

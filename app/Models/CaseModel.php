@@ -30,9 +30,9 @@ class CaseModel extends Model
     /** @var array<string, string> */
     public const STATUS_COLOURS = [
         self::STATUS_DOCKETED => '#1d4ed8',
-        self::STATUS_UNDER_INVESTIGATION => '#3b82f6',
-        self::STATUS_FOR_REVIEW => '#93c5fd',
-        self::STATUS_CLOSED => '#94a3b8',
+        self::STATUS_UNDER_INVESTIGATION => '#0f766e',
+        self::STATUS_FOR_REVIEW => '#6d28d9',
+        self::STATUS_CLOSED => '#475569',
     ];
 
     protected $table = 'cases';

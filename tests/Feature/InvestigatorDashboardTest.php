@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\CaseModel;
 use App\Models\CaseTimeline;
 use App\Models\User;
+use App\Services\CaseDeadlineService;
 use Carbon\CarbonImmutable;
 use Database\Factories\CaseTimelineFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -38,26 +39,140 @@ class InvestigatorDashboardTest extends TestCase
             ->assertDontSee($theirCase->docket_no);
     }
 
-    public function test_the_summary_counts_active_closed_and_total_cases(): void
+    public function test_the_summary_counts_active_overdue_due_soon_closed_and_total_cases(): void
     {
-        $investigator = User::factory()->investigator()->create();
+        CarbonImmutable::setTestNow('2026-06-15');
 
-        CaseModel::factory()->count(2)->assignedTo($investigator)->create([
-            'status' => CaseModel::STATUS_DOCKETED,
-        ]);
+        try {
+            $investigator = User::factory()->investigator()->create();
 
-        CaseModel::factory()->assignedTo($investigator)->create([
-            'status' => CaseModel::STATUS_CLOSED,
-        ]);
+            $overdue = CaseModel::factory()->assignedTo($investigator)->create([
+                'status' => CaseModel::STATUS_DOCKETED,
+                'is_torture_case' => false,
+            ]);
+            CaseTimeline::factory()->docketedOn('2026-04-01')->create(['case_id' => $overdue->id]);
 
-        $this->actingAs($investigator)
-            ->get('/home')
-            ->assertOk()
-            ->assertSeeInOrder(['Active cases', '2'])
-            ->assertSeeInOrder(['Closed', '1'])
-            ->assertSeeInOrder(['Total assigned', '3'])
-            ->assertDontSee('Awaiting approval')
-            ->assertSee('row-cols-1 row-cols-md-3', false);
+            $dueSoon = CaseModel::factory()->assignedTo($investigator)->create([
+                'status' => CaseModel::STATUS_UNDER_INVESTIGATION,
+                'is_torture_case' => false,
+            ]);
+            CaseTimeline::factory()->docketedOn('2026-05-25')->create(['case_id' => $dueSoon->id]);
+
+            CaseModel::factory()->assignedTo($investigator)->create([
+                'status' => CaseModel::STATUS_CLOSED,
+            ]);
+
+            $this->actingAs($investigator)
+                ->get('/home')
+                ->assertOk()
+                ->assertSeeInOrder(['Active cases', '2'])
+                ->assertSeeInOrder(['Overdue', '1'])
+                ->assertSeeInOrder(['Due soon', '1'])
+                ->assertSeeInOrder(['Closed', '1', 'Total assigned: 3'])
+                ->assertSee(route('alerts.index', ['urgency' => CaseDeadlineService::STATUS_OVERDUE]), false)
+                ->assertSee(route('alerts.index', ['urgency' => CaseDeadlineService::STATUS_DUE_SOON]), false)
+                ->assertDontSee('Awaiting approval')
+                ->assertSee('row-cols-1 row-cols-sm-2 row-cols-lg-4', false);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    public function test_an_investigator_sees_scoped_ytd_analytics_and_case_profiles_entry_card(): void
+    {
+        CarbonImmutable::setTestNow('2026-06-15');
+
+        try {
+            $investigator = User::factory()->investigator()->create();
+            $other = User::factory()->investigator()->create();
+
+            $resolvedOwn = CaseModel::factory()->assignedTo($investigator)->create([
+                'status' => CaseModel::STATUS_FOR_REVIEW,
+                'complexity_weight' => 3,
+            ]);
+            CaseTimeline::factory()->docketedOn('2026-02-01')->create([
+                'case_id' => $resolvedOwn->id,
+                'date_fir_submitted' => '2026-03-10',
+            ]);
+
+            $pendingOwn = CaseModel::factory()->assignedTo($investigator)->create([
+                'status' => CaseModel::STATUS_DOCKETED,
+                'complexity_weight' => 2,
+            ]);
+            CaseTimeline::factory()->docketedOn('2026-05-01')->create([
+                'case_id' => $pendingOwn->id,
+            ]);
+
+            $otherResolved = CaseModel::factory()->assignedTo($other)->create([
+                'status' => CaseModel::STATUS_CLOSED,
+            ]);
+            CaseTimeline::factory()->docketedOn('2026-02-01')->create([
+                'case_id' => $otherResolved->id,
+                'date_fir_submitted' => '2026-03-01',
+            ]);
+
+            $this->actingAs($investigator)
+                ->get('/home')
+                ->assertOk()
+                ->assertSee('Year-to-date analytics')
+                ->assertSee('50.0%')
+                ->assertSee('Not a completion forecast.')
+                ->assertSee(route('reports.analytics'), false)
+                ->assertSee('Case profiles')
+                ->assertSee('Below threshold')
+                ->assertSeeInOrder(['1', 'eligible YTD FIR submissions'])
+                ->assertSee(route('reports.case-profiles'), false)
+                ->assertSee(route('reports.case-profiles', ['view' => 'complexity']), false)
+                ->assertDontSee('Profile 1');
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    public function test_active_cases_table_is_capped_at_ten_and_ordered_by_earliest_deadline(): void
+    {
+        CarbonImmutable::setTestNow('2026-06-15');
+
+        try {
+            $investigator = User::factory()->investigator()->create();
+
+            $urgent = CaseModel::factory()->assignedTo($investigator)->create([
+                'docket_no' => 'CHR-VIII-2026-0001',
+                'status' => CaseModel::STATUS_DOCKETED,
+                'is_torture_case' => false,
+            ]);
+            CaseTimeline::factory()->docketedOn('2026-04-01')->create(['case_id' => $urgent->id]);
+
+            $dueSoon = CaseModel::factory()->assignedTo($investigator)->create([
+                'docket_no' => 'CHR-VIII-2026-0002',
+                'status' => CaseModel::STATUS_DOCKETED,
+                'is_torture_case' => false,
+            ]);
+            CaseTimeline::factory()->docketedOn('2026-05-25')->create(['case_id' => $dueSoon->id]);
+
+            for ($i = 3; $i <= 11; $i++) {
+                $case = CaseModel::factory()->assignedTo($investigator)->create([
+                    'docket_no' => sprintf('CHR-VIII-2026-%04d', $i),
+                    'status' => CaseModel::STATUS_DOCKETED,
+                    'is_torture_case' => false,
+                ]);
+                CaseTimeline::factory()->docketedOn('2026-06-10')->create(['case_id' => $case->id]);
+            }
+
+            $untracked = CaseModel::factory()->assignedTo($investigator)->create([
+                'docket_no' => 'CHR-VIII-2026-9999',
+                'status' => CaseModel::STATUS_DOCKETED,
+            ]);
+
+            $this->actingAs($investigator)
+                ->get('/home')
+                ->assertOk()
+                ->assertSee('Showing 10 of 12')
+                ->assertSeeInOrder([$urgent->docket_no, $dueSoon->docket_no])
+                ->assertDontSee($untracked->docket_no);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
     }
 
     public function test_an_investigator_with_no_active_cases_sees_the_empty_state(): void
@@ -110,7 +225,8 @@ class InvestigatorDashboardTest extends TestCase
         $this->actingAs($investigator)
             ->get('/home')
             ->assertOk()
-            ->assertSee($case->docket_no);
+            ->assertSee($case->docket_no)
+            ->assertSee('Untracked');
     }
 
     public function test_a_supervisor_gets_their_own_dashboard_instead_of_this_one(): void

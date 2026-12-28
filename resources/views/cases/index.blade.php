@@ -154,17 +154,43 @@
                                                data-drawer-docket="{{ $case->docket_no }}"
                                                data-drawer-title="{{ $case->case_title }}"
                                            @endif>
-                                            <span class="case-folder__icon">@include('partials.icon', ['name' => 'folder'])</span>
+                                            <span class="case-folder__top">
+                                                <span class="case-folder__icon" aria-hidden="true">@include('partials.icon', ['name' => 'folder'])</span>
+                                                @if (Auth::user()->isSupervisor())
+                                                    @php($investigator = $case->investigator)
+                                                    <span @class(['case-folder__assignee', 'case-folder__assignee--unassigned' => ! $investigator])
+                                                          @if ($investigator) title="{{ __('Investigator: :name', ['name' => $investigator->full_name]) }}" @endif>
+                                                        @if ($investigator)
+                                                            <span class="case-folder__avatar case-folder__avatar--{{ $investigator->id % 6 }}" aria-hidden="true">{{ $investigator->initials }}</span>
+                                                            <span class="case-folder__assignee-name">
+                                                                <span class="visually-hidden">{{ __('Investigator') }}: </span>{{ $investigator->full_name }}
+                                                            </span>
+                                                        @else
+                                                            <span class="case-folder__assignee-name text-muted">
+                                                                <span class="visually-hidden">{{ __('Investigator') }}: </span>{{ __('Unassigned') }}
+                                                            </span>
+                                                        @endif
+                                                    </span>
+                                                @endif
+                                            </span>
                                             <span class="case-folder__docket">{{ $case->docket_no }}</span>
                                             <span class="case-folder__title">{{ $case->case_title }}</span>
-                                            <span>@include('cases.partials.status-badge', ['status' => $case->status])</span>
-                                            <span class="small text-body">{{ __('Year grouping') }}: {{ $case->docket_phase ?? '—' }}</span>
-                                            <span class="small text-body">{{ __('Docketed') }}: {{ $case->timeline?->date_of_docket?->format('d M Y') ?? '—' }}</span>
-                                            <span class="small text-body">{{ __('Complexity') }}: {{ $case->complexity_weight }}/5</span>
-                                            @if (Auth::user()->isSupervisor())
-                                                <span class="small text-body">{{ __('Investigator') }}: {{ $case->investigator?->full_name ?? '—' }}</span>
-                                            @endif
-                                            @if ($classification === 'unknown')<span class="small mt-2">{{ __('Review classification') }}</span>@endif
+                                            <span class="case-folder__status">@include('cases.partials.status-badge', ['status' => $case->status])</span>
+                                            <span class="case-folder__meta">
+                                                <span class="case-folder__meta-row">
+                                                    <span class="case-folder__meta-label">{{ __('Year grouping') }}</span>
+                                                    <span class="case-folder__meta-value">{{ $case->docket_phase ?? '—' }}</span>
+                                                </span>
+                                                <span class="case-folder__meta-row">
+                                                    <span class="case-folder__meta-label">{{ __('Docketed') }}</span>
+                                                    <span class="case-folder__meta-value">{{ $case->timeline?->date_of_docket?->format('d M Y') ?? '—' }}</span>
+                                                </span>
+                                                <span class="case-folder__meta-row">
+                                                    <span class="case-folder__meta-label" aria-hidden="true">{{ __('Complexity') }}</span>
+                                                    <span class="case-folder__meta-value case-folder__complexity">@include('cases.partials.weight-meter', ['weight' => $case->complexity_weight])</span>
+                                                </span>
+                                            </span>
+                                            @if ($classification === 'unknown')<span class="case-folder__action small">{{ __('Review classification') }}</span>@endif
                                         </a>
                                     </li>
                                 @endforeach
