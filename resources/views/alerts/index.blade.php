@@ -8,13 +8,42 @@
     $user = Auth::user();
     $officeWide = $user->isSupervisor();
     $tableColumn = $officeWide ? 'd-none d-md-table-cell' : '';
+    $investigatorFilters = $investigatorFilters ?? [];
+    $urgencyFilters = $urgencyFilters ?? [];
     $baseFilterQuery = array_filter([
-        'investigator_id' => $investigatorFilter,
+        'investigator_id' => $investigatorFilters !== [] ? $investigatorFilters : null,
     ], fn ($v) => $v !== null);
 
-    $overdueActive = $calendarMonth === null && $urgencyFilter === CaseDeadlineService::STATUS_OVERDUE;
-    $dueSoonActive = $calendarMonth === null && $urgencyFilter === CaseDeadlineService::STATUS_DUE_SOON;
-    $allUrgentActive = $calendarMonth === null && $urgencyFilter === null;
+    $overdueActive = $calendarMonth === null && $urgencyFilters === [CaseDeadlineService::STATUS_OVERDUE];
+    $dueSoonActive = $calendarMonth === null && $urgencyFilters === [CaseDeadlineService::STATUS_DUE_SOON];
+    $allUrgentActive = $calendarMonth === null && $urgencyFilters === [];
+
+    $urgencyOptions = [
+        CaseDeadlineService::STATUS_OVERDUE => __('Overdue'),
+        CaseDeadlineService::STATUS_DUE_SOON => __('Due soon'),
+    ];
+    $investigatorOptions = $investigators->mapWithKeys(fn ($inv) => [(string) $inv->id => $inv->full_name])->all();
+    $alertsQuery = array_filter([
+        'view' => $calendarMonth ? 'calendar' : null,
+        'month' => $calendarMonth?->format('Y-m'),
+        'urgency' => \App\Support\MultiValueFilter::collapse($urgencyFilters),
+        'investigator_id' => \App\Support\MultiValueFilter::collapse($investigatorFilters),
+    ], static fn ($v) => $v !== null);
+    $alertChips = [];
+    foreach ($urgencyFilters as $uVal) {
+        $alertChips[] = [
+            'label' => __('Urgency'),
+            'value' => $urgencyOptions[$uVal] ?? $uVal,
+            'removeUrl' => route('alerts.index', \App\Support\MultiValueFilter::withoutValue($alertsQuery, 'urgency', $uVal)),
+        ];
+    }
+    foreach ($investigatorFilters as $invId) {
+        $alertChips[] = [
+            'label' => __('Investigator'),
+            'value' => $investigators->firstWhere('id', $invId)?->full_name ?? __('Selected investigator'),
+            'removeUrl' => route('alerts.index', \App\Support\MultiValueFilter::withoutValue($alertsQuery, 'investigator_id', (string) $invId)),
+        ];
+    }
 @endphp
 
 @section('content')
@@ -23,7 +52,7 @@
         <div class="col-12">
             @include('partials.unclassified-deadlines')
 
-            <div class="page-heading alerts-header">
+            <div class="page-heading page-heading--sticky alerts-header">
                 <div>
                     <div class="d-flex flex-wrap align-items-center gap-2">
                         <h1 class="mb-0">{{ __('Deadline Alerts') }}</h1>
@@ -130,31 +159,55 @@
                     @endif
                 </div>
 
-                @if ($officeWide && $investigators->isNotEmpty())
-                    <form method="GET" action="{{ route('alerts.index') }}" class="alerts-investigator-filter">
-                        @if ($calendarMonth)
-                            <input type="hidden" name="view" value="calendar">
-                            <input type="hidden" name="month" value="{{ $calendarMonth->format('Y-m') }}">
-                        @elseif ($urgencyFilter)
-                            <input type="hidden" name="urgency" value="{{ $urgencyFilter }}">
-                        @endif
-                        <label for="alerts-investigator" class="visually-hidden">{{ __('Filter by investigator') }}</label>
-                        <select id="alerts-investigator" name="investigator_id" class="form-select">
-                            <option value="">{{ __('All investigators') }}</option>
-                            @foreach ($investigators as $investigator)
-                                <option value="{{ $investigator->id }}" @selected($investigatorFilter === $investigator->id)>
-                                    {{ $investigator->full_name }}
-                                </option>
-                            @endforeach
-                        </select>
-                        <button type="submit" class="btn btn-outline-primary">{{ __('Filter') }}</button>
-                        @if ($investigatorFilter !== null || $urgencyFilter !== null)
-                            <a href="{{ route('alerts.index', $calendarMonth ? ['view' => 'calendar', 'month' => $calendarMonth->format('Y-m')] : []) }}"
-                               class="btn btn-link">{{ __('Clear') }}</a>
-                        @endif
-                    </form>
-                @endif
+                <form method="GET" action="{{ route('alerts.index') }}" class="alerts-multi-filter d-flex flex-wrap align-items-end gap-2">
+                    @if ($calendarMonth)
+                        <input type="hidden" name="view" value="calendar">
+                        <input type="hidden" name="month" value="{{ $calendarMonth->format('Y-m') }}">
+                    @else
+                        <div class="alerts-multi-filter__field">
+                            @include('partials.multi-select', [
+                                'id' => 'alerts-urgency',
+                                'name' => 'urgency',
+                                'label' => __('Urgency'),
+                                'placeholder' => __('All urgent'),
+                                'options' => $urgencyOptions,
+                                'selected' => $urgencyFilters,
+                            ])
+                        </div>
+                    @endif
+                    @if ($officeWide && $investigators->isNotEmpty())
+                        <div class="alerts-multi-filter__field">
+                            @include('partials.multi-select', [
+                                'id' => 'alerts-investigator',
+                                'name' => 'investigator_id',
+                                'label' => __('Investigator'),
+                                'placeholder' => __('All investigators'),
+                                'options' => $investigatorOptions,
+                                'selected' => $investigatorFilters,
+                            ])
+                        </div>
+                    @endif
+                    @if (! $calendarMonth || ($officeWide && $investigators->isNotEmpty()))
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-outline-primary">{{ __('Apply') }}</button>
+                            @if ($investigatorFilters !== [] || $urgencyFilters !== [])
+                                <a href="{{ route('alerts.index', $calendarMonth ? ['view' => 'calendar', 'month' => $calendarMonth->format('Y-m')] : []) }}"
+                                   class="btn btn-outline-secondary">{{ __('Clear') }}</a>
+                            @endif
+                        </div>
+                    @endif
+                </form>
             </div>
+
+            @if ($alertChips !== [])
+                <div class="mb-3">
+                    @include('partials.filter-summary', [
+                        'activeChips' => $alertChips,
+                        'activeFilters' => [],
+                        'clearUrl' => route('alerts.index', $calendarMonth ? ['view' => 'calendar', 'month' => $calendarMonth->format('Y-m')] : []),
+                    ])
+                </div>
+            @endif
 
             @if ($calendarMonth)
                 @include('alerts.calendar')
@@ -175,17 +228,29 @@
                 <div class="card-body">
                     @if ($rows->isEmpty())
                         @if ($rows->total() > 0)
-                            <h3 class="h6">{{ __('No results on this page') }}</h3>
-                            <p>{{ __('Results are available on another page.') }}</p>
-                            <a href="{{ route('alerts.index', request()->except('page')) }}">{{ __('Return to first page') }}</a>
-                        @elseif ($urgencyFilter !== null || $investigatorFilter !== null)
-                            <h3 class="h6">{{ __('No matching alerts') }}</h3>
-                            <p>{{ __('No deadlines match the current filter selection.') }}</p>
-                            <a href="{{ route('alerts.index') }}">{{ __('Show all urgent deadlines') }}</a>
+                            @include('partials.empty-state', [
+                                'title' => __('No results on this page'),
+                                'description' => __('Results are available on another page.'),
+                                'icon' => 'clock',
+                                'actionUrl' => route('alerts.index', request()->except('page')),
+                                'actionLabel' => __('Return to first page'),
+                            ])
+                        @elseif ($urgencyFilters !== [] || $investigatorFilters !== [])
+                            @include('partials.empty-state', [
+                                'title' => __('No matching alerts'),
+                                'description' => __('No deadlines match the current filter selection.'),
+                                'icon' => 'filter',
+                                'actionUrl' => route('alerts.index'),
+                                'actionLabel' => __('Show all urgent deadlines'),
+                            ])
                         @else
-                            <h3 class="h6">{{ __('No tracked deadlines need attention') }}</h3>
-                            <p>{{ __('No tracked obligations are overdue or due within 14 days.') }}</p>
-                            <a href="{{ route('cases.index') }}">{{ __('View cases') }}</a>
+                            @include('partials.empty-state', [
+                                'title' => __('No tracked deadlines need attention'),
+                                'description' => __('No tracked obligations are overdue or due within 14 days.'),
+                                'icon' => 'check-circle',
+                                'actionUrl' => route('cases.index'),
+                                'actionLabel' => __('View cases'),
+                            ])
                         @endif
                     @else
                         <div class="table-responsive" tabindex="0" role="region" aria-label="{{ __('Deadline alerts') }}">

@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\CaseDeadlineService;
 use App\Support\AlertsCalendar;
+use App\Support\MultiValueFilter;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -21,15 +22,20 @@ class AlertController extends Controller
             : null;
         $monthKey = $calendarMonth?->format('Y-m');
 
-        $rawUrgency = $request->query('urgency');
-        $urgencyFilter = is_string($rawUrgency) && in_array($rawUrgency, [
+        $allowedUrgencies = [
             CaseDeadlineService::STATUS_OVERDUE,
             CaseDeadlineService::STATUS_DUE_SOON,
-        ], true) ? $rawUrgency : null;
+        ];
+        $urgencyFilters = array_values(array_intersect(
+            MultiValueFilter::strings($request->query('urgency')),
+            $allowedUrgencies
+        ));
+        $urgencyFilter = count($urgencyFilters) === 1 ? $urgencyFilters[0] : null;
 
-        $investigatorFilter = $request->user()->isSupervisor()
-            ? filter_var($request->query('investigator_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null
-            : null;
+        $investigatorFilters = $request->user()->isSupervisor()
+            ? MultiValueFilter::positiveInts($request->query('investigator_id'))
+            : [];
+        $investigatorFilter = count($investigatorFilters) === 1 ? $investigatorFilters[0] : null;
 
         $investigators = $request->user()->isSupervisor()
             ? User::query()
@@ -42,7 +48,7 @@ class AlertController extends Controller
         $cases = CaseModel::query()
             ->visibleTo($request->user())
             ->active()
-            ->when($investigatorFilter !== null, fn ($query) => $query->where('investigator_id', $investigatorFilter))
+            ->when($investigatorFilters !== [], fn ($query) => $query->whereIn('investigator_id', $investigatorFilters))
             ->with(['timeline', 'investigator'])
             ->get();
 
@@ -73,7 +79,7 @@ class AlertController extends Controller
             $counts[$status]++;
 
             if ($calendarMonth === null && $status !== CaseDeadlineService::STATUS_ON_TRACK) {
-                if ($urgencyFilter === null || $status === $urgencyFilter) {
+                if ($urgencyFilters === [] || in_array($status, $urgencyFilters, true)) {
                     $rows[] = ['case' => $case, 'milestone' => $driver];
                 }
             }
@@ -96,7 +102,9 @@ class AlertController extends Controller
             'untrackedCount' => $untracked,
             'unclassifiedCount' => $cases->whereNull('is_torture_case')->count(),
             'urgencyFilter' => $urgencyFilter,
+            'urgencyFilters' => $urgencyFilters,
             'investigatorFilter' => $investigatorFilter,
+            'investigatorFilters' => $investigatorFilters,
             'investigators' => $investigators,
         ];
 

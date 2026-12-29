@@ -16,12 +16,6 @@
         <div class="col-12">
             @include('partials.unclassified-deadlines')
 
-            @if (session('status'))
-                <div class="alert alert-success" role="alert">
-                    {{ session('status') }}
-                </div>
-            @endif
-
             <div class="identity-bar identity-bar--highlighted mb-4">
                 <div class="identity-bar__heading d-flex flex-wrap justify-content-between align-items-start gap-3">
                     <div class="d-flex align-items-center gap-3">

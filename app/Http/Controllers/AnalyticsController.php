@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\CaseAnalyticsService;
 use App\Services\CaseDeadlineService;
 use App\Services\CaseProfileService;
+use App\Support\MultiValueFilter;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Support\Renderable;
 use Illuminate\Http\Request;
@@ -36,7 +37,10 @@ class AnalyticsController extends Controller
         if ($officeWide) {
             $rawInvestigator = $request->query('investigator_id');
             $input['investigator_id'] = $rawInvestigator === '' ? null : $rawInvestigator;
-            $rules['investigator_id'] = ['bail', 'nullable', 'integer', Role::investigatorRule()];
+            $rules['investigator_id'] = ['nullable', MultiValueFilter::eachItemRule(
+                ['bail', 'integer', Role::investigatorRule()],
+                __('investigator')
+            )];
         }
 
         $validated = Validator::make($input, $rules, [], [
@@ -45,20 +49,21 @@ class AnalyticsController extends Controller
             'investigator_id' => __('investigator'),
         ])->validate();
 
-        $investigatorId = $officeWide && isset($validated['investigator_id'])
-            ? (int) $validated['investigator_id']
-            : null;
+        $investigatorIds = $officeWide
+            ? MultiValueFilter::positiveInts($validated['investigator_id'] ?? [])
+            : [];
+        $investigatorId = count($investigatorIds) === 1 ? $investigatorIds[0] : null;
 
         $periodFrom = CarbonImmutable::parse($validated['from']);
         $periodTo = CarbonImmutable::parse($validated['to']);
         $relations = ['timeline:case_id,date_of_docket,date_fir_submitted,fir_snapshot_complexity,fir_snapshot_victims_count,fir_snapshot_respondents_count,fir_snapshot_complainants_count'];
-        if ($officeWide && $investigatorId === null) {
+        if ($officeWide && count($investigatorIds) !== 1) {
             $relations[] = 'investigator:id,first_name,last_name';
         }
 
         $cases = DB::transaction(fn () => CaseModel::query()
             ->visibleTo($request->user())
-            ->when($investigatorId !== null, fn ($query) => $query->where('investigator_id', $investigatorId))
+            ->when($investigatorIds !== [], fn ($query) => $query->whereIn('investigator_id', $investigatorIds))
             ->whereHas('timeline', fn ($timeline) => $timeline
                 ->where('date_fir_submitted', '>=', CaseDeadlineService::inclusiveStartDate($validated['from']))
                 ->where('date_fir_submitted', '<', CaseDeadlineService::exclusiveEndDate($validated['to'])))
@@ -76,12 +81,17 @@ class AnalyticsController extends Controller
                 ->get()
             : collect();
 
-        $selectedInvestigator = $investigatorId !== null
-            ? ($investigators->firstWhere('id', $investigatorId) ?? User::query()->select(['id', 'first_name', 'last_name'])->find($investigatorId))
-            : null;
-        if ($selectedInvestigator !== null && ! $investigators->contains('id', $selectedInvestigator->id)) {
-            $investigators = $investigators->push($selectedInvestigator);
+        foreach ($investigatorIds as $selectedId) {
+            if (! $investigators->contains('id', $selectedId)) {
+                $missing = User::query()->select(['id', 'first_name', 'last_name'])->find($selectedId);
+                if ($missing !== null) {
+                    $investigators = $investigators->push($missing);
+                }
+            }
         }
+        $selectedInvestigator = $investigatorId !== null
+            ? $investigators->firstWhere('id', $investigatorId)
+            : null;
 
         $rawView = $request->query('view');
         $viewMode = is_string($rawView) && in_array($rawView, ['profiles', 'complexity'], true)
@@ -98,6 +108,7 @@ class AnalyticsController extends Controller
             'from' => $validated['from'],
             'to' => $validated['to'],
             'investigatorId' => $investigatorId,
+            'investigatorIds' => $investigatorIds,
             'investigators' => $investigators,
             'selectedInvestigator' => $selectedInvestigator,
             'viewMode' => $viewMode,

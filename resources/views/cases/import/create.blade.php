@@ -8,6 +8,8 @@
         <div class="col-md-9 import-help">
             <div class="page-heading"><h1>{{ __('Import cases') }}</h1></div>
 
+            @include('partials.import-stepper', ['step' => 1])
+
             @if ($errors->any())
                 <div class="alert alert-danger" role="alert">
                     <h2 class="h6">{{ __('The file could not be processed') }}</h2>
@@ -39,16 +41,18 @@
 
                         @if (auth()->user()->isSupervisor())
                             <div class="mb-3">
-                                <label for="investigator_id" class="form-label">{{ __('Fallback investigator (optional)') }}</label>
-                                <select id="investigator_id" name="investigator_id" class="form-select @error('investigator_id') is-invalid @enderror" aria-describedby="investigator-help @error('investigator_id') investigator-error @enderror" @error('investigator_id') aria-invalid="true" @enderror>
-                                    <option value="">{{ __('Use investigator from file') }}</option>
-                                    @foreach ($investigators as $investigator)
-                                        <option value="{{ $investigator->id }}" @selected(old('investigator_id') == $investigator->id)>{{ $investigator->full_name }} ({{ $investigator->username }})</option>
-                                    @endforeach
-                                </select>
-                                @error('investigator_id')
-                                    <span id="investigator-error" class="invalid-feedback" role="alert">{{ $message }}</span>
-                                @enderror
+                                <div class="form-floating">
+                                    <select id="investigator_id" name="investigator_id" class="form-select @error('investigator_id') is-invalid @enderror" aria-describedby="investigator-help @error('investigator_id') investigator-error @enderror" @error('investigator_id') aria-invalid="true" @enderror>
+                                        <option value="">{{ __('Use investigator from file') }}</option>
+                                        @foreach ($investigators as $investigator)
+                                            <option value="{{ $investigator->id }}" @selected(old('investigator_id') == $investigator->id)>{{ $investigator->full_name }} ({{ $investigator->username }})</option>
+                                        @endforeach
+                                    </select>
+                                    <label for="investigator_id">{{ __('Fallback investigator (optional)') }}</label>
+                                    @error('investigator_id')
+                                        <span id="investigator-error" class="invalid-feedback" role="alert">{{ $message }}</span>
+                                    @enderror
+                                </div>
                                 <div id="investigator-help" class="form-text">{{ __('Used only when the file leaves the investigator blank. A name in the file must match an eligible account; this selection does not override it.') }}</div>
                             </div>
                         @endif

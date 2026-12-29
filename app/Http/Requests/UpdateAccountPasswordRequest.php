@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateAccountPasswordRequest extends FormRequest
@@ -17,7 +18,7 @@ class UpdateAccountPasswordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => User::passwordRules(),
         ];
     }
 }

@@ -11,11 +11,13 @@ colors:
   muted: "#596579"
 typography:
   body:
-    fontFamily: "Source Sans 3, Segoe UI, sans-serif"
+    fontFamily: "IBM Plex Sans, Segoe UI, sans-serif"
     fontSize: "1rem"
     lineHeight: 1.6
   headings:
-    fontFamily: "Manrope, Segoe UI, sans-serif"
+    fontFamily: "IBM Plex Serif, Georgia, serif"
+  mono:
+    fontFamily: "IBM Plex Mono, Consolas, monospace"
 rounded:
   control: "0.25rem"
   panel: "0.5rem"
@@ -55,10 +57,14 @@ Amber means due soon; red means overdue or danger. Soft tint badges are used
 instead of Bootstrap solid `text-bg-*` fills to avoid clashing with the navy chrome.
 Muted text is #596579; input boundaries are #8896a8.
 
-Keep locally bundled Manrope headings and Source Sans 3 body, table and control
-text, with Segoe UI/sans-serif fallbacks. No external font requests.
-Body and controls are 16px; table/supporting text is 14px; page headings 28px;
-section headings 20px. Use tabular numerals for tables and metrics.
+Keep locally bundled IBM Plex Serif page/section headings (h1/h2, bold 700),
+IBM Plex Sans subheadings (h3–h6, card headers, uppercase tracked legends/table
+headers, semibold/bold) and body/control text (regular 400), and IBM Plex Mono
+for docket numbers, dates, and tabular metrics, with Georgia/Segoe UI/Consolas
+fallbacks. No external font requests.
+Body and controls are 16px; table/supporting text is 14px; page headings 32px;
+section headings 22px; subheadings 18px/15px/13px uppercase. Use tabular
+numerals for tables and metrics.
 Controls have 4px corners; panels 8px. Use subtle borders and flat fills without
 decorative gradients or card elevation. Tables use 12px cell padding.
 
@@ -133,9 +139,33 @@ checks and a separate usability review. Compare rendered pages with the approved
 reference; capture implementation into Figma when available rather than treating
 a disconnected mockup as proof of fidelity.
 
-Preserve the Laravel/Blade/Bootstrap/Sass/Vite stack. Dark mode, new filters,
+Preserve the Laravel/Blade/Bootstrap/Sass/Vite stack. Dark mode,
 deadline previews, timeline visualizations and a framework migration are outside
 this redesign. Schema, authorization, auditing, WCS and statutory arithmetic do
 not change. Preserve the dedicated assigned-investigator closure action described
 in [AGENTS.md](AGENTS.md#data-and-business-rules). Ordinary edits cannot cross
 the `Closed` boundary.
+
+## Approved UI refinements — December 2026
+
+- **Typography hierarchy:** Locally bundled IBM Plex Serif (headings), IBM Plex
+  Sans (subheadings/body/controls), and IBM Plex Mono (docket codes/data).
+- **Toast notifications:** Bottom-right toast stack replacing page-top flash
+  banners (hover/focus pauses timers, reading-speed duration 4–12s, stacked deck
+  at 2+ with fan-out on hover/focus, duplicate count badge, persistent error
+  toasts until dismissed, and automatic clearance above sticky form bars).
+  Persistent domain notices and inline field validation remain on the page.
+- **Forms & controls:** Floating labels on full-page and modal forms (date
+  labels stay lifted inside the box; compact inline table inputs and file
+  inputs remain standard), segmented toggle pills for torture classification
+  (`Yes | No` unselected default on intake; `Unknown | Yes | No` on edit), an
+  interactive 5-segment cumulative bar picker for Complexity Weight (1→5
+  navy/blue tonal progression aligned with the read-only `.weight-meter`,
+  unselected default on intake), pill switches for binary flags, live password
+  requirement checklist + eye toggles matching backend password rules, and an
+  Admin Reset Password modal.
+- **Progress, navigation & filters:** Clickable sticky section progress tracker
+  and sticky bottom Save bar on long case forms, 3-step stepper on Bulk Import,
+  sticky header actions on list/detail screens, multi-select filter dropdowns
+  with stacked removable filter chips, and a unified empty-state component with
+  smooth collapse/fade replacement on dynamic lists.

@@ -116,8 +116,8 @@ class AuthenticationTest extends TestCase
             'last_name' => 'Dela Cruz',
             'office_region' => 'CHR Region VIII',
             'role_id' => $role->id,
-            'password' => 'secret-password',
-            'password_confirmation' => 'secret-password',
+            'password' => 'Secret-Password1!',
+            'password_confirmation' => 'Secret-Password1!',
         ]);
 
         $response->assertRedirect('/login');
@@ -148,8 +148,8 @@ class AuthenticationTest extends TestCase
             'last_name' => 'Dela Cruz',
             'office_region' => 'CHR Region VIII',
             'role_id' => $admin->id,
-            'password' => 'secret-password',
-            'password_confirmation' => 'secret-password',
+            'password' => 'Secret-Password1!',
+            'password_confirmation' => 'Secret-Password1!',
         ])->assertSessionHasErrors('role_id');
 
         $this->assertGuest();
@@ -167,8 +167,8 @@ class AuthenticationTest extends TestCase
             'last_name' => 'Dela Cruz',
             'office_region' => 'CHR Region VIII',
             'role_id' => $role->id,
-            'password' => 'secret-password',
-            'password_confirmation' => 'secret-password',
+            'password' => 'Secret-Password1!',
+            'password_confirmation' => 'Secret-Password1!',
         ])->assertSessionHasErrors('username');
 
         $this->assertGuest();

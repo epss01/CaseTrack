@@ -1,4 +1,7 @@
 import { Modal, Tooltip } from 'bootstrap';
+import { initComplexityPickers } from './complexity-picker';
+import { initFormProgress } from './form-progress';
+import { initPasswordControls } from './password-controls';
 
 const drawer = document.getElementById('caseDrawer');
 const backdrop = document.getElementById('caseDrawerBackdrop');
@@ -116,6 +119,9 @@ if (drawer && backdrop) {
         contentEl.querySelectorAll('[data-ui-tooltip]').forEach((control) => {
             Tooltip.getOrCreateInstance(control, { trigger: 'hover focus' });
         });
+        initFormProgress(contentEl);
+        initPasswordControls(contentEl);
+        initComplexityPickers(contentEl);
     };
 
     const activateTab = (tabName) => {
@@ -144,6 +150,17 @@ if (drawer && backdrop) {
         statusEl.replaceChildren();
         if (statusTemplate) {
             statusEl.appendChild(statusTemplate.content.cloneNode(true));
+        }
+
+        const toastTemplate = fragment.querySelector('template[data-drawer-toast-template]');
+        if (toastTemplate && window.CaseTrackToast) {
+            const toastMessage = toastTemplate.content.textContent?.trim();
+            if (toastMessage) {
+                window.CaseTrackToast.show({
+                    type: toastTemplate.dataset.toastType || 'success',
+                    message: toastMessage,
+                });
+            }
         }
 
         const targetTab = contentEl.querySelector(`[data-drawer-tab="${preferredTab}"]`) ? preferredTab : 'overview';
@@ -210,6 +227,7 @@ if (drawer && backdrop) {
             box.appendChild(link);
         }
         contentEl.appendChild(box);
+        window.CaseTrackToast?.error(message);
         box.focus();
     };
 
@@ -442,10 +460,15 @@ if (drawer && backdrop) {
             const index = Number(container.dataset.nextIndex || container.children.length);
             container.dataset.nextIndex = index + 1;
             container.insertAdjacentHTML('beforeend', template.innerHTML.replaceAll('__INDEX__', index));
-            container.closest('form')?.dispatchEvent(new Event('input', { bubbles: true }));
+            const form = container.closest('form');
+            form?.dispatchEvent(new Event('input', { bubbles: true }));
+            form?.dispatchEvent(new CustomEvent('ct:people-updated', { bubbles: true }));
             container.lastElementChild?.querySelector('input[type="text"]')?.focus();
             const empty = contentEl.querySelector(`[data-empty-group="${group}"]`);
-            if (empty) empty.hidden = true;
+            if (empty) {
+                empty.classList.remove('is-visible');
+                empty.hidden = true;
+            }
             const feedback = contentEl.querySelector('[data-people-feedback]');
             if (feedback) feedback.textContent = 'New person row added.';
             return;
@@ -455,16 +478,49 @@ if (drawer && backdrop) {
         if (remove) {
             const row = remove.closest('.party-row');
             const container = row?.parentElement;
-            if (!row || !container) return;
+            if (!row || !container || row.classList.contains('is-removing')) return;
             const group = container.dataset.rows;
-            row.remove();
-            const empty = contentEl.querySelector(`[data-empty-group="${group}"]`);
-            if (empty) empty.hidden = container.children.length !== 0;
-            container.closest('form')?.dispatchEvent(new Event('input', { bubbles: true }));
-            contentEl.querySelector(`.add-row[data-group="${group}"]`)?.focus();
-            const feedback = contentEl.querySelector('[data-people-feedback]');
-            if (feedback) feedback.textContent = 'Unsaved person row removed.';
+            const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+            const finishRemoval = () => {
+                row.remove();
+                const empty = contentEl.querySelector(`[data-empty-group="${group}"]`);
+                const isNowEmpty = container.querySelectorAll('.party-row').length === 0;
+                if (empty) {
+                    empty.hidden = !isNowEmpty;
+                    if (isNowEmpty) {
+                        requestAnimationFrame(() => empty.classList.add('is-visible'));
+                    }
+                }
+                const form = container.closest('form');
+                form?.dispatchEvent(new Event('input', { bubbles: true }));
+                form?.dispatchEvent(new CustomEvent('ct:people-updated', { bubbles: true }));
+                const focusTarget = (isNowEmpty ? empty?.querySelector('.add-row') : null)
+                    || contentEl.querySelector(`.add-row[data-group="${group}"]`);
+                focusTarget?.focus();
+                const feedback = contentEl.querySelector('[data-people-feedback]');
+                if (feedback) feedback.textContent = 'Unsaved person row removed.';
+            };
+
+            if (reduced) {
+                finishRemoval();
+            } else {
+                row.style.maxHeight = `${row.offsetHeight}px`;
+                void row.offsetHeight;
+                row.classList.add('is-removing');
+                window.setTimeout(finishRemoval, 210);
+            }
         }
+    });
+
+    contentEl.addEventListener('change', (event) => {
+        const toggle = event.target.closest('[data-remove-toggle]');
+        if (!toggle) return;
+        const row = toggle.closest('.party-row');
+        if (!row) return;
+        row.classList.toggle('is-marked-removal', toggle.checked);
+        const notice = row.querySelector('[data-removal-notice]');
+        if (notice) notice.hidden = !toggle.checked;
+        row.closest('form')?.dispatchEvent(new CustomEvent('ct:people-updated', { bubbles: true }));
     });
 
     // Keyboard navigation between tabs (ArrowLeft / ArrowRight / Home / End).
@@ -542,7 +598,11 @@ if (drawer && backdrop) {
                 note.className = 'invalid-feedback d-block';
                 note.dataset.drawerFieldError = '1';
                 note.textContent = firstMessage;
-                const anchor = input.closest('.form-check') || input;
+                const anchor = input.closest('.ct-complexity__bars')
+                    || input.closest('.ct-segmented')
+                    || input.closest('.form-floating')
+                    || input.closest('.form-check')
+                    || input;
                 anchor.insertAdjacentElement('afterend', note);
             }
         });
