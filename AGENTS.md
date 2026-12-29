@@ -304,9 +304,15 @@ request delegation where indicated; do not spawn agents just to fill roles.
 - Use `manuscript_writer` for requested academic drafting or substantial
   revisions, not routine session summaries. Identify the current target/version
   before edits; the local July PDF is only a baseline. Provide evidence and
-  unresolved claims. Preserve EVSU/APA requirements and the distinction between
-  synthetic technical results and actual CHR evaluation. No fabricated sources,
-  participants, results, deployment claims, or case-identifying examples.
+  unresolved claims. Preserve EVSU/APA requirements, final-paper framing, and
+  the distinction between synthetic technical results and actual CHR evaluation.
+  For manuscript prose, always apply the `my-voice` skill (Academic/Manuscript
+  mode) first and run the `humanizer` skill as the final anti-AI-tell cleanup
+  pass (`my-voice` wins on intentional voice traits), while explicitly
+  overriding `humanizer`'s allowance to add unverified outside facts. Keep
+  code explanations, chat replies, and session logs under the plain-English
+  rules above. No fabricated sources, participants, results, deployment claims,
+  or case-identifying examples.
 - The researcher may prepare documentation facts; only the coordinator appends
   a session note when the user requests logging. Use Asia/Singapore dates and
   the existing note format. Keep wiki changes as proposals in that note. Do not

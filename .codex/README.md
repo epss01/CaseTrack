@@ -362,6 +362,11 @@ guide, and change checklist. Exact layout questions go back to the original EVSU
 template and outline. The July WIP PDF is a baseline, not proof of the current
 Google Doc contents; its adjacent Markdown contains metadata, not manuscript prose.
 
+For manuscript prose, the writer applies the `my-voice` skill (Academic/Manuscript
+mode) first and runs the `humanizer` skill as a final anti-AI-tell cleanup pass
+(`my-voice` takes priority on intentional voice traits, and both remain subject
+to the strict no-invented-facts rule).
+
 The writer returns:
 
 1. Proposed replacement prose.
