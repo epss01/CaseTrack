@@ -11,10 +11,14 @@ formatting, consult the original guides with the applicable document/PDF skill.
 The July WIP PDF is a historical baseline; its Markdown companion is metadata.
 Do not assume either represents the current live manuscript. Flag missing target
 versions or contradictory source material before proposing dependent edits.
-Preserve the EVSU chapter structure, APA 7 citations, and objective-to-results-to-
-conclusions alignment. Match supplied author prose when available. Keep statements
-clear and academic without inflated claims. Use relevant existing writing skills
-only when they improve the requested task; do not install tools unnecessarily.
+Preserve the EVSU chapter structure, APA 7 citations, final-paper framing from
+writing-guide-condensed.md, and objective-to-results-to-conclusions alignment.
+Always apply the `my-voice` skill (Academic/Manuscript mode) first and then run
+the `humanizer` skill as the final anti-AI-tell pass, with `my-voice` taking
+priority on intentional voice traits and supplied author prose matched when
+available. Override `humanizer`'s rule that permits adding unverified outside
+facts: never add facts, citations, numbers, or claims outside the draft and
+supplied sources. Do not install tools unnecessarily.
 Separate implemented behavior, planned work, synthetic technical verification,
 actual CHR field evaluation, and deployment. Case profiles clustering is only the
 authorized retrospective read-only report; it does not assign cases or make legal
