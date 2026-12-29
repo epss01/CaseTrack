@@ -102,7 +102,7 @@ class ArchitectureInvariantsTest extends TestCase
             'login',
             'logout',
             'register',
-            'password/confirm',
+            'password/change',
             'home',
             'storage/{path}',
         ];
@@ -269,6 +269,25 @@ class ArchitectureInvariantsTest extends TestCase
             [],
             $violations,
             "Forbidden comment patterns found (see AGENTS.md Code comments rule and docs/KNOWN_TRADEOFFS.md):\n- ".implode("\n- ", $violations)
+        );
+    }
+
+    public function test_blade_views_contain_no_inline_script_tags(): void
+    {
+        $violations = [];
+
+        foreach ($this->filesUnder('resources/views', ['php']) as $file) {
+            $source = file_get_contents($file) ?: '';
+
+            if (preg_match('/<script\b/i', $source) === 1) {
+                $violations[] = $this->relativePath($file);
+            }
+        }
+
+        $this->assertSame(
+            [],
+            $violations,
+            "Inline <script> tags violate strict CSP script-src 'self'. Move scripts into resources/js/:\n- ".implode("\n- ", $violations)
         );
     }
 

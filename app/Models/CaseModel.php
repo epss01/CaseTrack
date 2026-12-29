@@ -53,6 +53,9 @@ class CaseModel extends Model
     protected function casts(): array
     {
         return [
+            'case_title' => 'encrypted',
+            'incident_details' => 'encrypted',
+            'source_info' => 'encrypted',
             'investigator_id' => 'integer',
             'complexity_weight' => 'integer',
             'complexity_defaulted_on_import' => 'boolean',
@@ -135,28 +138,27 @@ class CaseModel extends Model
             }));
     }
 
-    /**
-     * Keep the OR group inside one closure so chained scopeVisibleTo() boundaries hold.
-     *
-     * @param  Builder<self>  $query
-     * @return Builder<self>
-     */
-    public function scopeSearch(Builder $query, ?string $term): Builder
+    public function matchesSearch(string $term): bool
     {
         if (blank($term)) {
-            return $query;
+            return true;
         }
 
-        $like = '%'.$term.'%';
+        $haystacks = [$this->docket_no, $this->case_title];
 
-        return $query->where(function (Builder $q) use ($like) {
-            $q->where('docket_no', 'like', $like)
-                ->orWhere('case_title', 'like', $like);
-
-            foreach (['victims', 'respondents', 'complainants'] as $relation) {
-                $q->orWhereHas($relation, fn (Builder $people) => $people->where('name', 'like', $like));
+        foreach (['victims', 'respondents', 'complainants'] as $relation) {
+            foreach ($this->{$relation} as $person) {
+                $haystacks[] = $person->name;
             }
-        });
+        }
+
+        foreach ($haystacks as $value) {
+            if (is_string($value) && mb_stripos($value, $term, 0, 'UTF-8') !== false) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @return BelongsTo<User, $this> */

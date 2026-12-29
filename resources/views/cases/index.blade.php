@@ -206,20 +206,11 @@
                                             <span class="case-folder__top">
                                                 <span class="case-folder__icon" aria-hidden="true">@include('partials.icon', ['name' => 'folder'])</span>
                                                 @if (Auth::user()->isSupervisor())
-                                                    @php($investigator = $case->investigator)
-                                                    <span @class(['case-folder__assignee', 'case-folder__assignee--unassigned' => ! $investigator])
-                                                          @if ($investigator) title="{{ __('Investigator: :name', ['name' => $investigator->full_name]) }}" @endif>
-                                                        @if ($investigator)
-                                                            <span class="case-folder__avatar case-folder__avatar--{{ $investigator->id % 6 }}" aria-hidden="true">{{ $investigator->initials }}</span>
-                                                            <span class="case-folder__assignee-name">
-                                                                <span class="visually-hidden">{{ __('Investigator') }}: </span>{{ $investigator->full_name }}
-                                                            </span>
-                                                        @else
-                                                            <span class="case-folder__assignee-name text-muted">
-                                                                <span class="visually-hidden">{{ __('Investigator') }}: </span>{{ __('Unassigned') }}
-                                                            </span>
-                                                        @endif
-                                                    </span>
+                                                    @include('partials.investigator-pill', [
+                                                        'investigator' => $case->investigator,
+                                                        'prefixLabel' => true,
+                                                        'class' => 'case-folder__assignee',
+                                                    ])
                                                 @endif
                                             </span>
                                             <span class="case-folder__docket">{{ $case->docket_no }}</span>
@@ -272,7 +263,7 @@
                                             <td>@include('cases.partials.weight-meter', ['weight' => $case->complexity_weight])</td>
                                             <td class="text-nowrap">{{ $case->timeline?->date_of_docket?->format('d M Y') ?? '—' }}</td>
                                             @if (Auth::user()->isSupervisor())
-                                                <td>{{ $case->investigator?->full_name }}</td>
+                                                <td>@include('partials.investigator-pill', ['investigator' => $case->investigator])</td>
                                             @endif
                                             <td class="text-end">
                                                 <a href="{{ $classification === 'unknown' ? route('cases.edit', [$case, 'classification' => 'unknown']) : route('cases.show', $case) }}"

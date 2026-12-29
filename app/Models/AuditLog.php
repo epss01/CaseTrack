@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Support\AuditLogIntegrity;
 use App\Support\MultiValueFilter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 class AuditLog extends Model
 {
@@ -68,6 +70,8 @@ class AuditLog extends Model
 
     public const ACTION_ACCOUNT_PASSWORD_RESET = 'ACCOUNT_PASSWORD_RESET';
 
+    public const ACTION_PASSWORD_CHANGED = 'PASSWORD_CHANGED';
+
     public const ACTION_RECOVERY_RECONCILED = 'RECOVERY_RECONCILED';
 
     public const ACTION_RECOVERY_WORK_QUARANTINED = 'RECOVERY_WORK_QUARANTINED';
@@ -113,6 +117,7 @@ class AuditLog extends Model
         self::ACTION_ACCOUNT_DEACTIVATED,
         self::ACTION_ACCOUNT_ROLE_CHANGED,
         self::ACTION_ACCOUNT_PASSWORD_RESET,
+        self::ACTION_PASSWORD_CHANGED,
         self::ACTION_RECOVERY_RECONCILED,
         self::ACTION_RECOVERY_WORK_QUARANTINED,
         self::ACTION_LOGIN,
@@ -135,15 +140,52 @@ class AuditLog extends Model
         'notes',
     ];
 
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'notes' => 'encrypted',
+        ];
+    }
+
     public static function record(User $user, ?CaseModel $case, string $action, ?User $target = null, ?string $notes = null): self
     {
-        return static::create([
-            'user_id' => $user->id,
-            'target_user_id' => $target?->id,
-            'case_id' => $case?->id,
-            'action_performed' => $action,
-            'notes' => $notes,
-        ]);
+        return DB::transaction(function () use ($user, $case, $action, $target, $notes): self {
+            // Serialize chain appends via the single-row lock table so concurrent writes never fork the chain.
+            $state = AuditLogIntegrity::ensureChainStateRow();
+            $timestamp = now()->format('Y-m-d H:i:s');
+            $prevHash = (string) $state->last_row_hash;
+            $rowHash = AuditLogIntegrity::computeRowHash(
+                $user->id,
+                $target?->id,
+                $case?->id,
+                $action,
+                $notes,
+                $timestamp,
+                $prevHash,
+            );
+
+            $log = new self([
+                'user_id' => $user->id,
+                'target_user_id' => $target?->id,
+                'case_id' => $case?->id,
+                'action_performed' => $action,
+                'notes' => $notes,
+            ]);
+            $log->timestamp = $timestamp;
+            $log->prev_hash = $prevHash;
+            $log->row_hash = $rowHash;
+            $log->save();
+
+            DB::table('audit_log_chain_state')
+                ->where('id', AuditLogIntegrity::CHAIN_STATE_ID)
+                ->update([
+                    'last_audit_id' => $log->id,
+                    'last_row_hash' => $rowHash,
+                ]);
+
+            return $log;
+        });
     }
 
     /**

@@ -55,7 +55,11 @@ class CaseTimelineLockingTest extends TestCase
         $this->actingAs($supervisor)->put(route('cases.timeline.update', $case), $this->timeline($case))->assertSessionHasErrors('reason');
         $this->put(route('cases.timeline.update', $case), $this->timeline($case, ['reason' => str_repeat('x', 501)]))->assertSessionHasErrors('reason');
         $this->put(route('cases.timeline.update', $case), $this->timeline($case, ['reason' => 'Coverage correction']))->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('audit_logs', ['case_id' => $case->id, 'user_id' => $supervisor->id, 'action_performed' => AuditLog::ACTION_TIMELINE_EDIT_ON_BEHALF, 'notes' => 'Coverage correction']);
+        $onBehalf = AuditLog::where('case_id', $case->id)
+            ->where('user_id', $supervisor->id)
+            ->where('action_performed', AuditLog::ACTION_TIMELINE_EDIT_ON_BEHALF)
+            ->sole();
+        $this->assertSame('Coverage correction', $onBehalf->notes);
         $this->assertDatabaseHas('audit_logs', ['case_id' => $case->id, 'action_performed' => AuditLog::ACTION_TIMELINE_UPDATE]);
     }
 

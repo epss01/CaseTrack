@@ -15,6 +15,14 @@ class Complainant extends Model
         'name',
     ];
 
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'name' => 'encrypted',
+        ];
+    }
+
     /** @return BelongsTo<CaseModel, $this> */
     public function case(): BelongsTo
     {

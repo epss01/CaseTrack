@@ -74,7 +74,7 @@
             <dl class="card-body row g-3 mb-0">
                 <div class="col-sm-6">
                     <dt class="small text-muted mb-1">{{ __('Assigned investigator') }}</dt>
-                    <dd class="mb-0 fw-semibold">{{ $case->investigator?->full_name ?? '—' }}</dd>
+                    <dd class="mb-0">@include('partials.investigator-pill', ['investigator' => $case->investigator, 'class' => 'investigator-pill--fluid'])</dd>
                 </div>
                 <div class="col-sm-6">
                     <dt class="small text-muted mb-1">{{ __('Complexity Weight') }}</dt>

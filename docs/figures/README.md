@@ -13,13 +13,20 @@ database access is performed.
 | 3.7 Protected timeline save | [SVG](3-7-activity.svg) | [PNG](3-7-activity.png) |
 | 3.8 Relational model | [SVG](3-8-erd.svg) | [PNG](3-8-erd.png) |
 
-The figures describe the current prototype. External extension approval is
-outside CaseTrack; recording a decision is an authorized case-data change.
-The +90 calendar days from docket formula remains provisional. Unknown cases
-receive no 60-day evaluation. The ERD groups fields for readability and does not
-depict Laravel infrastructure tables. Its identifiers follow current migrations;
-it replaces the obsolete `status_before_closure` field with classification and
-version fields and includes the actual-date and extension columns.
+The figures describe the core case-monitoring prototype (Stage 3 workflow
+diagrams 3.4–3.7 omit later read-only additions such as Admin backup-status
+monitoring and Case profiles; Figure 3.8 ERD was refreshed on 29 December 2026
+for current domain migrations). External extension approval is outside
+CaseTrack; recording a decision is an authorized case-data change. The +90
+calendar days from docket formula remains provisional. Unknown cases receive no
+60-day evaluation. The ERD groups fields for readability and omits Laravel
+infrastructure tables as well as the operational `submission_receipts`
+idempotency table. Its identifiers follow current domain migrations: legacy
+`users.is_staff` and obsolete `cases.status_before_closure` are removed,
+`audit_logs.user_id` is non-nullable, `cases` includes
+`complexity_defaulted_on_import`, `is_torture_case`, and `lock_version`, and
+`case_timelines` includes actual-date, extension, and FIR-time profile snapshot
+columns (`fir_snapshot_*`).
 
 The dedicated assigned-Investigator closure endpoint is depicted as implemented.
 The November 12 warning about conflicting ordinary-form wording is historical.

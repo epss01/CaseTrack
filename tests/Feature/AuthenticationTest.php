@@ -19,10 +19,25 @@ class AuthenticationTest extends TestCase
         $this->get('/login')->assertOk()->assertSee('Username')
             ->assertSee('autocomplete="username"', false)
             ->assertSee('autocomplete="current-password"', false)
-            ->assertSee('name="remember"', false)
+            ->assertDontSee('name="remember"', false)
             ->assertSee(route('register'), false)
             ->assertSee('Contact your administrator to reset it.')
             ->assertDontSee('/password/reset');
+    }
+
+    public function test_login_ignores_forged_remember_me_input(): void
+    {
+        $user = User::factory()->create(['username' => 'jdelacruz', 'password' => 'password', 'remember_token' => null]);
+
+        $response = $this->post('/login', [
+            'username' => 'jdelacruz',
+            'password' => 'password',
+            'remember' => '1',
+        ]);
+
+        $response->assertRedirect('/home');
+        $response->assertCookieMissing(Auth::guard('web')->getRecallerName());
+        $this->assertNull($user->fresh()->remember_token);
     }
 
     public function test_failed_sign_in_preserves_username_and_associates_the_error_with_its_field(): void
@@ -184,10 +199,12 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_email_based_password_reset_routes_are_not_registered(): void
+    public function test_email_based_password_reset_and_confirm_routes_are_not_registered(): void
     {
         $this->get('/password/reset')->assertNotFound();
         $this->get('/email/verify')->assertNotFound();
+        $this->get('/password/confirm')->assertNotFound();
+        $this->post('/password/confirm', ['password' => 'password'])->assertNotFound();
     }
 
     public function test_repeated_failed_logins_are_locked_out(): void
@@ -275,5 +292,33 @@ class AuthenticationTest extends TestCase
         $this->post('/login', ['username' => 'nonexistent', 'password' => 'wrong-password']);
 
         $this->assertDatabaseMissing('audit_logs', ['action_performed' => AuditLog::ACTION_LOGIN_LOCKOUT]);
+    }
+
+    public function test_password_spraying_across_distinct_usernames_triggers_per_ip_throttle(): void
+    {
+        $this->freezeTime();
+
+        $victim = User::factory()->create(['username' => 'spraytarget', 'password' => 'password']);
+
+        for ($i = 0; $i < 20; $i++) {
+            $this->post('/login', ['username' => "user{$i}", 'password' => 'wrong-password'])
+                ->assertSessionHasErrors('username');
+        }
+
+        // Even with valid credentials on an untouched account, the IP is throttled and audited as a lockout.
+        $this->post('/login', ['username' => $victim->username, 'password' => 'password'])
+            ->assertStatus(302)
+            ->assertSessionHasErrors('username');
+        $this->assertGuest();
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $victim->id,
+            'action_performed' => AuditLog::ACTION_LOGIN_LOCKOUT,
+        ]);
+
+        $this->travel(181)->seconds();
+
+        $this->post('/login', ['username' => $victim->username, 'password' => 'password'])
+            ->assertRedirect('/home');
+        $this->assertAuthenticatedAs($victim);
     }
 }

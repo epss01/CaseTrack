@@ -48,6 +48,28 @@ are separate. Wrong keys, tampering and truncation fail closed. Archive paths
 reject traversal, unsafe Windows names, links and reparse escapes. Plaintext and
 partial artifacts stay restricted; failures preserve previous verified generations.
 
+Live sensitive database columns (`cases.case_title`, `cases.incident_details`,
+`cases.source_info`, party PII on `victims`/`respondents`/`complainants`,
+`case_timelines.date_submitted_to`, and `audit_logs.notes`) and database sessions
+are encrypted with `APP_KEY`. Loss of `APP_KEY` outside retained encrypted backups
+makes those columns permanently unrecoverable; keep an independent escrow record of
+`APP_KEY` alongside operator key custody. When applying the initial column-encryption
+migration on an existing deployment, put the web app in maintenance mode
+(`php artisan down`) and explicitly stop or pause every running queue worker,
+scheduled task, or CLI writer that can modify these tables so no legacy process
+writes plaintext during or after backfill. Deploy the updated release, run
+`php artisan migrate`, confirm the migration and post-backfill plaintext scan
+succeed, and only then resume workers/schedules and run `php artisan up`. When rotating `APP_KEY`,
+place the prior key in `APP_PREVIOUS_KEYS`, run `php artisan casetrack:reencrypt --dry-run`
+followed by `php artisan casetrack:reencrypt`, verify application reads, and capture
+a fresh backup before removing the old key from `APP_PREVIOUS_KEYS`.
+
+Tamper-evident `audit_logs` hash chaining uses a dedicated `CASETRACK_AUDIT_HMAC_KEY`
+(required in production and decoupled from `APP_KEY` rotation). Escrow
+`CASETRACK_AUDIT_HMAC_KEY` alongside `APP_KEY`, and run
+`php artisan casetrack:verify-audit-chain` after backup restoration/reconciliation
+and after any `APP_KEY` rotation to confirm the audit chain remains unbroken.
+
 The local separate copy and alternate key location share one host. They demonstrate
 transfer integrity and alternate-location recovery, not off-host resilience or
 separate Windows identities. Office certificates/private keys, service settings,

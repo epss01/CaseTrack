@@ -61,10 +61,12 @@
                                     @foreach ($investigators as $investigator)
                                         <tr>
                                             <td>
-                                                {{ $investigator->full_name }}
-                                                @if ($loop->first && $investigators->currentPage() === 1)
-                                                    <span class="badge bg-success">{{ __('suggested') }}</span>
-                                                @endif
+                                                <div class="investigator-cell">
+                                                    @include('partials.investigator-pill', ['investigator' => $investigator])
+                                                    @if ($loop->first && $investigators->currentPage() === 1)
+                                                        <span class="badge bg-success">{{ __('suggested') }}</span>
+                                                    @endif
+                                                </div>
                                             </td>
                                             <td class="text-end">{{ $investigator->active_cases_count }}</td>
                                             <td class="text-end">{{ $investigator->active_complexity_sum ?? 0 }}</td>

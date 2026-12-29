@@ -3,6 +3,7 @@
 use App\Http\Controllers\AlertController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\BackupStatusController;
 use App\Http\Controllers\CaseController;
 use App\Http\Controllers\CaseImportController;
@@ -19,10 +20,17 @@ Route::get('/', function () {
     return redirect()->route('login');
 });
 
-// Username-only auth (no email column): email reset and verification routes stay disabled.
-Auth::routes(['reset' => false, 'verify' => false]);
+// Username-only auth (no email column): email reset, verification, and unused password-confirm routes stay disabled.
+Auth::routes(['reset' => false, 'verify' => false, 'confirm' => false]);
 
 Route::get('/home', [HomeController::class, 'index'])->name('home');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/password/change', [PasswordController::class, 'edit'])->name('password.change.edit');
+    Route::put('/password/change', [PasswordController::class, 'update'])
+        ->middleware('throttle:5,1')
+        ->name('password.change.update');
+});
 
 // Must register before Route::resource('cases', ...) so cases/{case} does not swallow cases/import.
 Route::middleware(['auth', 'role:Investigator,Supervisor'])->prefix('cases')->name('cases.')->group(function () {
