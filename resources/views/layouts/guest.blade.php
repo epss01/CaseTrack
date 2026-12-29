@@ -28,7 +28,7 @@
             </div>
         </aside>
         <main class="auth-content" id="content" tabindex="-1">
-            <div class="auth-form">
+            <div class="auth-form @yield('auth_form_class')">
                 @yield('content')
             </div>
         </main>
