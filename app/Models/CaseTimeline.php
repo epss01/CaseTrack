@@ -53,6 +53,7 @@ class CaseTimeline extends Model
             'submission_120th_day' => 'date',
             'target_date_fir' => 'date',
             'date_fir_submitted' => 'date',
+            'date_submitted_to' => 'encrypted',
             'date_extension_30_days_requested' => 'date',
             'date_submission_120th_day_rop' => 'date',
             'fir_snapshot_complexity' => 'integer',

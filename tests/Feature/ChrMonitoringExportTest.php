@@ -102,7 +102,7 @@ class ChrMonitoringExportTest extends TestCase
         $this->assertNull($sheet->getCell('P12')->getValue());
 
         $importer = new CaseImportService;
-        $parsed = $importer->parse($path);
+        $parsed = $importer->parse($path, 'xlsx');
         $result = $importer->validate($parsed, $actor);
         $this->assertCount(0, $result['ready']);
         $this->assertNotEmpty($result['errors']);

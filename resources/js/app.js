@@ -8,4 +8,5 @@ import './submission-feedback';
 import './filter-controls';
 import './worksheet-zoom';
 import './case-drawer';
+import './case-people';
 import './charts';

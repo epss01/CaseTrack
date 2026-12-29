@@ -52,12 +52,11 @@ class CaseSupervisorEditReasonTest extends TestCase
 
         $this->assertSame('Reviewed by supervisor', $case->fresh()->case_title);
 
-        $this->assertDatabaseHas('audit_logs', [
-            'user_id' => $supervisor->id,
-            'case_id' => $case->id,
-            'action_performed' => AuditLog::ACTION_EDIT_ON_BEHALF,
-            'notes' => 'Covering while the assigned investigator is on leave.',
-        ]);
+        $audit = AuditLog::where('user_id', $supervisor->id)
+            ->where('case_id', $case->id)
+            ->where('action_performed', AuditLog::ACTION_EDIT_ON_BEHALF)
+            ->sole();
+        $this->assertSame('Covering while the assigned investigator is on leave.', $audit->notes);
         $this->assertDatabaseMissing('audit_logs', [
             'case_id' => $case->id,
             'action_performed' => AuditLog::ACTION_EDIT,

@@ -33,14 +33,18 @@ class UserAccountController extends Controller
         return view('admin.users', ['users' => $users, 'roles' => $roles]);
     }
 
-    public function updateActive(Request $request, User $user)
+    public function updateActive(Request $request, User $user, AccountCredentialService $credentials)
     {
         abort_if($user->is($request->user()), 403);
 
         $validated = $request->validate(['is_active' => ['required', 'boolean']]);
 
-        DB::transaction(function () use ($request, $user, $validated) {
+        DB::transaction(function () use ($request, $user, $validated, $credentials) {
             $user->update(['is_active' => $validated['is_active']]);
+
+            if (! $validated['is_active']) {
+                $credentials->revokeSessions($user);
+            }
 
             AuditLog::record(
                 $request->user(),
@@ -55,12 +59,13 @@ class UserAccountController extends Controller
             ->with('status', __(':name updated.', ['name' => $user->full_name]));
     }
 
-    public function updateRole(UpdateAccountRoleRequest $request, User $user)
+    public function updateRole(UpdateAccountRoleRequest $request, User $user, AccountCredentialService $credentials)
     {
         abort_if($user->is($request->user()) || $user->isAdmin(), 403);
 
-        DB::transaction(function () use ($request, $user) {
+        DB::transaction(function () use ($request, $user, $credentials) {
             $user->update($request->validated());
+            $credentials->revokeSessions($user);
 
             AuditLog::record($request->user(), null, AuditLog::ACTION_ACCOUNT_ROLE_CHANGED, $user);
         });

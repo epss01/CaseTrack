@@ -75,8 +75,10 @@ partials for icons, status/deadline badges, complexity meters and role-gated con
 ## Authentication
 
 A dedicated guest layout uses 45% navy identity / 55% light form at 992px and
-above, with a 400px form. At narrower widths, show a compact brand header and
-single-column form. Registration uses the same layout and may scroll naturally.
+above, with a `400px` (`25rem`) sign-in form and a wider `512px` (`32rem`,
+`.auth-form--wide`) registration form organized into grouped two-column fieldsets
+(`Staff & office`, `Sign-in credentials`). At narrower widths, show a compact
+brand header and single-column form that scrolls naturally.
 Preserve password-manager autocomplete, password paste, password visibility,
 remember-me, old username, actual validation/lockout messages and registration.
 Explain shared-workstation remember-me use and administrator password resets.
@@ -85,7 +87,9 @@ Never show invented remaining attempts or lockout durations.
 ## Workspace and case workflow
 
 Use labeled navy top navigation, gold CT mark, role-specific destinations,
-far-right identity/role/logout, and a labeled Menu below the expanded breakpoint.
+a far-right initials avatar dropdown (`avatar-initials--nav`) housing full name,
+role, and Logout on desktop (with inline name/role inside the collapsed menu
+below `lg`), and a labeled Menu below the expanded breakpoint.
 Investigators see Dashboard, Cases, Alerts and Reports; supervisors also see
 Workload. Admins see Dashboard, Registrations, Accounts, Audit Log and Backup status.
 Backup status is read-only. Keep capture, verified-copy and accepted-restore
@@ -93,15 +97,26 @@ outcomes separate. Show missing/stale results and operator follow-up plainly;
 include no operation buttons or sensitive information.
 Import remains contextual to Cases. Backend middleware and policies enforce access.
 
-Dashboard and Alerts banners use a navy identity header with white text and
-contrast-safe actions above a white count strip. Highlight active caseload in
-slate, overdue in red and due soon in amber using the existing status pairs.
-Keep light-outline controls within the navy header. Maintain existing metrics.
+Role dashboards (`/home`) use a navy `.identity-bar--highlighted` header with
+white text and contrast-safe actions above a four-tile urgency KPI strip,
+followed by a YTD Analytics snapshot, a Case profiles entry card, and
+role-specific panels (active urgency queue, Supervisor workload overview, or
+Admin pending registrations, audit summary, and sanitized backup status).
+Alerts (`/alerts`) uses a light sticky page heading (`page-heading--sticky`)
+with a role pill above a four-column clickable triage KPI strip (`Overdue`,
+`Due soon`, `On track`, and `Untracked`/total) and multi-select filters.
+Highlight active caseload in slate, overdue in red and due soon in amber using
+the existing status pairs. Keep light-outline controls within navy headers.
 Use container-wide (1400px cap, responsive side padding) for tables/dashboards
 and a centered container for forms. Filters retain visible labels and wrap.
 
-Case details use inline Details, People and Timeline jump links. On screens
-1200px and wider, place details/people beside the timeline; stack them below.
+Cases open as a polished folder grid (investigator initials pills, 5-bar
+complexity meters, four-hue status badges) with a List toggle and a slide-over
+**Case drawer** (`cases/partials/drawer.blade.php`, `drawer-show.blade.php`,
+`resources/js/case-drawer.js`) supporting prev/next stepping, maximize, focus
+trapping, and embedded edits. Full-page Case details use inline Details, People
+and Timeline jump links. On screens 1200px and wider, place details/people
+beside the timeline; stack them below.
 Retain every party and timeline field, supervisor edit reasons, optimistic locking,
 and dedicated assigned-investigator closure confirmation. Intake/edit use named
 field groups. Do not calculate deadlines in views or browser code.
@@ -119,11 +134,16 @@ server-calculated values and accessible textual summaries.
 ## Accessibility and verification
 
 Analytics leads with a navy Clearance Rate panel and a secondary Disposition Time
-panel, followed by supporting period counts. Retain zero-based received/resolved
-bars. A two-slice pie shows resolved-during-period versus pending-at-period-end
-counts, with an explicit denominator and visible count/percentage legend. Exclude
-earlier resolutions and show an empty message instead of a zero-total pie.
-Clearance Rate can exceed 100% and must never be represented as a pie or capped.
+panel, followed by supporting period counts. Chart.js (`resources/js/charts.js`)
+renders zero-based horizontal received/resolved bars and a two-slice doughnut
+chart showing resolved-during-period versus pending-at-period-end counts, with
+an explicit denominator, visible count/percentage legend, and pure-CSS/SVG
+no-JS fallbacks (`.ct-chart-fallback`). Exclude earlier resolutions and show an
+empty message instead of a zero-total chart. Clearance Rate can exceed 100% and
+must never be represented as a pie/doughnut or capped. Case profiles pairs
+three Profile Overview cards with a common-axis Chart.js FIR-duration range
+chart (min–max bars, median dots, cohort-average and 120-day reference lines,
+plus a pure-CSS fallback) and a `By complexity (1–5)` toggle/fallback view.
 
 Target WCAG 2.1 AA: 4.5:1 normal text, 3:1 large text/control boundaries, visible
 keyboard focus, logical headings and explicit labels. Icons beside labels are
@@ -139,7 +159,7 @@ checks and a separate usability review. Compare rendered pages with the approved
 reference; capture implementation into Figma when available rather than treating
 a disconnected mockup as proof of fidelity.
 
-Preserve the Laravel/Blade/Bootstrap/Sass/Vite stack. Dark mode,
+Preserve the Laravel/Blade/Bootstrap/Sass/Vite/Chart.js stack. Dark mode,
 deadline previews, timeline visualizations and a framework migration are outside
 this redesign. Schema, authorization, auditing, WCS and statutory arithmetic do
 not change. Preserve the dedicated assigned-investigator closure action described

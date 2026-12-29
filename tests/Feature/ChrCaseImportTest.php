@@ -140,7 +140,7 @@ class ChrCaseImportTest extends TestCase
         $upload = $this->workbook(function ($sheet, $book) {
             $book->createSheet()->setCellValue('A1', 'Not the active worksheet');
         });
-        $rows = (new CaseImportService)->parse($upload->getPathname());
+        $rows = (new CaseImportService)->parse($upload->getPathname(), $upload->getClientOriginalExtension());
         $this->assertCount(1, $rows);
         $this->assertSame('8888', $rows[0]['docket_no']);
     }

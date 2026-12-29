@@ -8,7 +8,9 @@ use App\Models\CaseModel;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\CaseImportService;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -36,17 +38,26 @@ class CaseImportController extends Controller
     {
         $upload = $request->file('file');
         if ($this->ownsStagedFile($request)) {
-            Storage::delete(session('case_import.path'));
+            Storage::disk('local')->delete(session('case_import.path'));
         }
         session()->forget('case_import');
         $fallback = $request->filled('investigator_id') ? $request->integer('investigator_id') : null;
         $previewId = (string) Str::uuid();
-        $path = $upload->storeAs('imports', "user-{$request->user()->id}-{$previewId}.".strtolower($upload->getClientOriginalExtension()));
+        $extension = strtolower($upload->getClientOriginalExtension());
+        $path = "imports/user-{$request->user()->id}-{$previewId}.{$extension}.enc";
+        $rawContents = file_get_contents($upload->getRealPath());
+
+        if ($rawContents === false) {
+            return back()->withErrors(['file' => __('The uploaded file could not be read.')])
+                ->withInput($request->only('investigator_id'));
+        }
+
+        Storage::disk('local')->put($path, Crypt::encryptString($rawContents));
 
         try {
-            $result = $importer->validate($importer->parse(Storage::path($path)), $request->user(), $fallback);
+            $result = $importer->validate($this->parseStagedFile($importer, $path, $extension), $request->user(), $fallback);
         } catch (\RuntimeException $e) {
-            Storage::delete($path);
+            Storage::disk('local')->delete($path);
 
             return back()->withErrors(['file' => $e->getMessage()])
                 ->withInput($request->only('investigator_id'));
@@ -55,6 +66,7 @@ class CaseImportController extends Controller
         session([
             'case_import.path' => $path,
             'case_import.id' => $previewId,
+            'case_import.extension' => $extension,
             'case_import.original_name' => $upload->getClientOriginalName(),
             'case_import.user_id' => $request->user()->id,
             'case_import.investigator_id' => $fallback,
@@ -79,7 +91,7 @@ class CaseImportController extends Controller
             abort_unless($this->ownsStagedFile($request), 403);
         }
 
-        if (! $path || ! Storage::exists($path)) {
+        if (! $path || ! Storage::disk('local')->exists($path)) {
             return redirect()->route('cases.import.create')
                 ->withErrors(['file' => __('Nothing to import — upload a file first.')]);
         }
@@ -92,9 +104,10 @@ class CaseImportController extends Controller
 
         try {
             // Re-validate on commit so docket or assignee changes since preview cannot slip through.
-            $result = $importer->validate($importer->parse(Storage::path($path)), $request->user(), $fallback);
+            $extension = $this->stagedExtension($path);
+            $result = $importer->validate($this->parseStagedFile($importer, $path, $extension), $request->user(), $fallback);
         } catch (\RuntimeException $e) {
-            Storage::delete($path);
+            Storage::disk('local')->delete($path);
             session()->forget('case_import');
 
             return redirect()->route('cases.import.create')->withErrors(['file' => $e->getMessage()]);
@@ -157,7 +170,7 @@ class CaseImportController extends Controller
         });
 
         DB::afterCommit(function () use ($path) {
-            Storage::delete($path);
+            Storage::disk('local')->delete($path);
             session()->forget('case_import');
         });
 
@@ -181,8 +194,48 @@ class CaseImportController extends Controller
         return is_string($id) && Str::isUuid($id)
             && session('case_import.user_id') === $request->user()->id
             && in_array(session('case_import.path'), array_map(
-                fn ($extension) => "imports/user-{$request->user()->id}-{$id}.{$extension}",
+                fn ($extension) => "imports/user-{$request->user()->id}-{$id}.{$extension}.enc",
                 ['csv', 'txt', 'xlsx']
             ), true);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function parseStagedFile(CaseImportService $importer, string $path, string $extension): array
+    {
+        $ciphertext = Storage::disk('local')->get($path);
+
+        if (! is_string($ciphertext) || $ciphertext === '') {
+            throw new \RuntimeException(__('The staged import file could not be read. Upload the file again.'));
+        }
+
+        try {
+            $plaintext = Crypt::decryptString($ciphertext);
+        } catch (DecryptException $e) {
+            throw new \RuntimeException(__('The staged import file could not be decrypted. Upload the file again.'), previous: $e);
+        }
+
+        $tempPath = tempnam(sys_get_temp_dir(), 'ct-import-');
+
+        if ($tempPath === false) {
+            throw new \RuntimeException(__('Temporary import storage is unavailable.'));
+        }
+
+        try {
+            @chmod($tempPath, 0600);
+            if (file_put_contents($tempPath, $plaintext) === false) {
+                throw new \RuntimeException(__('The staged import file could not be prepared for parsing.'));
+            }
+
+            return $importer->parse($tempPath, $extension);
+        } finally {
+            @unlink($tempPath);
+        }
+    }
+
+    private function stagedExtension(string $path): string
+    {
+        $withoutEnc = str_ends_with($path, '.enc') ? substr($path, 0, -4) : $path;
+
+        return strtolower(pathinfo($withoutEnc, PATHINFO_EXTENSION));
     }
 }

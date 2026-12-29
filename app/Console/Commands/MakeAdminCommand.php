@@ -21,7 +21,7 @@ class MakeAdminCommand extends Command
         $username = $this->ask('Username');
         $firstName = $this->ask('First name');
         $lastName = $this->ask('Last name');
-        $password = $this->secret('Password (min 8 characters)');
+        $password = $this->secret('Password (8-72 chars, upper/lowercase, number, symbol)');
         $passwordConfirmation = $this->secret('Confirm password');
 
         $validator = Validator::make([
@@ -34,7 +34,7 @@ class MakeAdminCommand extends Command
             'username' => ['required', 'string', 'max:255', 'regex:/^[A-Za-z0-9._-]+$/', 'unique:users'],
             'first_name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => User::passwordRules(),
         ]);
 
         if ($validator->fails()) {

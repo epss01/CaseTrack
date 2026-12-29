@@ -47,16 +47,10 @@
         @enderror
     </div>
 
-    <div class="form-check form-switch ct-switch auth-remember">
-        <input class="form-check-input" type="checkbox" role="switch" name="remember" id="remember" @checked(old('remember'))>
-        <label class="form-check-label" for="remember">{{ __('Keep me signed in on this workstation') }}</label>
-    </div>
-
     <button type="submit" class="btn btn-primary w-100">
         @include('partials.submit-label', ['label' => __('Sign in'), 'pending' => __('Signing in…')])
     </button>
 </form>
-<p class="auth-help">{{ __('On a shared workstation, leave “Keep me signed in” turned off.') }}</p>
 <p class="auth-help">{{ __('Forgot your password? Contact your administrator to reset it.') }}</p>
 <p class="auth-footer">{{ __('Need an account?') }} <a href="{{ route('register') }}">{{ __('Request access') }}</a></p>
 @endsection

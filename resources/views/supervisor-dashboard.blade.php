@@ -175,13 +175,15 @@
                                     @foreach ($workloadInvestigators as $investigator)
                                         <tr>
                                             <td>
-                                                <span class="fw-semibold">{{ $investigator->full_name }}</span>
-                                                @if ($investigator->id === $suggestedInvestigatorId)
-                                                    <span class="badge badge-soft-blue ms-1">{{ __('Suggested') }}</span>
-                                                @endif
-                                                @if (! $investigator->is_active)
-                                                    <span class="badge badge-soft-slate ms-1">{{ __('Inactive') }}</span>
-                                                @endif
+                                                <div class="investigator-cell">
+                                                    @include('partials.investigator-pill', ['investigator' => $investigator])
+                                                    @if ($investigator->id === $suggestedInvestigatorId)
+                                                        <span class="badge badge-soft-blue">{{ __('Suggested') }}</span>
+                                                    @endif
+                                                    @if (! $investigator->is_active)
+                                                        <span class="badge badge-soft-slate">{{ __('Inactive') }}</span>
+                                                    @endif
+                                                </div>
                                             </td>
                                             <td class="text-end">{{ number_format($investigator->active_cases_count) }}</td>
                                             <td class="text-end">{{ number_format($investigator->active_complexity_sum ?? 0) }}</td>

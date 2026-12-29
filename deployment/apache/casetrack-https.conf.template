@@ -20,6 +20,22 @@
     SSLCertificateFile "{{CERTIFICATE_PATH}}"
     SSLCertificateKeyFile "{{PRIVATE_KEY_PATH}}"
 
+    # Host hardening reminders (apply in httpd.conf / php.ini):
+    #   ServerTokens Prod
+    #   ServerSignature Off
+    #   expose_php = Off
+    # To keep free-text search query strings (?search=...) out of Apache access logs,
+    # log %U instead of %r:
+    #   LogFormat "%h %l %u %t \"%m %U %H\" %>s %b" casetrack_no_query
+    #   CustomLog "logs/casetrack-access.log" casetrack_no_query
+    <IfModule headers_module>
+        Header always unset X-Powered-By
+        Header always set X-Content-Type-Options "nosniff"
+        Header always set X-Frame-Options "DENY"
+        Header always set Referrer-Policy "no-referrer"
+        Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    </IfModule>
+
     RewriteEngine On
     RewriteCond %{HTTP_HOST} !^{{HOST_REGEX}}(?::{{HTTPS_PORT}})?$ [NC]
     RewriteRule ^ - [R=404,L]

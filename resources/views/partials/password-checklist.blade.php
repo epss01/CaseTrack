@@ -19,11 +19,11 @@
     <ul class="ct-password-checklist__list">
         <li class="ct-password-checklist__item" data-password-rule="length">
             <span class="ct-password-checklist__dot" aria-hidden="true"></span>
-            <span>{{ __('At least 8 characters') }}</span>
+            <span>{{ __('8–72 characters') }}</span>
         </li>
-        <li class="ct-password-checklist__item" data-password-rule="letter">
+        <li class="ct-password-checklist__item" data-password-rule="case">
             <span class="ct-password-checklist__dot" aria-hidden="true"></span>
-            <span>{{ __('At least one letter (A–Z, a–z)') }}</span>
+            <span>{{ __('Uppercase and lowercase letters') }}</span>
         </li>
         <li class="ct-password-checklist__item" data-password-rule="number">
             <span class="ct-password-checklist__dot" aria-hidden="true"></span>

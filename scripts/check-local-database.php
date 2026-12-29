@@ -28,6 +28,28 @@ try {
         || (int) $server->port !== 3307 || stripos($server->version, 'MariaDB') === false) {
         throw new RuntimeException('Port 3307 is not the expected C:/xampp MariaDB installation.');
     }
+
+    if (in_array('--check-migrations', $argv ?? [], true)) {
+        $migrator = $app->make('migrator');
+        $repository = $migrator->getRepository();
+        if (! $repository->repositoryExists()) {
+            throw new RuntimeException('Database migrations have not been run yet. Run "php artisan migrate" before opening CaseTrack.');
+        }
+
+        $paths = array_merge([$app->databasePath('migrations')], $migrator->paths());
+        $files = array_keys($migrator->getMigrationFiles($paths));
+        $pending = array_values(array_diff($files, $repository->getRan()));
+        if ($pending !== []) {
+            $count = count($pending);
+            throw new RuntimeException(sprintf(
+                'There %s %d pending database %s (%s). Run "php artisan migrate" before opening CaseTrack.',
+                $count === 1 ? 'is' : 'are',
+                $count,
+                $count === 1 ? 'migration' : 'migrations',
+                implode(', ', $pending)
+            ));
+        }
+    }
 } catch (Throwable $error) {
     // Connection exceptions can contain credentials or SQL; keep them out of the console.
     $message = get_class($error) === RuntimeException::class

@@ -1,7 +1,9 @@
 <?php
 
 use App\Console\Commands\MakeAdminCommand;
+use App\Http\Middleware\AddSecurityHeaders;
 use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Middleware\EnsurePasswordIsChanged;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\PreventDuplicateSubmissions;
 use App\Http\Middleware\PreventResponseCaching;
@@ -33,6 +35,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ])
     ->withMiddleware(function (Middleware $middleware) {
         // Run outside route/session middleware so redirects and errors are covered too.
+        $middleware->prepend(AddSecurityHeaders::class);
         $middleware->prepend(PreventResponseCaching::class);
 
         $middleware->alias([
@@ -45,7 +48,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // session from starting, so without this an already-authenticated
         // user deactivated mid-session (or rejected after somehow logging
         // in) would keep working until they logged out on their own.
-        $middleware->web(append: [EnsureAccountIsActive::class]);
+        $middleware->web(append: [
+            EnsureAccountIsActive::class,
+            EnsurePasswordIsChanged::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->report(function (Throwable $e) {

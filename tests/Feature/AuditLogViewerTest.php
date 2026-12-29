@@ -71,8 +71,9 @@ class AuditLogViewerTest extends TestCase
             });
 
         $this->assertDatabaseCount('audit_logs', 2);
-        $this->assertDatabaseHas('audit_logs', ['id' => $caseLog->id, 'case_id' => $case->id, 'notes' => $caseLog->notes]);
-        $this->assertDatabaseHas('audit_logs', ['id' => $accountLog->id, 'notes' => $accountLog->notes]);
+        $this->assertDatabaseHas('audit_logs', ['id' => $caseLog->id, 'case_id' => $case->id]);
+        $this->assertSame('Synthetic confidential case explanation', $caseLog->fresh()->notes);
+        $this->assertSame('Synthetic historical confidential note', $accountLog->fresh()->notes);
     }
 
     public function test_empty_audit_log_keeps_the_four_column_table_structure(): void

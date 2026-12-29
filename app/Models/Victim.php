@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\EncryptedNullableInt;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,6 +18,17 @@ class Victim extends Model
         'status',
         'sector',
     ];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'name' => 'encrypted',
+            'age' => EncryptedNullableInt::class,
+            'status' => 'encrypted',
+            'sector' => 'encrypted',
+        ];
+    }
 
     /** @return BelongsTo<CaseModel, $this> */
     public function case(): BelongsTo

@@ -21,18 +21,20 @@ A web-based investigation case assignment, monitoring, and reporting system for 
 
 The Case profiles report uses retrospective K-means to help investigators and
 supervisors inspect similar FIR submissions within their authorized caseload.
-The profiles describe current records for a selected period. Supervisors and
-investigators can inspect the docket records underlying each summary.
+It uses frozen FIR-time complexity and party-count snapshots when recorded
+(falling back to current records with provenance counts for pre-snapshot rows),
+offers a `By complexity (1–5)` comparison/fallback view, and lets supervisors
+and investigators inspect the docket records underlying each summary.
 
 Deterministic, rule-based deadline and workload tracking — explicitly not an AI/chatbot system and not a legal decision-making tool. The two mechanisms a generic ticketing/case-management tool wouldn't have out of the box are the Workload Capacity Score (`WCS_i = Σ C_j × (2 − P_i)`, suggesting rather than assigning cases) and assigned-investigator-controlled closure with an explicit audit event for closing or reopening.
 
 ## Operating Context
 
-Internal, non-public tool. Investigators/supervisors work from the case list and dashboard daily; timelines and status changes carry the most process weight. Admins work almost exclusively from `/admin/registrations`, `/admin/users`, and `/admin/audit-logs`, and never open a case. Deployed on-prem style (XAMPP/MySQL + Herd PHP for local dev); no email-based flows (username-only auth, no password reset via email).
+Internal, non-public tool. Investigators/supervisors work from the case list and dashboard daily; timelines and status changes carry the most process weight. Admins work from `/home`, `/admin/registrations`, `/admin/users`, `/admin/audit-logs`, and read-only `/admin/backup-status`, and never open a case. Deployed on-prem style (Windows/XAMPP Apache + MariaDB 10.4 on port 3307 and XAMPP PHP 8.4.27+ for local dev, with an optional Docker Compose setup); no email-based flows (username-only auth, no password reset via email).
 
 ## Capabilities and Constraints
 
-- Statutory deadline math (30/60/120-day) is centralized in `CaseDeadlineService`; nothing else may do date math on `case_timelines` columns (enforced by a pre-commit-style guard hook).
+- Statutory deadline math (30/60/120-day) is centralized in `CaseDeadlineService`; nothing else may do date math on `case_timelines` columns (enforced by a guard hook and `tests/Feature/ArchitectureInvariantsTest.php`).
 - Case status has a ratified four-value vocabulary: Docketed, Under investigation, For review, and Closed. Only the assigned investigator may move a case into or out of Closed.
 - Torture classification is recorded as Yes/No/Unknown. Only confirmed torture cases receive the 60-day RORP deadline; unknown classification carries an evaluation caveat. The approved prototype assumes an externally granted +30-day extension ends 90 calendar days from docketing. CaseTrack records external grants with audit notes and does not approve them; CHR validation remains required before adoption.
 - Every state-changing action on case or account data must write an `AuditLog` entry inside the same transaction; the audit trail has no diff column, so the constant name is the only record of what happened.
@@ -40,7 +42,7 @@ Internal, non-public tool. Investigators/supervisors work from the case list and
 
 ## Brand Commitments
 
-Internal government case-management tool, not consumer software. The existing palette deliberately moves away from Bootstrap's stock blue ("reads consumer-web") toward a deeper navy/blue pairing, sharper contrast-tested status colors, and softer card radii than Bootstrap defaults. See `_variables.scss` / `_casetrack.scss` — these are treated as binding until `/impeccable document` formalizes them into DESIGN.md.
+Internal government case-management tool, not consumer software. The existing palette deliberately moves away from Bootstrap's stock blue ("reads consumer-web") toward a deeper navy/blue pairing, sharper contrast-tested status colors, and softer card radii than Bootstrap defaults. See `DESIGN.md` alongside `_variables.scss` and `_casetrack.scss` for the binding tokens, typography, and component rules.
 
 ## Evidence on Hand
 
