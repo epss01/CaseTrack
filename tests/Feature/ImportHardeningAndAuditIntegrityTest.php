@@ -15,6 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -347,6 +348,72 @@ class ImportHardeningAndAuditIntegrityTest extends TestCase
         $this->assertTrue($injected);
         $this->assertTrue($result['valid']);
         $this->assertSame(2, $result['checked']);
+    }
+
+    public function test_audit_chain_migration_fails_fast_before_ddl_and_resumes_safely_after_partial_ddl(): void
+    {
+        $migration = require database_path('migrations/2026_12_30_000002_add_integrity_chain_to_audit_logs_table.php');
+        $investigator = User::factory()->investigator()->create();
+        $case = CaseModel::factory()->assignedTo($investigator)->create();
+
+        $migration->down();
+        $this->assertFalse(Schema::hasTable('audit_log_chain_state'));
+
+        $originalEnv = $this->app['env'];
+        $this->app['env'] = 'production';
+
+        try {
+            config()->set('app.audit_hmac_key', '');
+
+            try {
+                $migration->up();
+                $this->fail('Expected migration up() to fail when CASETRACK_AUDIT_HMAC_KEY is missing in production.');
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString('CASETRACK_AUDIT_HMAC_KEY must be configured in production', $e->getMessage());
+            }
+
+            // Fail-fast key check must run before creating tables or columns.
+            $this->assertFalse(Schema::hasTable('audit_log_chain_state'));
+            $this->assertFalse(Schema::hasColumn('audit_logs', 'prev_hash'));
+            $this->assertFalse(Schema::hasColumn('audit_logs', 'row_hash'));
+
+            // Simulate a previously failed MariaDB run that committed DDL before failing on backfill.
+            Schema::create('audit_log_chain_state', function ($table): void {
+                $table->unsignedTinyInteger('id')->primary();
+                $table->unsignedBigInteger('last_audit_id')->nullable();
+                $table->char('last_row_hash', 64);
+            });
+            DB::table('audit_log_chain_state')->insert([
+                'id' => AuditLogIntegrity::CHAIN_STATE_ID,
+                'last_audit_id' => null,
+                'last_row_hash' => AuditLogIntegrity::GENESIS_HASH,
+            ]);
+            Schema::table('audit_logs', function ($table): void {
+                $table->char('prev_hash', 64)->nullable();
+                $table->char('row_hash', 64)->nullable();
+            });
+            DB::table('audit_logs')->insert([
+                'user_id' => $investigator->id,
+                'target_user_id' => null,
+                'case_id' => $case->id,
+                'action_performed' => AuditLog::ACTION_CREATE,
+                'notes' => Crypt::encryptString('Pre-chain note'),
+                'timestamp' => '2026-10-05 10:00:00',
+                'prev_hash' => null,
+                'row_hash' => null,
+            ]);
+
+            config()->set('app.audit_hmac_key', 'base64:'.base64_encode(random_bytes(32)));
+
+            $migration->up();
+
+            $this->artisan('casetrack:verify-audit-chain')
+                ->assertExitCode(0)
+                ->expectsOutputToContain('1 row(s) verified');
+        } finally {
+            $this->app['env'] = $originalEnv;
+            config()->set('app.audit_hmac_key', '');
+        }
     }
 
     public function test_deployment_and_production_env_templates_include_hardening_defaults(): void
