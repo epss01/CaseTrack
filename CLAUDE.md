@@ -47,4 +47,5 @@ CaseTrack is a standalone internal web-based investigation case assignment, moni
 - Work in small increments. Run `php -d extension=php_sodium.dll vendor/bin/phpunit` (full suite including sodium-dependent tests), `composer analyse` (Larastan), and `./vendor/bin/pint --test` on changed PHP.
 - After edits under `resources/sass/` or `resources/js/`, run `npm run build` and `npm run test:js` (`tests/Feature/AssetsAreBuiltTest.php` flags stale builds).
 - For changed Blade views, run `/impeccable audit` (WCAG 2.1 AA) and `ui-ux-reviewer` (usability/workflow); consult `PRODUCT.md`, `DESIGN.md`, and `docs/maps/UI_MAP.md`.
+- Check `AGENTS.md` (`Available scripts`) before scripting deterministic tasks; use `.agents/skills/workflow-audit/SKILL.md` for workflow audits.
 - Flag assumptions about fields, rules, or unresolved product decisions rather than guessing silently.
