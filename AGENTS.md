@@ -101,6 +101,35 @@ the session note for later application.
 - The main agent writes the session log. Apply these rules there; do not add a
   separate logging agent or automatic logging hook for this preference.
 
+### Final-manuscript writing rules
+
+When drafting or revising the capstone manuscript (Chapters I–V and Appendices):
+
+- **Write as a finished final paper, never a changelog or mid-project draft.**
+  Describe the completed system as a single cohesive artifact: use simple
+  present tense for system architecture, database schema, features, and business
+  rules, and simple past tense for completed development methods, verification
+  runs, and empirical results.
+- **No previous-build or diff language.** Do not mention dropped columns,
+  schema/code migrations, or earlier versions of CaseTrack (`overhauled`,
+  `modernized`, `upgraded`, `legacy`, `removed`, `now`, `pre-snapshot`,
+  `pre-migration`, `backfill`) unless a chapter explicitly compares CaseTrack
+  against CHR's existing manual spreadsheet process. Frame nullable fields or
+  fallback paths strictly as finished-system runtime behavior.
+- **No internal engineering or git artifacts in thesis prose.** Omit git branch
+  names (`develop`, `feat/...`), commit SHAs, migration filenames, and internal
+  draft labels (`Version 4`, `reviewed build`, `for this revision`) from
+  manuscript chapters and appendices. Cite verification dates, software/runtime
+  versions, and formal instrument titles instead; keep commit hashes and
+  changelogs in the repository and vault logs.
+- **Preserve academic honesty.** Final-paper framing governs how the built
+  system is described—never fabricate field data, hide pending CHR evaluation,
+  or present unvalidated assumptions (such as the provisional 90-day extension
+  rule) as approved.
+- **Ask first when unsure.** If it is unclear whether a detail, caveat, or
+  historical transition belongs in the final manuscript, ask the user before
+  adding it.
+
 ## Project scope and stack
 
 The November 9, 2026 scope amendment permits retrospective K-means only in
