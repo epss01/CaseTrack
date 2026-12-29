@@ -8,9 +8,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->boolean('must_change_password')->default(false)->after('is_active');
-        });
+        if (! Schema::hasColumn('users', 'must_change_password')) {
+            Schema::table('users', function (Blueprint $table) {
+                $table->boolean('must_change_password')->default(false)->after('is_active');
+            });
+        }
     }
 
     public function down(): void
