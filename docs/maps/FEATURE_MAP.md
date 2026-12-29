@@ -15,22 +15,24 @@ Related maps: `docs/maps/UI_MAP.md` (screens, partials, JS, SCSS, browser checks
   - `POST /logout` (`logout`) → `Auth\LoginController@logout`
   - `GET /register` (`register`) → `Auth\RegisterController@showRegistrationForm`
   - `POST /register` → `Auth\RegisterController@register` (`throttle:5,1`, `submission:register`)
-  - `GET /password/confirm` (`password.confirm`) → `Auth\ConfirmPasswordController@showConfirmForm`
-  - `POST /password/confirm` → `Auth\ConfirmPasswordController@confirm`
+  - `GET /password/change` (`password.change.edit`) → `Auth\PasswordController@edit`
+  - `PUT /password/change` (`password.change.update`, `throttle:5,1`) → `Auth\PasswordController@update`
   - `GET /home` (`home`) → `HomeController@index`
-- **Authorization:** `guest` / `auth` controller middleware; `EnsureAccountIsActive` appended globally to `web`; `HomeController@index` dispatches by `isAdmin()`, `isSupervisor()`, `isInvestigator()`.
+- **Authorization:** `guest` / `auth` controller middleware; `EnsureAccountIsActive` and `EnsurePasswordIsChanged` appended globally to `web`; `HomeController@index` dispatches by `isAdmin()`, `isSupervisor()`, `isInvestigator()`.
 - **Controllers:**
   - `app/Http/Controllers/Auth/LoginController.php`
   - `app/Http/Controllers/Auth/RegisterController.php`
-  - `app/Http/Controllers/Auth/ConfirmPasswordController.php`
+  - `app/Http/Controllers/Auth/PasswordController.php`
   - `app/Http/Controllers/HomeController.php`
-- **Services & Models:** `app/Services/CaseDeadlineService.php`, `app/Services/CaseAnalyticsService.php`, `app/Services/BackupStatusReader.php`, `app/Models/User.php`, `app/Models/Role.php`, `app/Models/CaseModel.php`, `app/Models/AuditLog.php`.
-- **Audit actions:** `ACTION_ACCOUNT_CREATED` (registration), `ACTION_LOGIN` and `ACTION_LOGIN_LOCKOUT` (via listeners in `app/Providers/AppServiceProvider.php`).
-- **Tests:** `tests/Feature/AuthenticationTest.php`, `tests/Feature/AdminDashboardTest.php`, `tests/Feature/InvestigatorDashboardTest.php`, `tests/Feature/SupervisorDashboardTest.php`, `tests/Feature/ResponseCacheControlTest.php`.
+- **Requests, Services & Models:** `app/Http/Requests/UpdateOwnPasswordRequest.php`, `app/Services/AccountCredentialService.php`, `app/Services/CaseDeadlineService.php`, `app/Services/CaseAnalyticsService.php`, `app/Services/BackupStatusReader.php`, `app/Models/User.php`, `app/Models/Role.php`, `app/Models/CaseModel.php`, `app/Models/AuditLog.php`.
+- **Audit actions:** `ACTION_ACCOUNT_CREATED` (registration), `ACTION_PASSWORD_CHANGED` (self-service password change), `ACTION_LOGIN` and `ACTION_LOGIN_LOCKOUT` (via listeners in `app/Providers/AppServiceProvider.php`).
+- **Tests:** `tests/Feature/AuthenticationTest.php`, `tests/Feature/SecurityHeadersAndPasswordLifecycleTest.php`, `tests/Feature/AdminDashboardTest.php`, `tests/Feature/InvestigatorDashboardTest.php`, `tests/Feature/SupervisorDashboardTest.php`, `tests/Feature/ResponseCacheControlTest.php`.
 - **Gotchas:**
-  - Auth is username-only (no email column, no password-reset or email-verification routes).
+  - Auth is username-only (no email column, no password-reset, email-verification, or unused `/password/confirm` routes).
+  - Persistent remember-me login is disabled on `LoginController` (shared workstations).
   - `RegisterController::registered()` logs the new pending user straight back out.
-  - `LoginController` uses Laravel's `ThrottlesLogins` (5 attempts / `$decayMinutes = 3`), not route `throttle:` middleware.
+  - `LoginController` enforces both `(username, IP)` lockout (5 attempts / 3 min via `ThrottlesLogins`) and per-IP rate limiting (20 attempts / 3 min).
+  - Admin/operator password resets set `users.must_change_password = true`, forcing `/password/change` before accessing other routes.
 
 ---
 
@@ -55,13 +57,14 @@ Related maps: `docs/maps/UI_MAP.md` (screens, partials, JS, SCSS, browser checks
   - `app/Http/Requests/UpdateCaseRequest.php`
   - `app/Http/Requests/ChangeCaseClosureRequest.php`
   - `app/Http/Requests/ReassignCaseRequest.php`
-- **Services & Models:** `app/Services/CaseDeadlineService.php`, `app/Support/AlertsCalendar.php`, `app/Models/CaseModel.php`, `app/Models/CaseTimeline.php`, `app/Models/Complainant.php`, `app/Models/Victim.php`, `app/Models/Respondent.php`, `app/Models/User.php`, `app/Models/Role.php`, `app/Models/AuditLog.php`.
+- **Services & Models:** `app/Services/CaseDeadlineService.php`, `app/Support/AlertsCalendar.php`, `app/Support/MultiValueFilter.php`, `app/Models/CaseModel.php`, `app/Models/CaseTimeline.php`, `app/Models/Complainant.php`, `app/Models/Victim.php`, `app/Models/Respondent.php`, `app/Models/User.php`, `app/Models/Role.php`, `app/Models/AuditLog.php`.
 - **Audit actions:** `ACTION_CREATE`, `ACTION_EDIT`, `ACTION_EDIT_ON_BEHALF`, `ACTION_PEOPLE_ADDED`, `ACTION_PEOPLE_UPDATED`, `ACTION_PEOPLE_REMOVED`, `ACTION_CLASSIFICATION_CHANGED`, `ACTION_CASE_CLOSED`, `ACTION_CASE_REOPENED`, `ACTION_DELETE`, `ACTION_CASE_REASSIGNED`.
-- **Tests:** `tests/Feature/CaseAccessControlTest.php`, `tests/Feature/CaseIntakeTest.php`, `tests/Feature/CaseDirectClosureTest.php`, `tests/Feature/CaseEditOptimisticLockTest.php`, `tests/Feature/CasePeopleEditingTest.php`, `tests/Feature/CaseSearchTest.php`, `tests/Feature/CaseSupervisorActionsTest.php`, `tests/Feature/CaseSupervisorEditReasonTest.php`, `tests/Feature/CaseClassificationReviewTest.php`, `tests/Feature/CaseExtensionHistoryTest.php`, `tests/Feature/CaseStatusVocabularyTest.php`.
+- **Tests:** `tests/Feature/CaseAccessControlTest.php`, `tests/Feature/CaseIntakeTest.php`, `tests/Feature/CaseDirectClosureTest.php`, `tests/Feature/CaseEditOptimisticLockTest.php`, `tests/Feature/CasePeopleEditingTest.php`, `tests/Feature/CaseSearchTest.php`, `tests/Feature/CaseSupervisorActionsTest.php`, `tests/Feature/CaseSupervisorEditReasonTest.php`, `tests/Feature/CaseClassificationReviewTest.php`, `tests/Feature/CaseExtensionHistoryTest.php`, `tests/Feature/CaseStatusVocabularyTest.php`, `tests/Feature/CaseDrawerTest.php`, `tests/Feature/CaseViewModeTest.php`, `tests/Feature/UiEnhancementsTest.php`.
 - **Gotchas:**
   - Only the assigned investigator may close or reopen via `cases.closure.update`; ordinary edits cannot cross `Closed`.
   - Optimistic locking (`lock_version`) guards `update`, `changeClosure`, `reassign`, and timeline edits.
-  - Chain `scopeSearch()` after `scopeVisibleTo()` so `OR` clauses stay grouped inside the caller's visibility boundary.
+  - `CaseController@show` returns `cases.partials.drawer-show` with `Vary: X-CaseTrack-Drawer` when `X-CaseTrack-Drawer: 1` is sent.
+  - Free-text search decrypts and filters `case_title` and party names in PHP via `CaseModel::matchesSearch()` only after `scopeVisibleTo()` and SQL structured filters narrow visible rows.
   - Cases are soft-deleted only; `destroy` uses `withTrashed()` so duplicate delete replays stay idempotent.
 
 ---
@@ -79,8 +82,10 @@ Related maps: `docs/maps/UI_MAP.md` (screens, partials, JS, SCSS, browser checks
   - `app/Services/CaseImportService.php`
 - **Models:** `app/Models/CaseModel.php`, `app/Models/CaseTimeline.php`, `app/Models/Complainant.php`, `app/Models/Victim.php`, `app/Models/Respondent.php`, `app/Models/User.php`, `app/Models/Role.php`, `app/Models/AuditLog.php`.
 - **Audit actions:** `ACTION_CREATE` (per imported case) + `ACTION_IMPORTED` (once per batch, `case_id = null`).
-- **Tests:** `tests/Feature/CaseImportTest.php`, `tests/Feature/ChrCaseImportTest.php`, `tests/Unit/CaseImportServiceTest.php`.
-- **Gotchas:** `/cases/import` routes must stay registered **before** `Route::resource('cases', ...)` so `import` is not captured as `{case}`.
+- **Tests:** `tests/Feature/CaseImportTest.php`, `tests/Feature/ChrCaseImportTest.php`, `tests/Feature/FirSnapshotAndImportDefaultTest.php`, `tests/Unit/CaseImportServiceTest.php`.
+- **Gotchas:**
+  - `/cases/import` routes must stay registered **before** `Route::resource('cases', ...)` so `import` is not captured as `{case}`.
+  - Missing/invalid imported complexity defaults to `3` and sets `cases.complexity_defaulted_on_import = true`; importing with an FIR date also freezes FIR-time snapshot columns on `case_timelines`.
 
 ---
 
@@ -96,9 +101,10 @@ Related maps: `docs/maps/UI_MAP.md` (screens, partials, JS, SCSS, browser checks
   - `app/Services/CaseDeadlineService.php`
 - **Models:** `app/Models/CaseModel.php`, `app/Models/CaseTimeline.php`, `app/Models/AuditLog.php`.
 - **Audit actions:** `ACTION_TIMELINE_UPDATE`, `ACTION_TIMELINE_EDIT_ON_BEHALF`, `ACTION_TORTURE_EXTENSION_RECORDED`, `ACTION_TORTURE_EXTENSION_RECALCULATED`, `ACTION_TORTURE_EXTENSION_REMOVED`.
-- **Tests:** `tests/Feature/CaseTimelineTest.php`, `tests/Feature/CaseTimelineLockingTest.php`, `tests/Feature/TortureExtensionTest.php`, `tests/Unit/CaseDeadlineServiceTest.php`.
+- **Tests:** `tests/Feature/CaseTimelineTest.php`, `tests/Feature/CaseTimelineLockingTest.php`, `tests/Feature/TortureExtensionTest.php`, `tests/Feature/FirSnapshotAndImportDefaultTest.php`, `tests/Unit/CaseDeadlineServiceTest.php`.
 - **Gotchas:**
   - All deadline/date arithmetic for `case_timelines` belongs exclusively in `CaseDeadlineService`.
+  - First `date_fir_submitted` capture freezes `case_timelines.fir_snapshot_*` (cleared only if `date_fir_submitted` is cleared to blank and re-entered); partial `PUT`s omitting `date_fir_submitted` preserve existing snapshots.
   - The 60-day RORP milestone applies only to confirmed torture cases (`is_torture_case === true`); an externally granted +30-day extension uses the prototype `date_of_docket + 90` calendar days assumption (still pending CHR validation).
   - `date_submitted_to` stores a recipient string, not a date.
 
@@ -113,6 +119,7 @@ Related maps: `docs/maps/UI_MAP.md` (screens, partials, JS, SCSS, browser checks
   - `app/Http/Controllers/AlertController.php`
   - `app/Services/CaseDeadlineService.php`
   - `app/Support/AlertsCalendar.php`
+  - `app/Support/MultiValueFilter.php`
 - **Models:** `app/Models/CaseModel.php`, `app/Models/CaseTimeline.php`.
 - **Audit actions:** None (read-only).
 - **Tests:** `tests/Feature/DeadlineAlertsPageTest.php`, `tests/Feature/DeadlineCalendarTest.php`, `tests/Feature/DeadlineBadgeTest.php`, `tests/Feature/UnassessableDeadlinesTest.php`.
@@ -130,7 +137,7 @@ Related maps: `docs/maps/UI_MAP.md` (screens, partials, JS, SCSS, browser checks
   - `GET /reports/analytics` (`reports.analytics`) → `AnalyticsController@index`
   - `GET /reports/analytics/case-profiles` (`reports.case-profiles`) → `AnalyticsController@caseProfiles`
 - **Authorization:** `role:Investigator,Supervisor` + `CaseModel::scopeVisibleTo()`; `reports.show` calls `$this->authorize('view', $case)`; `reports.case-profiles` calls `$this->authorize('viewAny', CaseModel::class)`.
-- **Controllers, Request & Services:**
+- **Controllers, Request, Services & Command:**
   - `app/Http/Controllers/ReportController.php`
   - `app/Http/Controllers/AnalyticsController.php`
   - `app/Http/Requests/ReportFilterRequest.php`
@@ -138,9 +145,11 @@ Related maps: `docs/maps/UI_MAP.md` (screens, partials, JS, SCSS, browser checks
   - `app/Services/ChrMonitoringExportService.php`
   - `app/Services/CaseAnalyticsService.php`
   - `app/Services/CaseProfileService.php`
+  - `app/Support/MultiValueFilter.php`
+  - `app/Console/Commands/CaseProfileSensitivityCommand.php`
 - **Models:** `app/Models/CaseModel.php`, `app/Models/User.php`, `app/Models/Role.php`, `app/Models/AuditLog.php`.
 - **Audit actions:** `ACTION_EXPORTED` (CSV and CHR Excel downloads; single insert outside a transaction with `case_id = null`). Page views are not audited.
-- **Tests:** `tests/Feature/ReportPageTest.php`, `tests/Feature/ReportExportTest.php`, `tests/Feature/CaseReportTest.php`, `tests/Feature/ChrMonitoringExportTest.php`, `tests/Feature/AnalyticsPageTest.php`, `tests/Feature/CaseProfilesPageTest.php`, `tests/Unit/CaseAnalyticsServiceTest.php`, `tests/Unit/CaseProfileServiceTest.php`.
+- **Tests:** `tests/Feature/ReportPageTest.php`, `tests/Feature/ReportExportTest.php`, `tests/Feature/CaseReportTest.php`, `tests/Feature/ChrMonitoringExportTest.php`, `tests/Feature/AnalyticsPageTest.php`, `tests/Feature/CaseProfilesPageTest.php`, `tests/Feature/CaseProfileSensitivityCommandTest.php`, `tests/Feature/FirSnapshotAndImportDefaultTest.php`, `tests/Unit/CaseAnalyticsServiceTest.php`, `tests/Unit/CaseProfileServiceTest.php`.
 - **Gotchas:**
   - Retrospective K-means is permitted **only** in the read-only Case Profiles report (`CaseProfileService`).
   - Clearance Rate can exceed 100% and must never be capped or shown as a pie chart.
@@ -188,6 +197,7 @@ Related maps: `docs/maps/UI_MAP.md` (screens, partials, JS, SCSS, browser checks
   - `app/Services/AccountCredentialService.php`
   - `app/Services/BackupStatusReader.php`
   - `app/Support/Backup/BackupStatus.php`
+  - `app/Support/MultiValueFilter.php`
 - **Models:** `app/Models/User.php`, `app/Models/Role.php`, `app/Models/AuditLog.php`.
 - **Audit actions:** `ACTION_REGISTRATION_APPROVED`, `ACTION_REGISTRATION_REJECTED`, `ACTION_ACCOUNT_ACTIVATED`, `ACTION_ACCOUNT_DEACTIVATED`, `ACTION_ACCOUNT_ROLE_CHANGED`, `ACTION_ACCOUNT_PASSWORD_RESET`.
 - **Tests:** `tests/Feature/AdminRegistrationApprovalTest.php`, `tests/Feature/AdminUserAccountTest.php`, `tests/Feature/AuditLogViewerTest.php`, `tests/Feature/BackupStatusTest.php`, `tests/Feature/WorkspaceNavigationTest.php`, `tests/Unit/BackupOperatorTest.php`, `tests/Feature/SyntheticReconciliationTest.php`.

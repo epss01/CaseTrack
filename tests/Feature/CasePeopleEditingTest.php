@@ -137,7 +137,8 @@ class CasePeopleEditingTest extends TestCase
         $supervisor = User::factory()->supervisor()->create();
         $this->actingAs($supervisor)->put(route('cases.update', $case), $remove)->assertSessionHasErrors('reason');
         $this->put(route('cases.update', $case), $remove + ['reason' => 'Correcting duplicate entry'])->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('audit_logs', ['action_performed' => AuditLog::ACTION_EDIT_ON_BEHALF, 'notes' => 'Correcting duplicate entry']);
+        $editOnBehalf = AuditLog::where('action_performed', AuditLog::ACTION_EDIT_ON_BEHALF)->sole();
+        $this->assertSame('Correcting duplicate entry', $editOnBehalf->notes);
         $this->actingAs($actor)->put(route('cases.update', $case), $this->payload($case, ['is_torture_case' => 1]))->assertSessionHasErrors('lock_version');
         $this->assertNull($case->fresh()->is_torture_case);
     }
@@ -162,7 +163,7 @@ class CasePeopleEditingTest extends TestCase
         $this->assertNull($case->fresh()->is_torture_case);
         $this->assertNotNull($victim->fresh());
         $this->assertNotSame('Must roll back', $respondent->fresh()->name);
-        $this->assertDatabaseMissing('complainants', ['name' => 'Must not persist']);
+        $this->assertSame(['Original complainant'], $case->fresh()->complainants->pluck('name')->all());
         $this->assertDatabaseMissing('audit_logs', ['case_id' => $case->id, 'action_performed' => AuditLog::ACTION_PEOPLE_REMOVED]);
     }
 }

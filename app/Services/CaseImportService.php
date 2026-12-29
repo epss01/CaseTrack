@@ -11,11 +11,17 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Validator as ValidatorFacade;
 use Illuminate\Support\Str;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
-use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Reader\Csv as CsvReader;
+use PhpOffice\PhpSpreadsheet\Reader\IReadFilter;
+use PhpOffice\PhpSpreadsheet\Reader\Xlsx as XlsxReader;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 
 class CaseImportService
 {
+    public const MAX_ROWS = 5000;
+
+    public const MAX_COLUMNS = 50;
+
     /** @var array<string, string> */
     private const CASE_COLUMNS = [
         'Docket No.' => 'docket_no',
@@ -105,18 +111,51 @@ class CaseImportService
     ];
 
     /** @return list<array<string, mixed>> */
-    public function parse(string $path): array
+    public function parse(string $path, ?string $extension = null): array
     {
+        $format = strtolower($extension ?? pathinfo($path, PATHINFO_EXTENSION));
+        $reader = $this->createExplicitReader($path, $format);
+        $exceeded = false;
+        $filter = $this->boundedReadFilter($exceeded);
+
         try {
-            $reader = IOFactory::createReaderForFile($path);
             // XLSX's data-only mode discards the merges that define CHR's headers.
             $reader->setReadDataOnly(false);
             $reader->setReadEmptyCells(false);
+            $reader->setReadFilter($filter);
             $book = $reader->load($path);
             $sheet = $book->getActiveSheet();
-            $grid = $sheet->rangeToArray('A1:'.$sheet->getHighestDataColumn().$sheet->getHighestDataRow(), null, true, false, false);
+
+            if ($exceeded) {
+                $book->disconnectWorksheets();
+
+                throw new \RuntimeException(__(
+                    'The file exceeds the maximum supported size of :rows rows and :columns columns.',
+                    ['rows' => self::MAX_ROWS, 'columns' => self::MAX_COLUMNS]
+                ));
+            }
+
+            $maxRow = min($sheet->getHighestDataRow(), self::MAX_ROWS);
+            $maxColIndex = min(Coordinate::columnIndexFromString($sheet->getHighestDataColumn()), self::MAX_COLUMNS);
+            $maxCol = Coordinate::stringFromColumnIndex(max($maxColIndex, 1));
             $merges = array_map(fn ($range) => Coordinate::rangeBoundaries($range), array_values($sheet->getMergeCells()));
+
+            // Bound merged-cell ranges before expansion so a crafted merge like A1:XFD1048576 cannot exhaust memory.
+            foreach ($merges as [[$left, $top], [$right, $bottom]]) {
+                if ($right > self::MAX_COLUMNS || $bottom > self::MAX_ROWS) {
+                    $book->disconnectWorksheets();
+
+                    throw new \RuntimeException(__(
+                        'The file exceeds the maximum supported size of :rows rows and :columns columns.',
+                        ['rows' => self::MAX_ROWS, 'columns' => self::MAX_COLUMNS]
+                    ));
+                }
+            }
+
+            $grid = $sheet->rangeToArray("A1:{$maxCol}{$maxRow}", null, true, false, false);
             $book->disconnectWorksheets();
+        } catch (\RuntimeException $e) {
+            throw $e;
         } catch (\Throwable $e) {
             throw new \RuntimeException(__('The file could not be read. Confirm it is a valid CSV or XLSX export.'), previous: $e);
         }
@@ -434,9 +473,81 @@ class CaseImportService
             }
         }
 
-        $dedupe = fn (array $items) => array_values(array_map('unserialize', array_unique(array_map('serialize', $items))));
+        $dedupe = static function (array $items): array {
+            $encoded = array_unique(array_map(
+                static fn (array $item): string => json_encode($item, JSON_THROW_ON_ERROR),
+                $items
+            ));
+
+            return array_values(array_map(
+                static fn (string $item): array => json_decode($item, true, 512, JSON_THROW_ON_ERROR),
+                $encoded
+            ));
+        };
 
         return [$dedupe($victims), $dedupe($respondents), $dedupe($complainants)];
+    }
+
+    private function createExplicitReader(string $path, string $format): CsvReader|XlsxReader
+    {
+        if (! is_file($path) || ! is_readable($path)) {
+            throw new \RuntimeException(__('The file could not be read. Confirm it is a valid CSV or XLSX export.'));
+        }
+
+        $handle = fopen($path, 'rb');
+        $head = $handle !== false ? (string) fread($handle, 4096) : '';
+        if ($handle !== false) {
+            fclose($handle);
+        }
+
+        if ($format === 'xlsx') {
+            if (! str_starts_with($head, "PK\x03\x04")) {
+                throw new \RuntimeException(__('The file does not match the expected XLSX format.'));
+            }
+
+            return new XlsxReader;
+        }
+
+        if (in_array($format, ['csv', 'txt'], true)) {
+            $trimmedHead = ltrim($head, "\xEF\xBB\xBF \t\r\n");
+
+            if (str_starts_with($head, "PK\x03\x04")
+                || str_contains($head, "\0")
+                || preg_match('/^(?:<\?xml|<!doctype|<html\b)/i', $trimmedHead) === 1) {
+                throw new \RuntimeException(__('The file does not match the expected CSV text format.'));
+            }
+
+            return new CsvReader;
+        }
+
+        throw new \RuntimeException(__('Only CSV, TXT, and XLSX import files are supported.'));
+    }
+
+    private function boundedReadFilter(bool &$exceeded): IReadFilter
+    {
+        return new class(self::MAX_ROWS, self::MAX_COLUMNS, $exceeded) implements IReadFilter
+        {
+            private bool $exceeded;
+
+            public function __construct(
+                private readonly int $maxRows,
+                private readonly int $maxColumns,
+                bool &$exceeded,
+            ) {
+                $this->exceeded = &$exceeded;
+            }
+
+            public function readCell(string $columnAddress, int $row, string $worksheetName = ''): bool
+            {
+                if ($row > $this->maxRows || Coordinate::columnIndexFromString($columnAddress) > $this->maxColumns) {
+                    $this->exceeded = true;
+
+                    return false;
+                }
+
+                return true;
+            }
+        };
     }
 
     /**
@@ -478,7 +589,7 @@ class CaseImportService
                 return null;
             }
 
-            if (strlen($value) > 1 && $value[0] === "'" && str_contains('=+-@', $value[1])) {
+            if (preg_match("/^'[\s\x00-\x1F]*[=+\-@]/", $value) === 1) {
                 $value = substr($value, 1);
             }
         }

@@ -163,7 +163,3 @@
     </div>
 </div>
 @endsection
-
-@push('scripts')
-    @include('cases.partials.people-script', ['editing' => true])
-@endpush

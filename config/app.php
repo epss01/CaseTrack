@@ -105,6 +105,9 @@ return [
         ),
     ],
 
+    // Dedicated key for tamper-evident audit_logs HMAC-SHA256 hash chaining (decoupled from APP_KEY rotation).
+    'audit_hmac_key' => env('CASETRACK_AUDIT_HMAC_KEY'),
+
     /*
     |--------------------------------------------------------------------------
     | Maintenance Mode Driver

@@ -149,6 +149,9 @@
                                         </div>
                                     </div>
                                     <hr class="dropdown-divider">
+                                    <a class="dropdown-item @if (request()->routeIs('password.change.*')) active @endif"
+                                       @if (request()->routeIs('password.change.*')) aria-current="page" @endif
+                                       href="{{ route('password.change.edit') }}">{{ __('Change password') }}</a>
                                     <form data-submit-feedback action="{{ route('logout') }}" method="POST">
                                         @csrf
 

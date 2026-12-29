@@ -15,6 +15,7 @@ use App\Support\AlertsCalendar;
 use App\Support\MultiValueFilter;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -35,7 +36,7 @@ class CaseController extends Controller
     public function index(Request $request)
     {
         $validated = $request->validate([
-            // max:255 bounds the LIKE — a trust-boundary guard, not a UX one.
+            // Bounds search input length as a trust-boundary guard.
             'search' => ['nullable', 'string', 'max:255'],
             'view' => ['nullable', 'in:folders,list'],
             'classification' => ['nullable', 'in:unknown'],
@@ -53,18 +54,38 @@ class CaseController extends Controller
         $view = $validated['view'] ?? $request->session()->get('cases_view', 'folders');
         $request->session()->put('cases_view', $view);
 
-        $cases = CaseModel::visibleTo($request->user())
-            ->search($search)
+        $query = CaseModel::visibleTo($request->user())
             ->filteredBy(['status' => $statusFilters])
             ->when($classification === 'unknown', fn ($query) => $query
                 ->whereNull('is_torture_case')
                 ->orderByRaw('CASE WHEN status = ? THEN 1 ELSE 0 END', [CaseModel::STATUS_CLOSED]))
             ->when($unassessableDeadlines, fn ($query) => $query->active()
                 ->whereDoesntHave('timeline', fn ($timeline) => $timeline->whereNotNull('date_of_docket')))
-            ->with(['investigator', 'timeline'])
-            ->latest('docket_no')
-            ->paginate(15)
-            ->withQueryString();
+            ->latest('docket_no');
+
+        if (blank($search)) {
+            $cases = $query
+                ->with(['investigator', 'timeline'])
+                ->paginate(15)
+                ->withQueryString();
+        } else {
+            // Encrypted case_title and party names cannot use SQL LIKE; filter after visibility and SQL filters.
+            $matched = $query
+                ->with(['investigator', 'timeline', 'victims', 'respondents', 'complainants'])
+                ->get()
+                ->filter(fn (CaseModel $case) => $case->matchesSearch($search))
+                ->values();
+
+            $perPage = 15;
+            $page = LengthAwarePaginator::resolveCurrentPage();
+            $cases = (new LengthAwarePaginator(
+                $matched->forPage($page, $perPage)->values(),
+                $matched->count(),
+                $perPage,
+                $page,
+                ['path' => $request->url()]
+            ))->withQueryString();
+        }
 
         $unknown = CaseModel::visibleTo($request->user())->whereNull('is_torture_case');
 

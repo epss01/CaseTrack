@@ -30,7 +30,7 @@
                                        data-drawer-title="{{ $row['case']->case_title }}">{{ $row['case']->docket_no }}</a>
                                     <span class="d-block fw-normal">{{ $row['case']->case_title }}</span>
                                 </th>
-                                @if ($officeWide)<td>{{ $row['case']->investigator?->full_name ?? '—' }}</td>@endif
+                                @if ($officeWide)<td>@include('partials.investigator-pill', ['investigator' => $row['case']->investigator])</td>@endif
                                 <td>{{ $row['milestone']['label'] }}</td>
                                 <td class="text-nowrap">{{ $row['milestone']['deadline']->format('d M Y') }}</td>
                                 <td>@include('partials.deadline-badge', ['status' => $row['milestone']['status']])</td>

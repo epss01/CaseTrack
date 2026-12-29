@@ -76,7 +76,7 @@
                     </div>
                     <div class="col-md-3">
                         <dt class="mb-2">{{ __('Assigned investigator') }}</dt>
-                        <dd class="mb-0">{{ $case->investigator?->full_name ?? '—' }}</dd>
+                        <dd class="mb-0">@include('partials.investigator-pill', ['investigator' => $case->investigator])</dd>
                     </div>
                     <div class="col-md-6">
                         <dt class="mb-2">{{ __('Next outstanding obligation') }}</dt>

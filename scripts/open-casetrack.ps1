@@ -60,11 +60,18 @@ try {
         throw 'public/hot enables the Vite development server. Stop Vite and remove the stale public/hot file, then run npm run build before using this launcher.'
     }
 
-    $serverPath = "$project\vendor\laravel\framework\src\Illuminate\Foundation\Console\../resources/server.php"
-    if (Test-Path -LiteralPath "$project\server.php") { $serverPath = "$project\server.php" }
-    # Laravel passes this router path to PHP; it identifies this checkout's listener.
+    $serverPath = "$project\vendor\laravel\framework\src\Illuminate\Foundation\resources\server.php"
+    $serverFragment = "$project\vendor\laravel\framework\src\Illuminate\Foundation"
+    if (Test-Path -LiteralPath "$project\server.php") {
+        $serverPath = "$project\server.php"
+        $serverFragment = $serverPath
+    }
+    if (-not (Test-Path -LiteralPath $serverPath -PathType Leaf)) {
+        throw "Missing: $serverPath. Complete the README setup steps before using this launcher."
+    }
+    # Match either Laravel's artisan serve router path or direct php -S for this checkout.
     $web = @(Get-Listener 8000)
-    Assert-Service $web $php $serverPath 'CaseTrack'
+    Assert-Service $web $php $serverFragment 'CaseTrack'
     $database = @(Get-Listener 3307)
     Assert-Service $database $mysql '' 'MariaDB'
 
@@ -73,7 +80,7 @@ try {
         Start-Process -FilePath $mysql -ArgumentList '--defaults-file="C:\xampp\mysql\bin\my.ini"', '--standalone' -WorkingDirectory 'C:\xampp' -WindowStyle Minimized | Out-Null
         Wait-Service 3307 $mysql '' 'MariaDB'
     }
-    $databaseCheck = Start-Process -FilePath $php -ArgumentList ('"{0}\check-local-database.php"' -f $PSScriptRoot) -WorkingDirectory $project -NoNewWindow -PassThru
+    $databaseCheck = Start-Process -FilePath $php -ArgumentList @(('"{0}\check-local-database.php"' -f $PSScriptRoot), '--check-migrations') -WorkingDirectory $project -NoNewWindow -PassThru
     try {
         # Cache the handle so Windows PowerShell retains ExitCode after a fast exit.
         $null = $databaseCheck.Handle
@@ -82,21 +89,33 @@ try {
             throw 'Local database verification timed out after 10 seconds. Check the service on port 3307.'
         }
         if ($databaseCheck.ExitCode -ne 0) {
-            throw 'Cannot verify the local XAMPP MariaDB database. Check the database message above and your .env settings.'
+            throw 'Local database preflight failed. Review the message above before opening CaseTrack.'
         }
     } finally {
         $databaseCheck.Dispose()
     }
     if (-not $web.Count) {
         Write-Host 'Starting CaseTrack...'
-        Start-Process -FilePath $php -ArgumentList ('"{0}\artisan" serve --host=127.0.0.1 --port=8000 --tries=1 --no-reload' -f $project) -WorkingDirectory $project -WindowStyle Minimized | Out-Null
-        Wait-Service 8000 $php $serverPath 'CaseTrack'
+        $serverArgs = @()
+        # Launch php -S directly because artisan serve does not forward -d flags to its worker.
+        if (Test-Path -LiteralPath 'C:\xampp\php\ext\php_opcache.dll' -PathType Leaf) {
+            $serverArgs += @(
+                '-d', 'zend_extension=php_opcache.dll',
+                '-d', 'opcache.enable=1',
+                '-d', 'opcache.enable_cli=1',
+                '-d', 'opcache.validate_timestamps=1',
+                '-d', 'opcache.revalidate_freq=0'
+            )
+        }
+        $serverArgs += @('-S', '127.0.0.1:8000', ('"{0}"' -f $serverPath))
+        Start-Process -FilePath $php -ArgumentList $serverArgs -WorkingDirectory "$project\public" -WindowStyle Minimized | Out-Null
+        Wait-Service 8000 $php $serverFragment 'CaseTrack'
     }
 
     $ready = $false
     $until = [DateTime]::UtcNow.AddSeconds(30)
     do {
-        Assert-Service @(Get-Listener 8000) $php $serverPath 'CaseTrack'
+        Assert-Service @(Get-Listener 8000) $php $serverFragment 'CaseTrack'
         try {
             $response = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 2 -MaximumRedirection 0
             $ready = $response.StatusCode -eq 200 -and $response.Content -match 'CaseTrack'

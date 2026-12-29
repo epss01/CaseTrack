@@ -10,6 +10,7 @@ use App\Services\AccountCredentialService;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Cookie\CookieValuePrefix;
+use Illuminate\Encryption\Encrypter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
@@ -429,11 +430,14 @@ try {
     acceptanceAssert(mkdir($scenarioDirectory), 'Unable to create import promotion scenario directory.');
     $importId = (string) Str::uuid();
     $id = (string) Str::uuid();
-    $path = 'imports/user-'.$actor->id.'-'.$importId.'.csv';
+    $importAppKeyRaw = random_bytes(32);
+    $importAppKey = 'base64:'.base64_encode($importAppKeyRaw);
+    $path = 'imports/user-'.$actor->id.'-'.$importId.'.csv.enc';
     $csv = "Docket No.,Title,Date of Docket,Incident Details,Victim Name,Victim Status,Victim Sector,Respondent Name,Investigator\n";
     $csv .= "SYNTHETIC-promotion-own,Synthetic,2026-01-01,Synthetic only,Synthetic,Synthetic,Synthetic,Synthetic,{$actor->username}\n";
     $csv .= "SYNTHETIC-promotion-other,Synthetic,2026-01-01,Synthetic only,Synthetic,Synthetic,Synthetic,Synthetic,{$next->username}\n";
-    acceptanceAssert(Storage::put($path, $csv), 'Unable to stage synthetic import.');
+    $encryptedCsv = (new Encrypter($importAppKeyRaw, 'AES-256-CBC'))->encryptString($csv);
+    acceptanceAssert(Storage::put($path, $encryptedCsv), 'Unable to stage synthetic import.');
     $sessionId = bin2hex(random_bytes(20));
     DB::table('sessions')->insert([
         'id' => $sessionId, 'user_id' => $actor->id, 'ip_address' => '127.0.0.1', 'user_agent' => 'Synthetic acceptance',
@@ -444,7 +448,7 @@ try {
     ]);
     $importJob = [
         'connection' => $connection, 'directory' => $scenarioDirectory,
-        'app_key' => 'base64:'.base64_encode(random_bytes(32)), 'database_session_id' => $sessionId,
+        'app_key' => $importAppKey, 'database_session_id' => $sessionId,
         'actor' => $actor->id, 'path' => '/cases/import', 'method' => 'POST',
         'payload' => ['_submission_id' => $id, '_import_id' => $importId], 'hold' => false, 'fail_audit' => false,
     ];
