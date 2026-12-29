@@ -1550,6 +1550,10 @@ a {
     max-width: 25rem;
 }
 
+.auth-form--wide {
+    max-width: 32rem;
+}
+
 .auth-heading {
     margin-bottom: 1.75rem;
 
@@ -1571,6 +1575,45 @@ a {
     border-radius: $border-radius-lg;
 }
 
+.auth-remember {
+    margin-bottom: 0.75rem;
+}
+
+.auth-section {
+    border: 0;
+    margin: 0;
+    padding: 0;
+
+    .row {
+        --bs-gutter-y: 0.75rem;
+    }
+
+    & + & {
+        margin-top: 1rem;
+
+        .auth-section__title {
+            padding-top: 1rem;
+            border-top: 1px solid $card-border-color;
+        }
+    }
+}
+
+.auth-section__title {
+    float: none;
+    width: 100%;
+    font-family: $headings-font-family;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: $casetrack-navy;
+    margin-bottom: 0.625rem;
+    padding: 0;
+}
+
+.auth-password-hint {
+    margin: 0.5rem 0 0;
+    font-size: 0.8125rem;
+}
+
 .auth-help, .auth-footer {
     font-size: 0.875rem;
     margin: 1rem 0 0;
@@ -1588,6 +1631,17 @@ a {
 .auth-footer {
     padding-top: 1.25rem;
     border-top: 1px solid $card-border-color;
+
+    a {
+        color: $casetrack-blue-text;
+        font-weight: 700;
+        text-decoration-thickness: 2px;
+        text-underline-offset: 0.2em;
+
+        &:hover, &:focus-visible {
+            color: $casetrack-navy;
+        }
+    }
 }
 
 @media (min-width: 992px) {

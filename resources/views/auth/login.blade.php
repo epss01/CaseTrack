@@ -14,20 +14,20 @@
 
 <form data-submit-feedback class="auth-panel" method="POST" action="{{ route('login') }}">
     @csrf
-    <div class="mb-4">
+    <div class="mb-3">
         <label for="username" class="form-label">{{ __('Username') }}</label>
         <input id="username" type="text" class="form-control @error('username') is-invalid @enderror"
-               name="username" value="{{ old('username') }}" required autocomplete="username" autofocus
+               name="username" value="{{ old('username') }}" placeholder="{{ __('Enter your username') }}" required autocomplete="username" autofocus
                @error('username') aria-invalid="true" aria-describedby="username-error" @enderror>
         @error('username')
             <span id="username-error" class="invalid-feedback" role="alert">{{ $message }}</span>
         @enderror
     </div>
-    <div class="mb-4">
+    <div class="mb-3">
         <label for="password" class="form-label">{{ __('Password') }}</label>
         <div class="input-group">
             <input id="password" type="password" class="form-control @error('password') is-invalid @enderror"
-                   name="password" required autocomplete="current-password"
+                   name="password" placeholder="{{ __('Enter your password') }}" required autocomplete="current-password"
                    @error('password') aria-invalid="true" aria-describedby="password-error" @enderror>
             <button id="toggle-password" class="btn btn-outline-secondary" type="button"
                     aria-label="{{ __('Show password') }}" aria-pressed="false" aria-controls="password">
@@ -40,7 +40,7 @@
             <span id="password-error" class="invalid-feedback d-block" role="alert">{{ $message }}</span>
         @enderror
     </div>
-    <div class="form-check mb-4">
+    <div class="form-check auth-remember">
         <input class="form-check-input" type="checkbox" name="remember" id="remember" @checked(old('remember'))>
         <label class="form-check-label" for="remember">{{ __('Keep me signed in on this workstation') }}</label>
     </div>
