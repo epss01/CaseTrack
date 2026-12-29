@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\CaseDeadlineService;
+use App\Support\MultiValueFilter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -117,10 +118,12 @@ class CaseModel extends Model
     {
         $from = $filters['from'] ?? null;
         $to = $filters['to'] ?? null;
+        $investigators = MultiValueFilter::positiveInts($filters['investigator_id'] ?? null);
+        $statuses = MultiValueFilter::strings($filters['status'] ?? null);
 
         return $query
-            ->when($filters['investigator_id'] ?? null, fn (Builder $q, $id) => $q->where('investigator_id', $id))
-            ->when($filters['status'] ?? null, fn (Builder $q, $status) => $q->where('status', $status))
+            ->when($investigators !== [], fn (Builder $q) => $q->whereIn('investigator_id', $investigators))
+            ->when($statuses !== [], fn (Builder $q) => $q->whereIn('status', $statuses))
             ->when($from || $to, fn (Builder $q) => $q->whereHas('timeline', function (Builder $timeline) use ($from, $to) {
                 if ($from) {
                     $timeline->where('date_of_docket', '>=', CaseDeadlineService::inclusiveStartDate($from));

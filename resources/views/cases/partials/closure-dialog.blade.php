@@ -22,15 +22,17 @@
                             : __('Change this case to Closed? It will leave your active caseload. You can reopen it later.') }}
                     </p>
                     @if ($reopening)
-                        <label for="reopen-status" class="form-label">{{ __('Status after reopening') }}</label>
-                        <select id="reopen-status" name="status" class="form-select" required>
-                            <option value="">{{ __('Choose a status') }}</option>
-                            @foreach (\App\Models\CaseModel::STATUS_COLOURS as $status => $colour)
-                                @if ($status !== \App\Models\CaseModel::STATUS_CLOSED)
-                                    <option value="{{ $status }}" @selected(old('status') === $status)>{{ $status }}</option>
-                                @endif
-                            @endforeach
-                        </select>
+                        <div class="form-floating">
+                            <select id="reopen-status" name="status" class="form-select" required>
+                                <option value="">{{ __('Choose a status') }}</option>
+                                @foreach (\App\Models\CaseModel::STATUS_COLOURS as $status => $colour)
+                                    @if ($status !== \App\Models\CaseModel::STATUS_CLOSED)
+                                        <option value="{{ $status }}" @selected(old('status') === $status)>{{ $status }}</option>
+                                    @endif
+                                @endforeach
+                            </select>
+                            <label for="reopen-status">{{ __('Status after reopening') }}</label>
+                        </div>
                     @else
                         <input type="hidden" name="status" value="{{ \App\Models\CaseModel::STATUS_CLOSED }}">
                     @endif

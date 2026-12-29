@@ -2,6 +2,12 @@
 
 @section('title', __('Manage Accounts'))
 
+@php
+    $failedResetUserId = old('_reset_user_id');
+    $failedResetUser = $failedResetUserId ? $users->firstWhere('id', (int) $failedResetUserId) : null;
+    $reopenResetModal = $errors->has('password') && $failedResetUser !== null;
+@endphp
+
 @section('content')
 <div class="container-fluid container-wide">
     <div class="row justify-content-center">
@@ -13,13 +19,7 @@
                 </div>
 
                 <div class="card-body">
-                    @if (session('status'))
-                        <div class="alert alert-success" role="alert">
-                            {{ session('status') }}
-                        </div>
-                    @endif
-
-                    @if ($errors->any())
+                    @if ($errors->any() && ! $reopenResetModal)
                         <div class="alert alert-danger" role="alert">
                             {{ $errors->first() }}
                         </div>
@@ -34,7 +34,7 @@
                                     <th scope="col">{{ __('Username') }}</th>
                                     <th scope="col">{{ __('Role') }}</th>
                                     <th scope="col">{{ __('Status') }}</th>
-                                    <th scope="col">{{ __('Reset Password') }}</th>
+                                    <th scope="col">{{ __('Password') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -50,7 +50,7 @@
                                                 <span class="badge bg-secondary">{{ __('you') }}</span>
                                             @endif
                                         </td>
-                                        <td>{{ $user->username }}</td>
+                                        <td class="font-monospace">{{ $user->username }}</td>
                                         <td>
                                             @if ($isAdminRow || $isSelf)
                                                 {{ $user->role->role_name }}
@@ -103,37 +103,28 @@
                                         </td>
                                         <td>
                                             @unless ($isSelf)
-                                                <form data-submit-feedback data-submit-context="{{ $user->full_name }}" method="POST" action="{{ route('admin.users.password', $user) }}" class="d-flex flex-wrap gap-2 align-items-center">
-                                                    @csrf
-                                                    @include('partials.submission-id')
-                                                    @method('PUT')
-
-                                                    <label for="password_{{ $user->id }}" class="visually-hidden">
-                                                        {{ __('New password for :name', ['name' => $user->full_name]) }}
-                                                    </label>
-                                                    <input id="password_{{ $user->id }}" type="password" name="password"
-                                                           class="form-control form-control-sm" style="width: 9rem;"
-                                                           placeholder="{{ __('New password') }}" minlength="8" required autocomplete="new-password">
-
-                                                    <label for="password_confirmation_{{ $user->id }}" class="visually-hidden">
-                                                        {{ __('Confirm new password for :name', ['name' => $user->full_name]) }}
-                                                    </label>
-                                                    <input id="password_confirmation_{{ $user->id }}" type="password" name="password_confirmation"
-                                                           class="form-control form-control-sm" style="width: 9rem;"
-                                                           placeholder="{{ __('Confirm') }}" minlength="8" required autocomplete="new-password">
-
-                                                    <button type="submit" class="btn btn-sm btn-outline-primary">
-                                                        @include('partials.submit-label', ['label' => __('Reset'), 'pending' => __('Resetting…')])<span class="visually-hidden"> {{ __('password for') }} {{ $user->full_name }}</span>
-                                                    </button>
-                                                </form>
+                                                <button type="button"
+                                                        class="btn btn-sm btn-outline-primary"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#adminPasswordResetModal"
+                                                        data-reset-url="{{ route('admin.users.password', $user) }}"
+                                                        data-user-id="{{ $user->id }}"
+                                                        data-user-name="{{ $user->full_name }}"
+                                                        data-user-username="{{ $user->username }}">
+                                                    {{ __('Reset password') }}<span class="visually-hidden"> {{ __('for') }} {{ $user->full_name }}</span>
+                                                </button>
                                             @endunless
                                         </td>
                                     </tr>
                                 @empty
                                     <tr><td colspan="5">
-                                        <h2 class="h6">{{ __('No approved accounts to display') }}</h2>
-                                        <p>{{ __('This list shows approved accounts. Pending requests appear under Registrations.') }}</p>
-                                        <a href="{{ route('admin.registrations.index') }}">{{ __('Registrations') }}</a>
+                                        @include('partials.empty-state', [
+                                            'title' => __('No approved accounts to display'),
+                                            'description' => __('This list shows approved accounts. Pending requests appear under Registrations.'),
+                                            'actionUrl' => route('admin.registrations.index'),
+                                            'actionLabel' => __('Registrations'),
+                                            'compact' => true,
+                                        ])
                                     </td></tr>
                                 @endforelse
                             </tbody>
@@ -141,6 +132,116 @@
                     </div>
                 </div>
             </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade"
+     id="adminPasswordResetModal"
+     tabindex="-1"
+     aria-labelledby="admin-reset-password-title"
+     aria-hidden="true"
+     data-reopen-on-load="{{ $reopenResetModal ? 'true' : 'false' }}">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form data-submit-feedback
+                  data-admin-reset-form
+                  data-submit-context="{{ $failedResetUser?->full_name ?? '' }}"
+                  method="POST"
+                  action="{{ $failedResetUser ? route('admin.users.password', $failedResetUser) : '#' }}">
+                @csrf
+                @include('partials.submission-id')
+                @method('PUT')
+                <input type="hidden" name="_reset_user_id" value="{{ old('_reset_user_id') }}" data-admin-reset-user-id>
+                <input type="hidden" name="_reset_user_name" value="{{ old('_reset_user_name') }}" data-admin-reset-user-name>
+
+                <div class="modal-header">
+                    <h2 class="modal-title h5 mb-0" id="admin-reset-password-title">{{ __('Reset Password') }}</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('Cancel') }}"></button>
+                </div>
+
+                <div class="modal-body">
+                    <p class="text-muted mb-3">
+                        {{ __('Setting a new password for:') }}
+                        <strong class="text-body" data-admin-reset-user>{{ $failedResetUser ? $failedResetUser->full_name.' ('.$failedResetUser->username.')' : old('_reset_user_name') }}</strong>
+                    </p>
+
+                    <div class="mb-3">
+                        <div class="ct-password-field">
+                            <div class="form-floating">
+                                <input id="admin_reset_password"
+                                       type="password"
+                                       name="password"
+                                       class="form-control @if ($reopenResetModal) is-invalid @endif"
+                                       placeholder=" "
+                                       aria-describedby="admin-password-checklist @if ($reopenResetModal) admin-reset-password-error @endif"
+                                       @if ($reopenResetModal) aria-invalid="true" @endif
+                                       required
+                                       autocomplete="new-password">
+                                <label for="admin_reset_password">{{ __('New password') }}</label>
+                            </div>
+                            <button class="ct-password-toggle"
+                                    type="button"
+                                    data-password-toggle
+                                    data-show-label="{{ __('Show new password') }}"
+                                    data-hide-label="{{ __('Hide new password') }}"
+                                    aria-label="{{ __('Show new password') }}"
+                                    aria-pressed="false"
+                                    aria-controls="admin_reset_password">
+                                <span data-password-toggle-icon aria-hidden="true">
+                                    @include('partials.icon', ['name' => 'eye', 'class' => 'ct-icon'])
+                                </span>
+                            </button>
+                        </div>
+                        @if ($reopenResetModal)
+                            @error('password')
+                                <span id="admin-reset-password-error" class="invalid-feedback d-block" role="alert" data-reset-server-error><strong>{{ $message }}</strong></span>
+                            @enderror
+                        @endif
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="ct-password-field">
+                            <div class="form-floating">
+                                <input id="admin_reset_password_confirmation"
+                                       type="password"
+                                       name="password_confirmation"
+                                       class="form-control"
+                                       placeholder=" "
+                                       required
+                                       autocomplete="new-password">
+                                <label for="admin_reset_password_confirmation">{{ __('Confirm new password') }}</label>
+                            </div>
+                            <button class="ct-password-toggle"
+                                    type="button"
+                                    data-password-toggle
+                                    data-show-label="{{ __('Show confirm password') }}"
+                                    data-hide-label="{{ __('Hide confirm password') }}"
+                                    aria-label="{{ __('Show confirm password') }}"
+                                    aria-pressed="false"
+                                    aria-controls="admin_reset_password_confirmation">
+                                <span data-password-toggle-icon aria-hidden="true">
+                                    @include('partials.icon', ['name' => 'eye', 'class' => 'ct-icon'])
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+
+                    @include('partials.password-checklist', [
+                        'id' => 'admin-password-checklist',
+                        'sourceId' => 'admin_reset_password',
+                        'confirmId' => 'admin_reset_password_confirmation',
+                        'visible' => $reopenResetModal,
+                    ])
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ __('Cancel') }}</button>
+                    <button type="submit" class="btn btn-primary">
+                        @include('partials.submit-label', ['label' => __('Reset Password'), 'pending' => __('Resetting…')])
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 </div>

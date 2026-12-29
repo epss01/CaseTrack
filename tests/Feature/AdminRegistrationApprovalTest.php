@@ -59,8 +59,8 @@ class AdminRegistrationApprovalTest extends TestCase
             'last_name' => 'Supervisor',
             'office_region' => 'CHR Region VIII',
             'role_id' => $role->id,
-            'password' => 'secret-password',
-            'password_confirmation' => 'secret-password',
+            'password' => 'Secret-Password1!',
+            'password_confirmation' => 'Secret-Password1!',
         ])->assertRedirect('/login');
 
         $this->assertGuest();
@@ -82,8 +82,8 @@ class AdminRegistrationApprovalTest extends TestCase
             'last_name' => 'Registrant',
             'office_region' => 'CHR Region VIII',
             'role_id' => $admin->id,
-            'password' => 'secret-password',
-            'password_confirmation' => 'secret-password',
+            'password' => 'Secret-Password1!',
+            'password_confirmation' => 'Secret-Password1!',
         ])->assertSessionHasErrors('role_id');
 
         $this->assertNull(User::where('username', 'sneaky')->first());
@@ -245,8 +245,8 @@ class AdminRegistrationApprovalTest extends TestCase
             'last_name' => 'User',
             'office_region' => 'CHR Region VIII',
             'role_id' => $role->id,
-            'password' => 'secret-password',
-            'password_confirmation' => 'secret-password',
+            'password' => 'Secret-Password1!',
+            'password_confirmation' => 'Secret-Password1!',
         ])->assertStatus(429);
     }
 }

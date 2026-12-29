@@ -75,21 +75,27 @@ Nav destinations: **Dashboard**, **Registrations**, **Accounts**, **Audit Log**,
 - `resources/views/partials/dashboard-analytics-snapshot.blade.php` — `$metrics`, `$periodFrom`, `$periodTo`, `$officeWide`
 - `resources/views/partials/dashboard-case-profiles-card.blade.php` — `$profileSummary`, `$periodFrom`, `$periodTo`, `$officeWide`
 - `resources/views/partials/deadline-badge.blade.php` — `$status` (`CaseDeadlineService::STATUS_*`)
-- `resources/views/partials/filter-controls.blade.php` — `$panelId`, `$activeFilters`, optional `$clearUrl`, `$summaryTarget`, `$summaryOnly`
-- `resources/views/partials/filter-summary.blade.php` — `$activeFilters`, optional `$clearUrl`, `$summaryTarget`
+- `resources/views/partials/empty-state.blade.php` — `$title`, optional `$description`, `$icon`, `$actionUrl`, `$actionLabel`, `$actionClass`, `$actionGroup`, `$compact`, `$tone`, `$emptyGroup`, `$hidden`
+- `resources/views/partials/filter-controls.blade.php` — `$panelId`, `$activeFilters`, optional `$activeChips`, `$clearUrl`, `$summaryTarget`, `$summaryOnly`
+- `resources/views/partials/filter-summary.blade.php` — `$activeFilters` or `$activeChips`, optional `$clearUrl`, `$summaryTarget`
+- `resources/views/partials/form-progress.blade.php` — `$sections`, optional `$label`
 - `resources/views/partials/icon.blade.php` — `$name`, optional `$class`, `$width`, `$height`
+- `resources/views/partials/import-stepper.blade.php` — `$step` (`1|2|3`)
 - `resources/views/partials/info-toggle.blade.php` — `$helpId`, `$helpLabel`
+- `resources/views/partials/multi-select.blade.php` — `$id`, `$name`, `$label`, `$options`, `$selected`, optional `$placeholder`, `$errorKey`
 - `resources/views/partials/needs-attention.blade.php` — `$attentionRows`, `$officeWide`, `$untrackedCount`
+- `resources/views/partials/password-checklist.blade.php` — `$id`, `$sourceId`, optional `$confirmId`, `$visible`
 - `resources/views/partials/status-distribution.blade.php` — `$counts` (`Collection`), `$total` (`int`)
 - `resources/views/partials/submission-id.blade.php` — no props (hidden UUID `_submission_id`)
 - `resources/views/partials/submit-label.blade.php` — `$label`, `$pending`
+- `resources/views/partials/toast-stack.blade.php` — no props (renders session flash toasts with 5-rule stack)
 - `resources/views/partials/unassessable-deadlines.blade.php` — `$untrackedCount`
 - `resources/views/partials/unclassified-deadlines.blade.php` — `$unclassifiedCount`
 
 ### Cases (`resources/views/cases/partials/`)
 - `resources/views/cases/partials/closure-dialog.blade.php` — `$case`
 - `resources/views/cases/partials/complainant-row.blade.php` — `$index`, `$row`, optional `$editing`
-- `resources/views/cases/partials/complexity-options.blade.php` — `$selected`
+- `resources/views/cases/partials/complexity-picker.blade.php` — `$selected`, optional `$idPrefix`, `$helpText`
 - `resources/views/cases/partials/edit-people.blade.php` — `$case`
 - `resources/views/cases/partials/extension-history.blade.php` — `$extensionHistory`, `$timeline`, `$case`
 - `resources/views/cases/partials/investigator-options.blade.php` — `$investigators`, `$selected`
@@ -112,14 +118,19 @@ Nav destinations: **Dashboard**, **Registrations**, **Accounts**, **Audit Log**,
 ## 4. JavaScript & Sass Assets
 
 ### Vite Entry Points (`vite.config.js`)
-- `resources/js/app.js` — Imports `bootstrap.js`, `submission-feedback.js`, `filter-controls.js`, `worksheet-zoom.js`.
+- `resources/js/app.js` — Imports `bootstrap.js`, `toasts.js`, `password-controls.js`, `form-progress.js`, `complexity-picker.js`, `multi-select.js`, `submission-feedback.js`, `filter-controls.js`, `worksheet-zoom.js`, `case-drawer.js`, `charts.js`.
 - `resources/js/bootstrap.js` — Loads Bootstrap 5 JS and configures `window.axios`.
+- `resources/js/toasts.js` — 5-rule bottom-right toast stack (hover/focus pause, reading-speed duration, stack + fan-out, duplicate count badge, persistent errors, sticky-bar offset). Tested in `tests/JavaScript/toasts.test.js`.
+- `resources/js/password-controls.js` — Password visibility toggles, live 5-rule password requirements checklist, and Admin Reset Password modal wiring. Tested in `tests/JavaScript/password-controls.test.js`.
+- `resources/js/form-progress.js` — Live clickable section completion tracker for long case forms and sticky-bar status sync. Tested in `tests/JavaScript/form-progress.test.js`.
+- `resources/js/complexity-picker.js` — Interactive 5-segment cumulative Complexity Weight bar picker with hover preview and live readout. Tested in `tests/JavaScript/complexity-picker.test.js`.
+- `resources/js/multi-select.js` — Multi-select checkbox dropdowns with live stacked removable chips. Tested in `tests/JavaScript/multi-select.test.js`.
 - `resources/js/filter-controls.js` — Tooltips (`[data-filter-toggle]`, `[data-view-toggle]`, `[data-ui-tooltip]`), filter collapse `aria-expanded` / summary sync, `.filters-ready` progressive enhancement.
 - `resources/js/submission-feedback.js` — Double-submit guard (`form[data-submit-feedback]`), `_submission_id` UUID regeneration on input changes, pending label swap, live-region status announcements, 15s/abort/`pageshow` recovery. Tested in `tests/JavaScript/submission-feedback.test.js`.
 - `resources/js/worksheet-zoom.js` — Worksheet CSS zoom controls (`[data-worksheet-view]`, `[data-worksheet-zoom]`, `[50, 75, 90, 100, 110, 125]`%). Tested in `tests/JavaScript/worksheet-zoom.test.js`.
 
 ### Sass (`resources/sass/`)
-- `resources/sass/app.scss` — Local `@font-face` (`Manrope`, `Source Sans 3`) + imports `_variables.scss`, Bootstrap 5, `_casetrack.scss`.
+- `resources/sass/app.scss` — Local `@font-face` (`IBM Plex Serif`, `IBM Plex Sans`, `IBM Plex Mono`) + imports `_variables.scss`, Bootstrap 5, `_casetrack.scss`.
 - `resources/sass/_variables.scss` — Theme colors, status pairs, typography, spacing, border radii.
 - `resources/sass/_casetrack.scss` — Shared workspace styles: navigation, identity bar, stat tiles, status distribution/tags, `.container-wide`, `.table-data`, `.weight-meter`, `.ct-icon`, analytics overview/pie, focus/44px touch targets, alerts calendar, submission feedback, auth split layout, folder view, CHR worksheet, `.record-spacing`.
 

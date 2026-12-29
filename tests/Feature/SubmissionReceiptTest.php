@@ -341,13 +341,13 @@ class SubmissionReceiptTest extends TestCase
                 break;
             case 'password': $actor = $this->admin;
                 $url = route('admin.users.password', $this->investigator);
-                $payload = ['password' => 'Synthetic-only-password', 'password_confirmation' => 'Synthetic-only-password'];
+                $payload = ['password' => 'Synthetic-only-password1!', 'password_confirmation' => 'Synthetic-only-password1!'];
                 break;
             case 'register':
                 $actor = null;
                 $method = 'POST';
                 $url = route('register');
-                $payload = ['username' => 'synthetic-receipt-registration', 'first_name' => 'Synthetic', 'last_name' => 'Registration', 'office_region' => 'CHR Region VIII', 'role_id' => $this->investigator->role_id, 'password' => 'Synthetic-only-password', 'password_confirmation' => 'Synthetic-only-password'];
+                $payload = ['username' => 'synthetic-receipt-registration', 'first_name' => 'Synthetic', 'last_name' => 'Registration', 'office_region' => 'CHR Region VIII', 'role_id' => $this->investigator->role_id, 'password' => 'Synthetic-only-password1!', 'password_confirmation' => 'Synthetic-only-password1!'];
                 break;
         }
 

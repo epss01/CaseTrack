@@ -34,9 +34,7 @@
     </template>
 
     @if (session('status'))
-        <div class="alert alert-success mb-3" role="alert">
-            {{ session('status') }}
-        </div>
+        <template data-drawer-toast-template data-toast-type="success">{{ session('status') }}</template>
     @endif
 
     @if ($errors->any())
@@ -313,8 +311,7 @@
                                 @method('PUT')
                                 <input type="hidden" name="lock_version" value="{{ $case->lock_version }}">
                                 @if ($reopening)
-                                    <div class="mb-3">
-                                        <label for="drawer-reopen-status" class="form-label">{{ __('Status after reopening') }}</label>
+                                    <div class="form-floating mb-3">
                                         <select id="drawer-reopen-status" name="status" class="form-select" required>
                                             <option value="">{{ __('Choose a status') }}</option>
                                             @foreach (\App\Models\CaseModel::STATUS_COLOURS as $status => $colour)
@@ -323,6 +320,7 @@
                                                 @endif
                                             @endforeach
                                         </select>
+                                        <label for="drawer-reopen-status">{{ __('Status after reopening') }}</label>
                                     </div>
                                 @else
                                     <input type="hidden" name="status" value="{{ \App\Models\CaseModel::STATUS_CLOSED }}">

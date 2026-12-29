@@ -348,15 +348,21 @@ class CaseProfilesPageTest extends TestCase
             ->assertDontSee('Cases by investigator across profiles')
             ->assertDontSee('<th scope="col">Investigator</th>', false);
 
-        // Non-investigator IDs (Admin, Supervisor), non-integers, flat arrays, and nested arrays fail cleanly.
+        // Non-investigator IDs (Admin, Supervisor), non-integers, invalid array items, and nested arrays fail cleanly.
         foreach ([$admin->id, $supervisor->id, 'abc'] as $invalid) {
             $this->from(self::URL)->get(self::URL.'?investigator_id='.$invalid)
                 ->assertRedirect(self::URL)->assertSessionHasErrors('investigator_id');
         }
-        $this->from(self::URL)->get(self::URL.'?investigator_id[]=1')
+        $this->from(self::URL)->get(self::URL.'?investigator_id[]='.$admin->id)
             ->assertRedirect(self::URL)->assertSessionHasErrors('investigator_id');
         $this->from(self::URL)->get(self::URL.'?investigator_id[0][]=1')
             ->assertRedirect(self::URL)->assertSessionHasErrors('investigator_id');
+
+        // Multi-select of valid investigators is supported.
+        $this->get(self::URL.self::PERIOD.'&investigator_id[]='.$ana->id.'&investigator_id[]='.$ben->id)
+            ->assertOk()
+            ->assertSee('Investigator: Ana Cruz')
+            ->assertSee('Investigator: Ben Santos');
 
         // Investigator with >=15 fitted cases never sees dropdown/breakdown, never lazy-loads users, and ignores investigator_id.
         for ($i = 0; $i < 4; $i++) {

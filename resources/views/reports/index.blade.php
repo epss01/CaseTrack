@@ -131,36 +131,26 @@
 
                                     @if ($officeWide)
                                         <div class="filter-field">
-                                            <label for="investigator_id" class="form-label">{{ __('Investigator') }}</label>
-                                            <select class="form-select @error('investigator_id') is-invalid @enderror"
-                                                    id="investigator_id" name="investigator_id">
-                                                <option value="">{{ __('All investigators') }}</option>
-                                                @foreach ($investigators as $investigator)
-                                                    <option value="{{ $investigator->id }}"
-                                                        @selected(old('investigator_id', $filters['investigator_id'] ?? null) == $investigator->id)>
-                                                        {{ $investigator->full_name }}
-                                                    </option>
-                                                @endforeach
-                                            </select>
-                                            @error('investigator_id')
-                                                <span class="invalid-feedback" role="alert">{{ $message }}</span>
-                                            @enderror
+                                            @include('partials.multi-select', [
+                                                'id' => 'report-investigator',
+                                                'name' => 'investigator_id',
+                                                'label' => __('Investigator'),
+                                                'placeholder' => __('All investigators'),
+                                                'options' => $investigators->mapWithKeys(fn ($inv) => [(string) $inv->id => $inv->full_name])->all(),
+                                                'selected' => old('investigator_id', $filters['investigator_id'] ?? []),
+                                            ])
                                         </div>
                                     @endif
 
                                     <div class="filter-field">
-                                        <label for="status" class="form-label">{{ __('Status') }}</label>
-                                        <input type="text" class="form-control @error('status') is-invalid @enderror"
-                                               id="status" name="status" value="{{ old('status', $filters['status'] ?? '') }}"
-                                               list="report-status-options" autocomplete="off">
-                                        <datalist id="report-status-options">
-                                            @foreach ($byStatus->keys() as $status)
-                                                <option value="{{ $status }}"></option>
-                                            @endforeach
-                                        </datalist>
-                                        @error('status')
-                                            <span class="invalid-feedback" role="alert">{{ $message }}</span>
-                                        @enderror
+                                        @include('partials.multi-select', [
+                                            'id' => 'report-status',
+                                            'name' => 'status',
+                                            'label' => __('Status'),
+                                            'placeholder' => __('All statuses'),
+                                            'options' => collect(array_keys(App\Models\CaseModel::STATUS_COLOURS))->mapWithKeys(fn ($s) => [$s => __($s)])->all(),
+                                            'selected' => old('status', $filters['status'] ?? []),
+                                        ])
                                     </div>
 
                                     <div class="filter-actions">
@@ -207,18 +197,30 @@
 
                     @if ($rows->isEmpty())
                         @if ($rows->total() > 0)
-                            <h3 class="h6">{{ __('No results on this page') }}</h3>
-                            <p>{{ __('Results are available on another page.') }}</p>
-                            <a href="{{ route('reports.index', $filters) }}">{{ __('Return to first page') }}</a>
+                            @include('partials.empty-state', [
+                                'title' => __('No results on this page'),
+                                'description' => __('Results are available on another page.'),
+                                'icon' => 'layers',
+                                'actionUrl' => route('reports.index', $filters),
+                                'actionLabel' => __('Return to first page'),
+                            ])
                         @else
                             @if ($filters)
-                                <h3 class="h6">{{ __('No cases match these filters') }}</h3>
-                                <p>{{ __('Change the selected filters or clear them to view your available cases.') }}</p>
-                                <a href="{{ route('reports.index') }}">{{ __('Clear filters') }}</a>
+                                @include('partials.empty-state', [
+                                    'title' => __('No cases match these filters'),
+                                    'description' => __('Change the selected filters or clear them to view your available cases.'),
+                                    'icon' => 'filter',
+                                    'actionUrl' => route('reports.index'),
+                                    'actionLabel' => __('Clear filters'),
+                                ])
                             @else
-                                <h3 class="h6">{{ __('No cases available for reporting') }}</h3>
-                                <p>{{ __('No cases are available in your authorized caseload.') }}</p>
-                                <a href="{{ route('cases.index') }}">{{ __('View cases') }}</a>
+                                @include('partials.empty-state', [
+                                    'title' => __('No cases available for reporting'),
+                                    'description' => __('No cases are available in your authorized caseload.'),
+                                    'icon' => 'folder',
+                                    'actionUrl' => route('cases.index'),
+                                    'actionLabel' => __('View cases'),
+                                ])
                             @endif
                         @endif
                     @else

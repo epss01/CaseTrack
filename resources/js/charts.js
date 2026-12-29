@@ -24,7 +24,7 @@ Chart.register(
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const animationConfig = reducedMotion ? false : { duration: 220, easing: 'easeOutCubic' };
 
-const FONT_FAMILY = "'Source Sans 3', 'Segoe UI', sans-serif";
+const FONT_FAMILY = "'IBM Plex Sans', 'Segoe UI', sans-serif";
 const COLOR_NAVY = '#1e3a5f';
 const COLOR_BLUE = '#2c5282';
 const COLOR_SLATE = '#475569';

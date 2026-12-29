@@ -1,36 +1,75 @@
+{{-- Props: $editing (optional) --}}
 <script>
 document.addEventListener('click', function (event) {
     const add = event.target.closest('.add-row');
-    if (add) {
+    if (add && !add.closest('#case-drawer-fragment, .case-drawer')) {
         const group = add.dataset.group;
         const container = document.querySelector(`[data-rows="${group}"]`);
+        if (!container) return;
         const index = Number(container.dataset.nextIndex || container.children.length);
         container.dataset.nextIndex = index + 1;
         container.insertAdjacentHTML('beforeend', document.getElementById(`${group}-template`).innerHTML.replaceAll('__INDEX__', index));
-        container.closest('form').dispatchEvent(new Event('input', { bubbles: true }));
-        container.lastElementChild.querySelector('input[type="text"]')?.focus();
+        const form = container.closest('form');
+        form?.dispatchEvent(new Event('input', { bubbles: true }));
+        form?.dispatchEvent(new CustomEvent('ct:people-updated', { bubbles: true }));
+        container.lastElementChild?.querySelector('input[type="text"]')?.focus();
         const empty = document.querySelector(`[data-empty-group="${group}"]`);
-        if (empty) empty.hidden = true;
+        if (empty) {
+            empty.classList.remove('is-visible');
+            empty.hidden = true;
+        }
         const feedback = document.querySelector('[data-people-feedback]');
         if (feedback) feedback.textContent = @json(__('New person row added.'));
         return;
     }
+
     const remove = event.target.closest('.remove-row');
-    if (remove) {
+    if (remove && !remove.closest('#case-drawer-fragment, .case-drawer')) {
         const row = remove.closest('.party-row');
-        const container = row.parentElement;
+        const container = row?.parentElement;
+        if (!row || !container || row.classList.contains('is-removing')) return;
         const group = container.dataset.rows;
-        if (container.querySelectorAll('.party-row').length > 1 || @json($editing ?? false)) {
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        const finishRemoval = () => {
             row.remove();
+            const isNowEmpty = container.querySelectorAll('.party-row').length === 0;
+            const empty = document.querySelector(`[data-empty-group="${group}"]`);
+            if (empty) {
+                empty.hidden = !isNowEmpty;
+                if (isNowEmpty) {
+                    requestAnimationFrame(() => empty.classList.add('is-visible'));
+                }
+            }
+            const form = container.closest('form');
+            form?.dispatchEvent(new Event('input', { bubbles: true }));
+            form?.dispatchEvent(new CustomEvent('ct:people-updated', { bubbles: true }));
+            const focusTarget = (isNowEmpty ? empty?.querySelector('.add-row') : null)
+                || document.querySelector(`.add-row[data-group="${group}"]`);
+            focusTarget?.focus();
+            const feedback = document.querySelector('[data-people-feedback]');
+            if (feedback) feedback.textContent = @json(__('Person row removed.'));
+        };
+
+        if (reduced) {
+            finishRemoval();
         } else {
-            row.querySelectorAll('input').forEach(input => { input.value = ''; });
+            row.style.maxHeight = `${row.offsetHeight}px`;
+            void row.offsetHeight;
+            row.classList.add('is-removing');
+            window.setTimeout(finishRemoval, 210);
         }
-        const empty = document.querySelector(`[data-empty-group="${group}"]`);
-        if (empty) empty.hidden = container.children.length !== 0;
-        container.closest('form').dispatchEvent(new Event('input', { bubbles: true }));
-        document.querySelector(`.add-row[data-group="${group}"]`)?.focus();
-        const feedback = document.querySelector('[data-people-feedback]');
-        if (feedback) feedback.textContent = @json(__('Unsaved person row removed.'));
     }
+});
+
+document.addEventListener('change', function (event) {
+    const toggle = event.target.closest('[data-remove-toggle]');
+    if (!toggle || toggle.closest('#case-drawer-fragment, .case-drawer')) return;
+    const row = toggle.closest('.party-row');
+    if (!row) return;
+    row.classList.toggle('is-marked-removal', toggle.checked);
+    const notice = row.querySelector('[data-removal-notice]');
+    if (notice) notice.hidden = !toggle.checked;
+    row.closest('form')?.dispatchEvent(new CustomEvent('ct:people-updated', { bubbles: true }));
 });
 </script>

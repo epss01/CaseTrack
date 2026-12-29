@@ -12,6 +12,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\CaseDeadlineService;
 use App\Support\AlertsCalendar;
+use App\Support\MultiValueFilter;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -39,18 +40,22 @@ class CaseController extends Controller
             'view' => ['nullable', 'in:folders,list'],
             'classification' => ['nullable', 'in:unknown'],
             'deadlines' => ['nullable', 'in:unassessable'],
-            'status' => ['nullable', 'string', Rule::in(array_keys(CaseModel::STATUS_COLOURS))],
+            'status' => ['nullable', MultiValueFilter::eachItemRule(
+                ['string', Rule::in(array_keys(CaseModel::STATUS_COLOURS))],
+                __('status')
+            )],
         ]);
         $search = $validated['search'] ?? null;
         $classification = $validated['classification'] ?? null;
         $unassessableDeadlines = ($validated['deadlines'] ?? null) === 'unassessable';
-        $statusFilter = $validated['status'] ?? null;
+        $statusFilters = MultiValueFilter::strings($validated['status'] ?? []);
+        $statusFilter = $statusFilters[0] ?? null;
         $view = $validated['view'] ?? $request->session()->get('cases_view', 'folders');
         $request->session()->put('cases_view', $view);
 
         $cases = CaseModel::visibleTo($request->user())
             ->search($search)
-            ->filteredBy(['status' => $statusFilter])
+            ->filteredBy(['status' => $statusFilters])
             ->when($classification === 'unknown', fn ($query) => $query
                 ->whereNull('is_torture_case')
                 ->orderByRaw('CASE WHEN status = ? THEN 1 ELSE 0 END', [CaseModel::STATUS_CLOSED]))
@@ -67,6 +72,7 @@ class CaseController extends Controller
             'cases' => $cases, 'search' => $search, 'view' => $view, 'classification' => $classification,
             'unassessableDeadlines' => $unassessableDeadlines,
             'statusFilter' => $statusFilter,
+            'statusFilters' => $statusFilters,
             'unknownTotal' => (clone $unknown)->count(),
             'unknownActive' => $unknown->active()->count(),
         ]);
