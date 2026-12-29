@@ -16,6 +16,7 @@
     "env": {
         "APP_ENV": "production",
         "APP_DEBUG": "false",
+        "APP_URL": "https://casetrack-chr8.vercel.app",
         "LOG_CHANNEL": "stderr",
         "SESSION_SECURE_COOKIE": "true",
         "VERCEL_PHP_DOCROOT": "public",

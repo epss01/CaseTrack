@@ -1,7 +1,7 @@
 <?php
 
 // Vercel terminates HTTPS before forwarding to its loopback PHP server.
-if (getenv('VERCEL_ENV') === 'preview') {
+if (in_array(getenv('VERCEL_ENV'), ['preview', 'production'], true)) {
     $_SERVER['HTTPS'] = 'on';
 }
 
