@@ -15,16 +15,14 @@
                 </div>
 
                 <div class="card-body">
-                    @if (session('status'))
-                        <div class="alert alert-success" role="alert">
-                            {{ session('status') }}
-                        </div>
-                    @endif
-
                     @if ($pending->isEmpty())
-                        <h2 class="h6">{{ __('No registrations awaiting review') }}</h2>
-                        <p>{{ __('There are no pending registration requests to review.') }}</p>
-                        <a href="{{ route('admin.users.index') }}">{{ __('Accounts') }}</a>
+                        @include('partials.empty-state', [
+                            'title' => __('No registrations awaiting review'),
+                            'description' => __('There are no pending registration requests to review.'),
+                            'icon' => 'check-circle',
+                            'actionUrl' => route('admin.users.index'),
+                            'actionLabel' => __('Accounts'),
+                        ])
                     @else
                         <div class="table-responsive">
                             <table class="table align-middle table-data">

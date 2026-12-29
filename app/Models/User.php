@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Validation\Rules\Password;
 
 class User extends Authenticatable
 {
@@ -21,6 +22,17 @@ class User extends Authenticatable
     public const REGISTRATION_APPROVED = 'approved';
 
     public const REGISTRATION_REJECTED = 'rejected';
+
+    /** @return list<mixed> */
+    public static function passwordRules(): array
+    {
+        return [
+            'required',
+            'string',
+            Password::min(8)->letters()->numbers()->symbols(),
+            'confirmed',
+        ];
+    }
 
     /** @var list<string> */
     protected $fillable = [

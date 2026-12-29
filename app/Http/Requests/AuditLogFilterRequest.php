@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\AuditLog;
+use App\Support\MultiValueFilter;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -19,8 +20,14 @@ class AuditLogFilterRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'user_id' => ['nullable', 'integer', 'exists:users,id'],
-            'action' => ['nullable', 'string', Rule::in(AuditLog::ACTIONS)],
+            'user_id' => ['nullable', MultiValueFilter::eachItemRule(
+                ['integer', 'exists:users,id'],
+                __('acting user')
+            )],
+            'action' => ['nullable', MultiValueFilter::eachItemRule(
+                ['string', Rule::in(AuditLog::ACTIONS)],
+                __('action')
+            )],
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],
         ];
@@ -43,6 +50,26 @@ class AuditLogFilterRequest extends FormRequest
      */
     public function filters(): array
     {
-        return array_filter($this->validated(), fn ($value) => $value !== null && $value !== '');
+        $validated = $this->validated();
+        $result = [];
+
+        $users = MultiValueFilter::collapse(MultiValueFilter::positiveInts($validated['user_id'] ?? []));
+        if ($users !== null) {
+            $result['user_id'] = $users;
+        }
+
+        $actions = MultiValueFilter::collapse(MultiValueFilter::strings($validated['action'] ?? []));
+        if ($actions !== null) {
+            $result['action'] = $actions;
+        }
+
+        if (! empty($validated['from'])) {
+            $result['from'] = $validated['from'];
+        }
+        if (! empty($validated['to'])) {
+            $result['to'] = $validated['to'];
+        }
+
+        return $result;
     }
 }

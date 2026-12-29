@@ -40,8 +40,12 @@
                 </table>
             </div>
         @else
-            <h3 class="h6">{{ __('No tracked deadlines need attention') }}</h3>
-            <p class="mb-0">{{ __('No tracked obligations are overdue or due within 14 days.') }}</p>
+            @include('partials.empty-state', [
+                'title' => __('No tracked deadlines need attention'),
+                'description' => __('No tracked obligations are overdue or due within 14 days.'),
+                'icon' => 'check-circle',
+                'compact' => true,
+            ])
         @endif
         @include('partials.unassessable-deadlines')
     </div>

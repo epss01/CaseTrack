@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\MultiValueFilter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -177,9 +178,12 @@ class AuditLog extends Model
      */
     public function scopeFilteredBy(Builder $query, array $filters): Builder
     {
+        $userIds = MultiValueFilter::positiveInts($filters['user_id'] ?? null);
+        $actions = MultiValueFilter::strings($filters['action'] ?? null);
+
         return $query
-            ->when($filters['user_id'] ?? null, fn (Builder $q, $id) => $q->where('user_id', $id))
-            ->when($filters['action'] ?? null, fn (Builder $q, $action) => $q->where('action_performed', $action))
+            ->when($userIds !== [], fn (Builder $q) => $q->whereIn('user_id', $userIds))
+            ->when($actions !== [], fn (Builder $q) => $q->whereIn('action_performed', $actions))
             ->when($filters['from'] ?? null, fn (Builder $q, $from) => $q->whereDate('timestamp', '>=', $from))
             ->when($filters['to'] ?? null, fn (Builder $q, $to) => $q->whereDate('timestamp', '<=', $to));
     }

@@ -70,36 +70,26 @@
 
                             @if ($officeWide)
                                 <div class="filter-field">
-                                    <label for="investigator_id" class="form-label">{{ __('Investigator') }}</label>
-                                    <select class="form-select @error('investigator_id') is-invalid @enderror"
-                                            id="investigator_id" name="investigator_id">
-                                        <option value="">{{ __('All investigators') }}</option>
-                                        @foreach ($investigators as $investigator)
-                                            <option value="{{ $investigator->id }}"
-                                                @selected(old('investigator_id', $filters['investigator_id'] ?? null) == $investigator->id)>
-                                                {{ $investigator->full_name }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                    @error('investigator_id')
-                                        <span class="invalid-feedback" role="alert">{{ $message }}</span>
-                                    @enderror
+                                    @include('partials.multi-select', [
+                                        'id' => 'analytics-investigator',
+                                        'name' => 'investigator_id',
+                                        'label' => __('Investigator'),
+                                        'placeholder' => __('All investigators'),
+                                        'options' => $investigators->mapWithKeys(fn ($inv) => [(string) $inv->id => $inv->full_name])->all(),
+                                        'selected' => old('investigator_id', $filters['investigator_id'] ?? []),
+                                    ])
                                 </div>
                             @endif
 
                             <div class="filter-field">
-                                <label for="status" class="form-label">{{ __('Status') }}</label>
-                                <input type="text" class="form-control @error('status') is-invalid @enderror"
-                                       id="status" name="status" value="{{ old('status', $filters['status'] ?? '') }}"
-                                       list="analytics-status-options" autocomplete="off">
-                                <datalist id="analytics-status-options">
-                                    @foreach ($statuses as $status)
-                                        <option value="{{ $status }}"></option>
-                                    @endforeach
-                                </datalist>
-                                @error('status')
-                                    <span class="invalid-feedback" role="alert">{{ $message }}</span>
-                                @enderror
+                                @include('partials.multi-select', [
+                                    'id' => 'analytics-status',
+                                    'name' => 'status',
+                                    'label' => __('Status'),
+                                    'placeholder' => __('All statuses'),
+                                    'options' => collect(array_keys(App\Models\CaseModel::STATUS_COLOURS))->mapWithKeys(fn ($s) => [$s => __($s)])->all(),
+                                    'selected' => old('status', $filters['status'] ?? []),
+                                ])
                             </div>
 
                             <div class="filter-actions">

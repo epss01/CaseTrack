@@ -36,6 +36,34 @@ class ArchitectureInvariantsTest extends TestCase
         );
     }
 
+    public function test_every_script_path_in_agents_available_scripts_exists_on_disk(): void
+    {
+        $agentsPath = base_path('AGENTS.md');
+        $this->assertFileExists($agentsPath, 'Expected AGENTS.md at the repository root.');
+
+        $agents = file_get_contents($agentsPath) ?: '';
+        $matched = preg_match('/^## Available scripts\R(.*?)(?=^## |\z)/ms', $agents, $section);
+        $this->assertSame(1, $matched, 'Expected an "## Available scripts" section in AGENTS.md.');
+
+        preg_match_all('/\b(scripts\/[A-Za-z0-9_.\-\/]+\.[A-Za-z0-9]+)\b/', $section[1], $matches);
+        $scriptPaths = array_values(array_unique($matches[1]));
+        $this->assertNotEmpty($scriptPaths, 'Expected at least one script path under AGENTS.md "## Available scripts".');
+
+        $missing = [];
+
+        foreach ($scriptPaths as $relativePath) {
+            if (! is_file(base_path($relativePath))) {
+                $missing[] = $relativePath;
+            }
+        }
+
+        $this->assertSame(
+            [],
+            $missing,
+            "AGENTS.md Available scripts references missing files:\n- ".implode("\n- ", $missing)
+        );
+    }
+
     public function test_every_web_controller_action_is_documented_in_feature_map(): void
     {
         $featureMap = file_get_contents(base_path('docs/maps/FEATURE_MAP.md')) ?: '';

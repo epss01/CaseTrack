@@ -3,7 +3,7 @@
     $selectedKey = $selectedDay?->toDateString();
     $selectedEntries = $entriesByDay[$selectedKey] ?? [];
     $calendarExtra = array_filter([
-        'investigator_id' => $investigatorFilter ?? null,
+        'investigator_id' => \App\Support\MultiValueFilter::collapse($investigatorFilters ?? ($investigatorFilter ? [$investigatorFilter] : [])),
     ], fn ($v) => $v !== null);
 @endphp
 

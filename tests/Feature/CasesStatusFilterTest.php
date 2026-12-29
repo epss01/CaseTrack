@@ -76,7 +76,7 @@ class CasesStatusFilterTest extends TestCase
     public function test_invalid_status_is_recoverable_and_valid_status_is_retained_after_other_errors(): void
     {
         $this->actingAs(User::factory()->investigator()->create());
-        foreach (['Pending closure', ['Docketed']] as $invalid) {
+        foreach (['Pending closure', ['Pending closure'], [['Docketed']]] as $invalid) {
             $this->from(route('cases.index'))->get(route('cases.index', ['status' => $invalid]))
                 ->assertRedirect(route('cases.index'))->assertSessionHasErrors('status');
             $this->get(route('cases.index'))->assertOk()->assertSee('aria-expanded="true"', false)
@@ -84,6 +84,7 @@ class CasesStatusFilterTest extends TestCase
         }
         $this->from(route('cases.index'))->get(route('cases.index', ['status' => CaseModel::STATUS_FOR_REVIEW, 'search' => str_repeat('x', 256)]))
             ->assertRedirect(route('cases.index'))->assertSessionHasErrors('search');
-        $this->get(route('cases.index'))->assertOk()->assertSee('value="For review" selected', false);
+        $response = $this->get(route('cases.index'))->assertOk();
+        $this->assertMatchesRegularExpression('/value="For review"[^>]*checked/s', $response->getContent());
     }
 }

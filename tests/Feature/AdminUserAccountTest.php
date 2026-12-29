@@ -185,7 +185,7 @@ class AdminUserAccountTest extends TestCase
             ->assertForbidden();
 
         $this->actingAs($admin)
-            ->put(route('admin.users.password', $admin), ['password' => 'new-password', 'password_confirmation' => 'new-password'])
+            ->put(route('admin.users.password', $admin), ['password' => 'New-Password1!', 'password_confirmation' => 'New-Password1!'])
             ->assertForbidden();
 
         $this->assertTrue($admin->fresh()->is_active);
@@ -209,14 +209,14 @@ class AdminUserAccountTest extends TestCase
 
         $this->actingAs($admin)
             ->put(route('admin.users.password', $investigator), [
-                'password' => 'brand-new-password',
-                'password_confirmation' => 'brand-new-password',
+                'password' => 'Brand-New-Password1!',
+                'password_confirmation' => 'Brand-New-Password1!',
             ])
             ->assertRedirect(route('admin.users.index'));
 
         $investigator->refresh();
 
-        $this->assertTrue(Hash::check('brand-new-password', $investigator->password));
+        $this->assertTrue(Hash::check('Brand-New-Password1!', $investigator->password));
         $this->assertNotSame('old-remember-token', $investigator->remember_token);
         $this->assertDatabaseMissing('sessions', ['user_id' => $investigator->id]);
 
@@ -226,7 +226,7 @@ class AdminUserAccountTest extends TestCase
             ->assertSessionHasErrors('username');
         $this->assertGuest();
 
-        $this->post('/login', ['username' => 'reset-me', 'password' => 'brand-new-password'])
+        $this->post('/login', ['username' => 'reset-me', 'password' => 'Brand-New-Password1!'])
             ->assertRedirect('/home');
         $this->assertAuthenticatedAs($investigator);
 

@@ -5,13 +5,14 @@
 @php
     $user = auth()->user();
     $officeWide = $user->isSupervisor();
+    $investigatorIds = $investigatorIds ?? ($investigatorId !== null ? [$investigatorId] : []);
     $hasCustomDates = $from !== $filterDefaults['from'] || $to !== $filterDefaults['to'];
-    $hasCustomFilters = $hasCustomDates || $investigatorId !== null;
-    $showInvestigatorColumn = $officeWide && $selectedInvestigator === null;
+    $hasCustomFilters = $hasCustomDates || $investigatorIds !== [];
+    $showInvestigatorColumn = $officeWide && count($investigatorIds) !== 1;
     $filterQueryBase = array_filter([
         'from' => $hasCustomDates ? $from : null,
         'to' => $hasCustomDates ? $to : null,
-        'investigator_id' => $investigatorId,
+        'investigator_id' => \App\Support\MultiValueFilter::collapse($investigatorIds),
     ], static fn ($value) => $value !== null);
     $activeQueryBase = $filterQueryBase + ($viewMode === 'complexity' ? ['view' => 'complexity'] : []);
     $clearFiltersUrl = route('reports.case-profiles', $viewMode === 'complexity' ? ['view' => 'complexity'] : []);
@@ -30,9 +31,15 @@
                 @include('partials.info-toggle', ['helpId' => 'profiles-grouping-help', 'helpLabel' => __('How cases are grouped')])
             </div>
             <p class="text-muted mb-0 mt-1">
-                {{ $officeWide ? __('Office-wide') : __('My cases') }}
-                @if ($selectedInvestigator)
-                    &middot; {{ $selectedInvestigator->full_name }}
+                @if (! $officeWide)
+                    {{ __('My cases') }}
+                @elseif (count($investigatorIds) > 1)
+                    {{ __('Filtered · :count investigators', ['count' => count($investigatorIds)]) }}
+                @else
+                    {{ __('Office-wide') }}
+                    @if ($selectedInvestigator)
+                        &middot; {{ $selectedInvestigator->full_name }}
+                    @endif
                 @endif
                 &middot; {{ $user->office_region }}
                 &middot; {{ __(':eligible of :submitted FIR submissions eligible', ['eligible' => number_format($report['eligible']), 'submitted' => number_format($report['submitted'])]) }}
@@ -63,7 +70,7 @@
                 {{ $periodFrom->translatedFormat('d M Y') }} &ndash; {{ $periodTo->translatedFormat('d M Y') }}
                 &middot; {{ trans_choice('{1} :n day|[2,*] :n days', $periodDays, ['n' => $periodDays]) }}
             </p>
-            @include('reports.partials.filter-controls', ['panelId' => 'profile-filters', 'clearUrl' => $clearFiltersUrl, 'filters' => ['from' => $from, 'to' => $to, 'investigator_id' => $investigatorId], 'investigators' => $investigators])
+            @include('reports.partials.filter-controls', ['panelId' => 'profile-filters', 'clearUrl' => $clearFiltersUrl, 'filters' => ['from' => $from, 'to' => $to, 'investigator_id' => $investigatorIds], 'investigators' => $investigators])
         </div>
     </div>
     <div id="profiles-grouping-help" class="collapse">
@@ -94,28 +101,15 @@
                         </div>
                     @endforeach
                     @if ($officeWide)
-                        @php
-                            $oldInput = session()->getOldInput();
-                            $selectedInvestigatorValue = array_key_exists('investigator_id', $oldInput)
-                                ? (is_scalar($oldInput['investigator_id']) ? (string) $oldInput['investigator_id'] : '')
-                                : (string) ($investigatorId ?? '');
-                        @endphp
                         <div class="filter-field">
-                            <label class="form-label" for="investigator_id">{{ __('Investigator') }}</label>
-                            <select class="form-select @error('investigator_id') is-invalid @enderror"
-                                    id="investigator_id" name="investigator_id"
-                                    @error('investigator_id') aria-invalid="true" aria-describedby="investigator_id-error" @enderror>
-                                <option value="">{{ __('All investigators') }}</option>
-                                @foreach ($investigators as $investigator)
-                                    <option value="{{ $investigator->id }}"
-                                        @selected($selectedInvestigatorValue === (string) $investigator->id)>
-                                        {{ $investigator->full_name }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            @error('investigator_id')
-                                <span id="investigator_id-error" class="invalid-feedback" role="alert">{{ $message }}</span>
-                            @enderror
+                            @include('partials.multi-select', [
+                                'id' => 'profiles-investigator',
+                                'name' => 'investigator_id',
+                                'label' => __('Investigator'),
+                                'placeholder' => __('All investigators'),
+                                'options' => $investigators->mapWithKeys(fn ($inv) => [(string) $inv->id => $inv->full_name])->all(),
+                                'selected' => old('investigator_id', $investigatorIds),
+                            ])
                         </div>
                     @endif
                     <div class="filter-actions">
@@ -578,7 +572,9 @@
             <div class="card-body">
                 <h2 id="investigator-breakdown-title">{{ __('Cases by investigator across profiles') }}</h2>
                 <p class="text-muted small mb-3">
-                    {{ __('Descriptive count of how each investigator’s eligible FIR submissions landed across the office-wide profiles above. Investigator identity is never used to compute clusters.') }}
+                    {{ count($investigatorIds) > 1
+                        ? __('Descriptive count of how each selected investigator’s eligible FIR submissions landed across the filtered profiles above. Investigator identity is never used to compute clusters.')
+                        : __('Descriptive count of how each investigator’s eligible FIR submissions landed across the office-wide profiles above. Investigator identity is never used to compute clusters.') }}
                 </p>
                 <div class="table-responsive" tabindex="0" role="region" aria-label="{{ __('Investigator breakdown across profiles') }}">
                     <table class="table table-data align-middle mb-0" aria-label="{{ __('Eligible FIR submissions per investigator across profiles') }}">
@@ -606,7 +602,7 @@
                                     <td class="text-end">
                                         @if ($row['id'] !== null)
                                             <a class="btn btn-sm btn-outline-secondary"
-                                               href="{{ route('reports.case-profiles', $activeQueryBase + ['investigator_id' => $row['id']]) }}">
+                                               href="{{ route('reports.case-profiles', array_merge($activeQueryBase, ['investigator_id' => $row['id']])) }}">
                                                 {{ __('Filter') }}<span class="visually-hidden"> {{ __('by') }} {{ $investigatorLabel }}</span>
                                             </a>
                                         @else

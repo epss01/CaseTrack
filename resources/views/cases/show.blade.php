@@ -29,12 +29,6 @@
 
             <a href="{{ $returnUrl }}" class="d-inline-block mb-2">{{ $returnLabel }}</a>
 
-            @if (session('status'))
-                <div class="alert alert-success" role="alert">
-                    {{ session('status') }}
-                </div>
-            @endif
-
             @if ($errors->any())
                 <div class="alert alert-danger" role="alert">
                     <p class="fw-semibold mb-1">{{ __('The case was not changed.') }}</p>
@@ -46,9 +40,9 @@
                 </div>
             @endif
 
-            <div class="page-heading">
+            <div class="page-heading page-heading--sticky">
                 <div>
-                    <h1>{{ $case->docket_no }}</h1>
+                    <h1 class="docket-no">{{ $case->docket_no }}</h1>
                     <p class="mb-2">{{ $case->case_title }}</p>
                 </div>
 

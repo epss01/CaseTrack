@@ -8,10 +8,12 @@
 @endphp
 
 @section('content')
-<div class="container-fluid container-wide">
+<div class="container-fluid container-wide pb-5">
     <div class="row justify-content-center">
         <div class="col-12">
             <div class="page-heading"><h1>{{ __('Import preview') }}</h1></div>
+
+            @include('partials.import-stepper', ['step' => 2])
 
             <div class="card mb-3">
                 <div class="card-body">
@@ -38,18 +40,14 @@
                     <p class="text-muted small">{{ __('Nothing has been written yet. Confirm below to create the ready cases; rejected rows are not imported and must be fixed in the file and re-uploaded.') }}</p>
 
                     @if ($readyCount === 0)
-                        <h2 class="h6">{{ $errorCount > 0 ? __('No cases are ready to import') : __('No importable rows found') }}</h2>
-                        <p>{{ $errorCount > 0 ? __('Review the rejected rows below, correct the source file, and upload it again.') : __('Check the file contents and, for XLSX files, the active worksheet.') }}</p>
+                        @include('partials.empty-state', [
+                            'title' => $errorCount > 0 ? __('No cases are ready to import') : __('No importable rows found'),
+                            'description' => $errorCount > 0 ? __('Review the rejected rows below, correct the source file, and upload it again.') : __('Check the file contents and, for XLSX files, the active worksheet.'),
+                            'icon' => 'alert-triangle',
+                            'tone' => 'warning',
+                            'compact' => true,
+                        ])
                     @endif
-                    <form data-submit-feedback method="POST" action="{{ route('cases.import.store') }}" class="d-inline">
-                        @csrf
-                        @include('partials.submission-id')
-                        <input type="hidden" name="_import_id" value="{{ session('case_import.id') }}">
-                        <button type="submit" class="btn btn-primary" @if ($readyCount === 0) disabled @endif>
-                            @include('partials.submit-label', ['label' => __('Confirm Import').' ('.$readyCount.')', 'pending' => __('Importing…')])
-                        </button>
-                    </form>
-                    <a href="{{ route('cases.import.create') }}" class="btn btn-link">{{ __('Upload a different file') }}</a>
                 </div>
             </div>
 
@@ -118,6 +116,23 @@
                     </div>
                 </div>
             @endif
+
+            <div class="sticky-action-bar">
+                <div class="sticky-action-bar__inner">
+                    <span class="sticky-action-bar__status">{{ __(':ready ready · :errors rejected', ['ready' => $readyCount, 'errors' => $errorCount]) }}</span>
+                    <div class="sticky-action-bar__actions">
+                        <a href="{{ route('cases.import.create') }}" class="btn btn-outline-secondary">{{ __('Upload a different file') }}</a>
+                        <form data-submit-feedback method="POST" action="{{ route('cases.import.store') }}" class="d-inline">
+                            @csrf
+                            @include('partials.submission-id')
+                            <input type="hidden" name="_import_id" value="{{ session('case_import.id') }}">
+                            <button type="submit" class="btn btn-primary" @if ($readyCount === 0) disabled @endif>
+                                @include('partials.submit-label', ['label' => __('Confirm Import').' ('.$readyCount.')', 'pending' => __('Importing…')])
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
 
         </div>
     </div>

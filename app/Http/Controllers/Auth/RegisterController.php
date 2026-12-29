@@ -39,7 +39,7 @@ class RegisterController extends Controller
             'last_name' => ['required', 'string', 'max:255'],
             'office_region' => ['required', 'string', 'max:255'],
             'role_id' => ['required', Role::selectableRoleRule()],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => User::passwordRules(),
         ]);
     }
 

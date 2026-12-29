@@ -1,4 +1,9 @@
 import './bootstrap';
+import './toasts';
+import './password-controls';
+import './form-progress';
+import './complexity-picker';
+import './multi-select';
 import './submission-feedback';
 import './filter-controls';
 import './worksheet-zoom';

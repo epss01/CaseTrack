@@ -13,12 +13,6 @@
                 </div>
 
                 <div class="card-body">
-                    @if (session('status'))
-                        <div class="alert alert-success" role="alert">
-                            {{ session('status') }}
-                        </div>
-                    @endif
-
                     @if ($errors->any())
                         <div class="alert alert-danger" role="alert">
                             {{ $errors->first() }}
@@ -35,13 +29,21 @@
 
                     @if ($investigators->isEmpty())
                         @if ($investigators->total() > 0)
-                            <h2 class="h6">{{ __('No results on this page') }}</h2>
-                            <p>{{ __('Results are available on another page.') }}</p>
-                            <a href="{{ route('workload.index', request()->except('page')) }}">{{ __('Return to first page') }}</a>
+                            @include('partials.empty-state', [
+                                'title' => __('No results on this page'),
+                                'description' => __('Results are available on another page.'),
+                                'icon' => 'layers',
+                                'actionUrl' => route('workload.index', request()->except('page')),
+                                'actionLabel' => __('Return to first page'),
+                            ])
                         @else
-                            <h2 class="h6">{{ __('No approved investigators available') }}</h2>
-                            <p>{{ __('Workload appears here for approved Investigator accounts.') }}</p>
-                            <a href="{{ route('home') }}">{{ __('Dashboard') }}</a>
+                            @include('partials.empty-state', [
+                                'title' => __('No approved investigators available'),
+                                'description' => __('Workload appears here for approved Investigator accounts.'),
+                                'icon' => 'layers',
+                                'actionUrl' => route('home'),
+                                'actionLabel' => __('Dashboard'),
+                            ])
                         @endif
                     @else
                         <div class="table-responsive">

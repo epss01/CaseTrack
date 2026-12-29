@@ -175,6 +175,7 @@
         @endauth
     </div>
 
+    @include('partials.toast-stack')
     @stack('scripts')
 </body>
 </html>

@@ -6,7 +6,7 @@
 <div class="container-fluid container-wide record-spacing">
     <div class="row justify-content-center">
         <div class="col-12">
-            <div class="page-heading">
+            <div class="page-heading page-heading--sticky">
                 <div>
                     <h1>{{ Auth::user()->isSupervisor() ? __('All cases') : __('My cases') }}</h1>
                     <p class="text-muted mb-0">{{ Auth::user()->isSupervisor() ? Auth::user()->office_region : __('Cases assigned to you') }}</p>
@@ -27,11 +27,49 @@
             <div class="card filter-panel mb-4">
                 <div class="card-body">
                     @php
-                        $activeFilters = [];
-                        if (filled($search)) $activeFilters[__('Search')] = $search;
-                        if ($classification === 'unknown') $activeFilters[__('Classification')] = __('Unknown');
-                        if (filled($statusFilter)) $activeFilters[__('Status')] = $statusFilter;
-                        if ($unassessableDeadlines) $activeFilters[__('Deadlines')] = __('Unassessable');
+                        $selectedStatuses = old('status', $statusFilters ?? []);
+                        $selectedStatuses = \App\Support\MultiValueFilter::strings($selectedStatuses);
+                        $statusOptions = collect(array_keys(App\Models\CaseModel::STATUS_COLOURS))
+                            ->mapWithKeys(fn ($s) => [$s => __($s)])
+                            ->all();
+
+                        $currentQuery = array_filter([
+                            'search' => filled($search) ? $search : null,
+                            'classification' => $classification === 'unknown' ? 'unknown' : null,
+                            'status' => \App\Support\MultiValueFilter::collapse($statusFilters ?? []),
+                            'deadlines' => $unassessableDeadlines ? 'unassessable' : null,
+                            'view' => $view,
+                        ], static fn ($v) => $v !== null);
+                        $activeChips = [];
+                        if (filled($search)) {
+                            $activeChips[] = [
+                                'label' => __('Search'),
+                                'value' => $search,
+                                'removeUrl' => route('cases.index', \App\Support\MultiValueFilter::withoutValue($currentQuery, 'search')),
+                            ];
+                        }
+                        if ($classification === 'unknown') {
+                            $activeChips[] = [
+                                'label' => __('Classification'),
+                                'value' => __('Unknown'),
+                                'removeUrl' => route('cases.index', \App\Support\MultiValueFilter::withoutValue($currentQuery, 'classification')),
+                            ];
+                        }
+                        foreach ($statusFilters ?? [] as $activeStatus) {
+                            $activeChips[] = [
+                                'label' => __('Status'),
+                                'value' => __($activeStatus),
+                                'removeUrl' => route('cases.index', \App\Support\MultiValueFilter::withoutValue($currentQuery, 'status', $activeStatus)),
+                            ];
+                        }
+                        if ($unassessableDeadlines) {
+                            $activeChips[] = [
+                                'label' => __('Deadlines'),
+                                'value' => __('Unassessable'),
+                                'removeUrl' => route('cases.index', \App\Support\MultiValueFilter::withoutValue($currentQuery, 'deadlines')),
+                            ];
+                        }
+                        $hasAnyFilter = filled($search) || ($statusFilters ?? []) !== [] || $classification === 'unknown' || $unassessableDeadlines;
                     @endphp
                     <form data-submit-feedback method="GET" action="{{ route('cases.index') }}">
                         <input type="hidden" name="view" value="{{ $view }}">
@@ -50,8 +88,8 @@
                             </div>
 
                             <div class="filter-actions">
-                                @include('partials.filter-controls', ['panelId' => 'cases-filters', 'clearUrl' => null])
-                                @if (filled($search) || filled($statusFilter) || $classification === 'unknown' || $unassessableDeadlines)
+                                @include('partials.filter-controls', ['panelId' => 'cases-filters', 'clearUrl' => null, 'activeFilters' => [], 'activeChips' => $activeChips])
+                                @if ($hasAnyFilter)
                                     <a href="{{ route('cases.index', ['view' => $view]) }}" class="btn btn-outline-secondary">
                                         {{ __('Clear filters') }}
                                     </a>
@@ -65,23 +103,22 @@
                             <div class="pt-3">
                                 <div class="filter-fields">
                                     <div class="filter-field">
-                                        <label for="case-status" class="form-label">{{ __('Status') }}</label>
-                                        <select id="case-status" name="status" class="form-select @error('status') is-invalid @enderror"
-                                                @error('status') aria-invalid="true" aria-describedby="case-status-error" @enderror>
-                                            <option value="">{{ __('All statuses') }}</option>
-                                            @foreach (array_keys(App\Models\CaseModel::STATUS_COLOURS) as $statusOption)
-                                                <option value="{{ $statusOption }}" @selected(old('status', $statusFilter) === $statusOption)>{{ __($statusOption) }}</option>
-                                            @endforeach
-                                        </select>
-                                        @error('status')<span id="case-status-error" class="invalid-feedback" role="alert">{{ $message }}</span>@enderror
+                                        @include('partials.multi-select', [
+                                            'id' => 'case-status',
+                                            'name' => 'status',
+                                            'label' => __('Status'),
+                                            'placeholder' => __('All statuses'),
+                                            'options' => $statusOptions,
+                                            'selected' => $selectedStatuses,
+                                        ])
                                     </div>
                                     <div class="filter-field">
-                                <div class="form-check d-flex align-items-center gap-2 ps-0">
-                                    <input id="classification" class="form-check-input ms-0 mt-0 flex-shrink-0 @error('classification') is-invalid @enderror" type="checkbox" name="classification" value="unknown"
-                                           @checked(old('classification', session()->hasOldInput() ? null : $classification) === 'unknown') @error('classification') aria-invalid="true" aria-describedby="classification-error" @enderror>
-                                    <label for="classification" class="form-check-label py-3">{{ __('Unknown classification only') }}</label>
-                                </div>
-                                @error('classification')<span id="classification-error" class="invalid-feedback d-block" role="alert">{{ $message }}</span>@enderror
+                                        <div class="form-check form-switch ct-switch">
+                                            <input id="classification" class="form-check-input @error('classification') is-invalid @enderror" type="checkbox" role="switch" name="classification" value="unknown"
+                                                   @checked(old('classification', session()->hasOldInput() ? null : $classification) === 'unknown') @error('classification') aria-invalid="true" aria-describedby="classification-error" @enderror>
+                                            <label for="classification" class="form-check-label">{{ __('Unknown classification only') }}</label>
+                                        </div>
+                                        @error('classification')<span id="classification-error" class="invalid-feedback d-block" role="alert">{{ $message }}</span>@enderror
                                     </div>
                                 </div>
                             </div>
@@ -119,28 +156,40 @@
                     @if ($classification === 'unknown')
                         <p class="mb-3">{{ __('Active cases are shown first. Use Review classification to check the case records before choosing Yes or No. Otherwise keep Unknown; the 60-day deadline is not evaluated.') }}</p>
                     @endif
-                    @if (session('status'))
-                        <div class="alert alert-success" role="alert">
-                            {{ session('status') }}
-                        </div>
-                    @endif
 
                     @if ($cases->isEmpty())
                         @if ($cases->total() > 0)
-                            <h2 class="h6">{{ __('No cases on this page') }}</h2>
-                            <p>{{ __('Matching cases are available on another page.') }}</p>
-                            <a href="{{ route('cases.index', array_merge(request()->only('search', 'classification', 'status', 'deadlines', 'view'), ['page' => 1])) }}">{{ __('Return to the first page') }}</a>
-                        @elseif ($classification === 'unknown' && blank($search) && blank($statusFilter) && ! $unassessableDeadlines)
-                            <h2 class="h6">{{ __('No unknown classifications to review') }}</h2>
-                            <p>{{ __('No cases in your authorized caseload currently have an Unknown classification.') }}</p>
-                            <a href="{{ route('cases.index', ['view' => $view]) }}">{{ __('View all cases') }}</a>
-                        @elseif (filled($search) || filled($statusFilter) || $classification === 'unknown' || $unassessableDeadlines)
-                            <h2 class="h6">{{ __('No cases match these filters') }}</h2>
-                            <p>{{ __('Try a different search or clear the filters.') }}</p>
-                            <a href="{{ route('cases.index', ['view' => $view]) }}">{{ __('Clear filters') }}</a>
+                            @include('partials.empty-state', [
+                                'title' => __('No cases on this page'),
+                                'description' => __('Matching cases are available on another page.'),
+                                'icon' => 'folder',
+                                'actionUrl' => route('cases.index', array_merge(request()->only('search', 'classification', 'status', 'deadlines', 'view'), ['page' => 1])),
+                                'actionLabel' => __('Return to the first page'),
+                            ])
+                        @elseif ($classification === 'unknown' && blank($search) && ($statusFilters ?? []) === [] && ! $unassessableDeadlines)
+                            @include('partials.empty-state', [
+                                'title' => __('No unknown classifications to review'),
+                                'description' => __('No cases in your authorized caseload currently have an Unknown classification.'),
+                                'icon' => 'check-circle',
+                                'actionUrl' => route('cases.index', ['view' => $view]),
+                                'actionLabel' => __('View all cases'),
+                            ])
+                        @elseif ($hasAnyFilter)
+                            @include('partials.empty-state', [
+                                'title' => __('No cases match these filters'),
+                                'description' => __('Try a different search or remove one of the active filter chips.'),
+                                'icon' => 'filter',
+                                'actionUrl' => route('cases.index', ['view' => $view]),
+                                'actionLabel' => __('Clear filters'),
+                            ])
                         @else
-                            <h2 class="h6">{{ __('No cases available') }}</h2>
-                            <p class="mb-0">{{ __('No cases are available in your current caseload.') }}</p>
+                            @include('partials.empty-state', [
+                                'title' => __('No cases available'),
+                                'description' => __('No cases are available in your current caseload.'),
+                                'icon' => 'folder',
+                                'actionUrl' => Auth::user()->can('create', App\Models\CaseModel::class) ? route('cases.create') : null,
+                                'actionLabel' => Auth::user()->can('create', App\Models\CaseModel::class) ? __('New case') : null,
+                            ])
                         @endif
                     @else
                         @if ($view === 'folders')
