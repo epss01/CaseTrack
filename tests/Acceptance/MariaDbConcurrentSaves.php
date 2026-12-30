@@ -10,7 +10,6 @@ use App\Services\AccountCredentialService;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Cookie\CookieValuePrefix;
-use Illuminate\Encryption\Encrypter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
@@ -41,7 +40,7 @@ function acceptanceWait(Closure $ready, string $message, int $seconds = 20, int 
     throw new RuntimeException($message);
 }
 
-function acceptanceBoot(?array $connection = null, ?string $directory = null)
+function acceptanceBoot(?array $connection = null, ?string $directory = null, ?string $appKey = null)
 {
     putenv('APP_ENV=testing');
     $cachePrefix = ($directory ?? sys_get_temp_dir()).'/casetrack-acceptance-'.bin2hex(random_bytes(8));
@@ -55,7 +54,7 @@ function acceptanceBoot(?array $connection = null, ?string $directory = null)
     $app->make(ConsoleKernel::class)->bootstrap();
     config([
         'app.env' => 'testing', 'app.debug' => false,
-        'app.key' => 'base64:'.base64_encode(random_bytes(32)),
+        'app.key' => $appKey ?? 'base64:'.base64_encode(random_bytes(32)),
         'session.driver' => 'array', 'cache.default' => 'array',
         'logging.default' => 'null', 'hashing.bcrypt.rounds' => 4,
     ]);
@@ -64,6 +63,17 @@ function acceptanceBoot(?array $connection = null, ?string $directory = null)
     }
 
     return $app;
+}
+
+function acceptanceSessionPayload(mixed $app, array $attributes): string
+{
+    $serialized = serialize($attributes);
+
+    if (config('session.encrypt')) {
+        $serialized = $app['encrypter']->encrypt($serialized);
+    }
+
+    return base64_encode($serialized);
 }
 
 function acceptanceConnect(array $connection): void
@@ -77,10 +87,7 @@ function acceptanceConnect(array $connection): void
 function acceptanceWorker(): never
 {
     $job = json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERROR);
-    $app = acceptanceBoot($job['connection'], $job['directory']);
-    if (isset($job['app_key'])) {
-        config(['app.key' => $job['app_key']]);
-    }
+    $app = acceptanceBoot($job['connection'], $job['directory'], $job['app_key'] ?? null);
     $connectionId = (int) DB::selectOne('SELECT CONNECTION_ID() AS id')->id;
     file_put_contents($job['directory'].'/'.$job['name'].'.connection', (string) $connectionId);
     DB::connection()->beforeExecuting(function ($sql) use ($job) {
@@ -142,6 +149,7 @@ if (($argv[1] ?? null) === '--worker') {
 $root = dirname(__DIR__, 2);
 $envHash = hash_file('sha256', $root.'/.env');
 $app = acceptanceBoot();
+$appKey = (string) config('app.key');
 $original = config('database.connections.'.config('database.default'));
 acceptanceAssert(in_array($original['host'], ['127.0.0.1', 'localhost', '::1'], true), 'Only a local MariaDB server is permitted.');
 acceptanceAssert(empty($original['url']) && empty($original['unix_socket']), 'Explicit TCP connection required; DB_URL/socket is not supported by this harness.');
@@ -210,6 +218,7 @@ try {
             }
             $jobs[$name] = [
                 'connection' => $connection, 'directory' => $scenarioDirectory,
+                'app_key' => $appKey,
                 'name' => $name, 'case_id' => $case->id, 'actor' => $user->id,
                 'path' => $path, 'payload' => $payload, 'hold' => $name === 'winner',
                 'fail_audit' => $operation === 'failed_grant',
@@ -297,7 +306,7 @@ try {
         $payload['_submission_id'] = $id;
         $baseJob = [
             'connection' => $connection, 'directory' => $scenarioDirectory,
-            'app_key' => 'base64:'.base64_encode(random_bytes(32)),
+            'app_key' => $appKey,
             'case_id' => $case->id, 'actor' => $rating ? $supervisor->id : $actor->id,
             'path' => $rating ? '/workload/'.$target->id : '/cases/'.$case->id,
             'payload' => $payload, 'hold_model' => $rating ? 'user' : 'case',
@@ -360,7 +369,7 @@ try {
         $id = (string) Str::uuid();
         $baseJob = [
             'connection' => $connection, 'directory' => $scenarioDirectory,
-            'app_key' => 'base64:'.base64_encode(random_bytes(32)),
+            'app_key' => $appKey,
             'case_id' => $case->id, 'actor' => $supervisor->id, 'path' => '/cases/'.$case->id,
             'payload' => $case->only(['case_title', 'incident_details', 'source_info', 'status', 'complexity_weight', 'lock_version'])
                 + ['reason' => 'Synthetic authorization acceptance', '_submission_id' => $id],
@@ -374,7 +383,7 @@ try {
             $sessionId = bin2hex(random_bytes(20));
             DB::table('sessions')->insert([
                 'id' => $sessionId, 'user_id' => $supervisor->id, 'ip_address' => '127.0.0.1', 'user_agent' => 'Synthetic acceptance',
-                'payload' => base64_encode(serialize([Auth::guard('web')->getName() => $supervisor->id, '_token' => Str::random(40)])),
+                'payload' => acceptanceSessionPayload($app, [Auth::guard('web')->getName() => $supervisor->id, '_token' => Str::random(40)]),
                 'last_activity' => time(),
             ]);
             $baseJob['database_session_id'] = $sessionId;
@@ -422,7 +431,11 @@ try {
             if ($blocker->inTransaction()) {
                 $blocker->rollBack();
             }
-            $supervisor->update(['role_id' => $supervisorRole]);
+            User::whereKey($supervisor->id)->update([
+                'role_id' => $supervisorRole,
+                'must_change_password' => false,
+            ]);
+            $supervisor->refresh();
         }
     }
     $label = 'receipt_wait_import_promotion';
@@ -430,25 +443,23 @@ try {
     acceptanceAssert(mkdir($scenarioDirectory), 'Unable to create import promotion scenario directory.');
     $importId = (string) Str::uuid();
     $id = (string) Str::uuid();
-    $importAppKeyRaw = random_bytes(32);
-    $importAppKey = 'base64:'.base64_encode($importAppKeyRaw);
     $path = 'imports/user-'.$actor->id.'-'.$importId.'.csv.enc';
     $csv = "Docket No.,Title,Date of Docket,Incident Details,Victim Name,Victim Status,Victim Sector,Respondent Name,Investigator\n";
     $csv .= "SYNTHETIC-promotion-own,Synthetic,2026-01-01,Synthetic only,Synthetic,Synthetic,Synthetic,Synthetic,{$actor->username}\n";
     $csv .= "SYNTHETIC-promotion-other,Synthetic,2026-01-01,Synthetic only,Synthetic,Synthetic,Synthetic,Synthetic,{$next->username}\n";
-    $encryptedCsv = (new Encrypter($importAppKeyRaw, 'AES-256-CBC'))->encryptString($csv);
+    $encryptedCsv = $app['encrypter']->encryptString($csv);
     acceptanceAssert(Storage::put($path, $encryptedCsv), 'Unable to stage synthetic import.');
     $sessionId = bin2hex(random_bytes(20));
     DB::table('sessions')->insert([
         'id' => $sessionId, 'user_id' => $actor->id, 'ip_address' => '127.0.0.1', 'user_agent' => 'Synthetic acceptance',
-        'payload' => base64_encode(serialize([
+        'payload' => acceptanceSessionPayload($app, [
             Auth::guard('web')->getName() => $actor->id, '_token' => Str::random(40),
             'case_import' => ['path' => $path, 'id' => $importId, 'user_id' => $actor->id, 'investigator_id' => null],
-        ])), 'last_activity' => time(),
+        ]), 'last_activity' => time(),
     ]);
     $importJob = [
         'connection' => $connection, 'directory' => $scenarioDirectory,
-        'app_key' => $importAppKey, 'database_session_id' => $sessionId,
+        'app_key' => $appKey, 'database_session_id' => $sessionId,
         'actor' => $actor->id, 'path' => '/cases/import', 'method' => 'POST',
         'payload' => ['_submission_id' => $id, '_import_id' => $importId], 'hold' => false, 'fail_audit' => false,
     ];
