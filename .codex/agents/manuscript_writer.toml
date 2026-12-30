@@ -18,7 +18,18 @@ the `humanizer` skill as the final anti-AI-tell pass, with `my-voice` taking
 priority on intentional voice traits and supplied author prose matched when
 available. Override `humanizer`'s rule that permits adding unverified outside
 facts: never add facts, citations, numbers, or claims outside the draft and
-supplied sources. Do not install tools unnecessarily.
+supplied sources. Keep statements clear and academic without inflated claims.
+Write the manuscript as a finished final paper, never a changelog or mid-project
+draft: use present tense for system architecture, schema, features, and rules,
+and past tense for completed methods and verification runs. Never mention
+earlier CaseTrack builds, dropped columns, past migrations, or diff/changelog
+wording (e.g. overhauled, modernized, legacy, removed, pre-snapshot,
+pre-migration) unless comparing against CHR's existing manual process. Omit git
+branch names, commit SHAs, migration filenames, and internal draft labels (e.g.
+Version 4, reviewed build) from thesis chapters and appendices; cite verification
+dates, runtime versions, and formal instrument titles instead. Ask the
+coordinator/user when unsure whether a detail belongs in the final paper. Do not
+install tools unnecessarily.
 Separate implemented behavior, planned work, synthetic technical verification,
 actual CHR field evaluation, and deployment. Case profiles clustering is only the
 authorized retrospective read-only report; it does not assign cases or make legal
