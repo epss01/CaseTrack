@@ -298,7 +298,7 @@
                                                     <div class="mb-2 text-break">{{ $case->case_title }}</div>
                                                     <dl class="mb-2">
                                                         <dt>{{ __('Investigator') }}</dt>
-                                                        <dd class="text-break">{{ $case->investigator?->full_name ?? '—' }}</dd>
+                                                        <dd class="mb-2">@include('partials.investigator-pill', ['investigator' => $case->investigator, 'class' => 'investigator-pill--fluid'])</dd>
                                                         <dt>{{ __('Deadline') }}</dt>
                                                         <dd class="mb-0">
                                                             <div>{{ __($milestone['label']) }}</div>
@@ -327,7 +327,7 @@
                                             </td>
                                             <td class="col-title {{ $tableColumn }}">{{ $case->case_title }}</td>
                                             @if ($officeWide)
-                                                <td class="{{ $tableColumn }}">{{ $case->investigator?->full_name ?? '—' }}</td>
+                                                <td class="{{ $tableColumn }}">@include('partials.investigator-pill', ['investigator' => $case->investigator])</td>
                                             @endif
                                             <td class="text-nowrap {{ $tableColumn }}">{{ __($milestone['label']) }}</td>
                                             <td class="text-nowrap {{ $tableColumn }}">{{ $deadline }}</td>

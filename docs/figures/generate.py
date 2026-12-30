@@ -51,7 +51,7 @@ class Figure:
         self.svg.append('</svg>')
         data='\n'.join(self.svg)
         ET.fromstring(data)
-        (OUT/(self.name+'.svg')).write_text(data,encoding='utf-8')
+        (OUT/(self.name+'.svg')).write_text(data,encoding='utf-8',newline='\n')
         self.image.save(OUT/(self.name+'.png'))
 
     def actor(self, x, y, label):
@@ -153,7 +153,7 @@ f.line([(755,900),(755,945)])
 f.text(600,1080,'90-day formula is a prototype assumption requiring CHR validation.',24)
 f.save()
 
-f=Figure('3-8-erd',1300,1560)
+f=Figure('3-8-erd',1300,1590)
 f.text(650,40,'CaseTrack: relational model',32,True)
 def entity(x,y,w,title,fields):
     h=65+len(fields)*30
@@ -163,10 +163,10 @@ def entity(x,y,w,title,fields):
     return h
 entity(30,85,280,'roles',['PK id','role_name','timestamps'])
 entity(400,85,440,'users',['PK id; username (unique)','password; first_name; last_name','office_region','FK role_id; performance_rating','registration_status; is_active','FK approved_by (nullable)','approved_at; remember_token','timestamps'])
-entity(900,85,370,'audit_logs',['PK id','FK user_id (nullable)','FK target_user_id (nullable)','FK case_id (nullable)','action_performed; timestamp','notes (nullable text)','Extension events: old/new date','and reference in notes'])
+entity(900,85,370,'audit_logs',['PK id','FK user_id','FK target_user_id (nullable)','FK case_id (nullable)','action_performed; timestamp','notes (nullable text)','Extension events: old/new date','and reference in notes'])
 f.line([(310,150),(400,150)],False);f.text(350,125,'1 : *',22)
 f.line([(840,200),(900,200)],False);f.text(870,175,'1 : *',22)
-entity(400,510,440,'cases',['PK id; docket_no (unique)','case_title; incident_details','source_info; FK investigator_id','status; complexity_weight','is_torture_case (nullable bool)','lock_version (unsigned integer)','deleted_at (soft delete)','timestamps'])
+entity(400,510,440,'cases',['PK id; docket_no (unique)','case_title; incident_details','source_info; FK investigator_id','status; complexity_weight','complexity_defaulted_on_import (bool)','is_torture_case (nullable bool)','lock_version (unsigned integer)','deleted_at (soft delete)','timestamps'])
 f.line([(620,390),(620,510)],False);f.text(735,465,'1 : 0..* assigned',22)
 f.line([(1085,390),(1085,620),(840,620)],False);f.text(1065,460,'* : 0..1 case',22)
 entity(30,940,300,'complainants',['PK id; FK case_id','name','timestamps'])
@@ -175,9 +175,9 @@ entity(30,1340,300,'respondents',['PK id; FK case_id','name; age; status; sector
 for y in [970,1170,1370]:
     f.line([(400,700),(365,700),(365,y),(330,y)],False)
     f.text(365,y-20,'1:0..*',18)
-entity(470,940,800,'case_timelines',['PK id; FK case_id (unique)','date_of_docket; date_submission_rop','extension_30_days (initial ROP deadline)','submission_60th_day (base RORP deadline)','extension_60th_days (recorded granted deadline)','date_submission_60th_day_rorp (actual)','date_extension_30_days_requested (actual request)','submission_120th_day (deadline)','date_submission_120th_day_rop (actual)','target_date_fir; date_fir_submitted','date_submitted_to (recipient text); timestamps'])
-f.line([(700,815),(700,940)],False);f.text(920,880,'1 : 1; legacy timeline may be absent',22)
-f.text(875,1435,'No extension-approval table or approval role.\nGrant notes identify the external decision.\nOnly confirmed torture cases receive 60-day evaluation.',23)
+entity(470,940,800,'case_timelines',['PK id; FK case_id (unique)','date_of_docket; date_submission_rop','extension_30_days (initial ROP deadline)','submission_60th_day (base RORP deadline)','extension_60th_days (recorded granted deadline)','date_submission_60th_day_rorp (actual)','date_extension_30_days_requested (actual request)','submission_120th_day (deadline)','date_submission_120th_day_rop (actual)','target_date_fir; date_fir_submitted','fir_snapshot_complexity (nullable)','fir_snapshot_victims_count; fir_snapshot_respondents_count (nullable)','fir_snapshot_complainants_count (nullable)','date_submitted_to (recipient text); timestamps'])
+f.line([(700,845),(700,940)],False);f.text(920,898,'1 : 1; legacy timeline may be absent',22)
+f.text(875,1470,'No extension-approval table or approval role.\nGrant notes identify the external decision.\nOnly confirmed torture cases receive 60-day evaluation.',23)
 f.save()
 
 assert len(list(OUT.glob('3-*.svg'))) == 5

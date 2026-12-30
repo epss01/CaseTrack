@@ -128,9 +128,10 @@ class PruneEphemeralDataTest extends TestCase
 
         $this->artisan('casetrack:prune-ephemeral', ['--dry-run' => true])
             ->expectsOutput('Eligible completed submission receipts (>30d): 1')
+            ->expectsOutput('Eligible abandoned staged import files (>24h): 0')
             ->expectsOutput('Eligible expired cache entries: 1')
             ->expectsOutput('Eligible expired cache locks: 1')
-            ->expectsOutput('Dry run complete. No rows were deleted.')
+            ->expectsOutput('Dry run complete. No rows or files were deleted.')
             ->assertExitCode(Command::SUCCESS);
 
         $this->assertDatabaseHas('submission_receipts', ['id' => $oldId]);
@@ -191,6 +192,7 @@ class PruneEphemeralDataTest extends TestCase
 
         $this->assertSame([
             'receipts' => 5,
+            'staged_imports' => 0,
             'cache' => 5,
             'cache_locks' => 5,
             'cache_skipped' => false,

@@ -216,10 +216,14 @@ class ReportController extends Controller
         return $value?->format('Y-m-d');
     }
 
-    // Prefix leading spreadsheet formula characters to mitigate CSV formula injection.
+    // Prefix leading spreadsheet formula characters (including tab/CR/LF and whitespace-prefixed triggers).
     private function neutralize(mixed $value): mixed
     {
-        return is_string($value) && $value !== '' && str_contains('=+-@', $value[0])
+        if (! is_string($value) || $value === '') {
+            return $value;
+        }
+
+        return preg_match('/^(?:[\t\r\n]|[\s\x00-\x1F]*[=+\-@])/', $value) === 1
             ? "'".$value
             : $value;
     }

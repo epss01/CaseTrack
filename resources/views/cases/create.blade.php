@@ -267,7 +267,11 @@
                     </div>
                 </div>
 
-                <p class="visually-hidden" role="status" data-people-feedback></p>
+                <p class="visually-hidden"
+                   role="status"
+                   data-people-feedback
+                   data-added-label="{{ __('New person row added.') }}"
+                   data-removed-label="{{ __('Person row removed.') }}"></p>
 
                 <div class="sticky-action-bar">
                     <div class="sticky-action-bar__inner">
@@ -310,7 +314,3 @@
     ])
 </template>
 @endsection
-
-@push('scripts')
-    @include('cases.partials.people-script', ['editing' => false])
-@endpush

@@ -8,11 +8,10 @@ Related maps: `docs/maps/FEATURE_MAP.md` and `docs/maps/DATA_AND_AUTH_MAP.md`.
 
 ## 1. Layouts & Error Surfaces
 
-- `resources/views/layouts/app.blade.php` — Authenticated workspace layout (navy top bar, role-based nav links, right-aligned account menu/logout, Vite bundle).
-- `resources/views/layouts/guest.blade.php` — Split-panel guest auth layout (45% navy identity / 55% form at `>= 992px`).
+- `resources/views/layouts/app.blade.php` — Authenticated workspace layout (navy top bar, role-based nav links, right-aligned initials avatar dropdown, mounted `cases.partials.drawer` and `partials.toast-stack`, Vite bundle).
+- `resources/views/layouts/guest.blade.php` — Split-panel guest auth layout (45% navy identity / 55% form at `>= 992px`, optional `@yield('auth_form_class')`, `partials.toast-stack`).
 - `resources/views/errors/413.blade.php` — Upload-too-large error view (`layouts.app`).
 - `resources/views/home.blade.php` — Fallback landing view for authenticated users with no recognized role.
-- `resources/views/welcome.blade.php` — Unused stock Laravel template (`/` redirects to `login`).
 
 ---
 
@@ -23,7 +22,7 @@ Related maps: `docs/maps/FEATURE_MAP.md` and `docs/maps/DATA_AND_AUTH_MAP.md`.
 |---|---|---|
 | Login | `/login` | `resources/views/auth/login.blade.php` |
 | Registration | `/register` | `resources/views/auth/register.blade.php` |
-| Confirm Password | `/password/confirm` | `resources/views/auth/passwords/confirm.blade.php` |
+| Change Password | `/password/change` | `resources/views/auth/passwords/change.blade.php` |
 
 ### Investigator & Supervisor (Case Handling)
 Nav destinations: **Dashboard**, **Cases** (with contextual **Import**), **Alerts**, **Reports** (sub-tabs: **Monitoring / Case List**, **Analytics**, **Case Profiles**).
@@ -82,6 +81,7 @@ Nav destinations: **Dashboard**, **Registrations**, **Accounts**, **Audit Log**,
 - `resources/views/partials/icon.blade.php` — `$name`, optional `$class`, `$width`, `$height`
 - `resources/views/partials/import-stepper.blade.php` — `$step` (`1|2|3`)
 - `resources/views/partials/info-toggle.blade.php` — `$helpId`, `$helpLabel`
+- `resources/views/partials/investigator-pill.blade.php` — `$investigator`, optional `$prefixLabel`, `$class`
 - `resources/views/partials/multi-select.blade.php` — `$id`, `$name`, `$label`, `$options`, `$selected`, optional `$placeholder`, `$errorKey`
 - `resources/views/partials/needs-attention.blade.php` — `$attentionRows`, `$officeWide`, `$untrackedCount`
 - `resources/views/partials/password-checklist.blade.php` — `$id`, `$sourceId`, optional `$confirmId`, `$visible`
@@ -96,11 +96,12 @@ Nav destinations: **Dashboard**, **Registrations**, **Accounts**, **Audit Log**,
 - `resources/views/cases/partials/closure-dialog.blade.php` — `$case`
 - `resources/views/cases/partials/complainant-row.blade.php` — `$index`, `$row`, optional `$editing`
 - `resources/views/cases/partials/complexity-picker.blade.php` — `$selected`, optional `$idPrefix`, `$helpText`
+- `resources/views/cases/partials/drawer.blade.php` — no props (slide-over drawer shell mounted in `layouts/app.blade.php`)
+- `resources/views/cases/partials/drawer-show.blade.php` — `$case`, `$milestones`, `$caseDeadlineStatus`, `$tortureMilestone`, `$extensionHistory` (rendered by `CaseController@show` when `X-CaseTrack-Drawer: 1`)
 - `resources/views/cases/partials/edit-people.blade.php` — `$case`
 - `resources/views/cases/partials/extension-history.blade.php` — `$extensionHistory`, `$timeline`, `$case`
 - `resources/views/cases/partials/investigator-options.blade.php` — `$investigators`, `$selected`
 - `resources/views/cases/partials/party-row.blade.php` — `$group`, `$index`, `$row`, `$optional`, optional `$editing`
-- `resources/views/cases/partials/people-script.blade.php` — optional `$editing`
 - `resources/views/cases/partials/person-removal.blade.php` — `$group`, `$index`, `$row`, `$prefix`, optional `$editing`
 - `resources/views/cases/partials/record-label-help.blade.php` — optional `$contentOnly`
 - `resources/views/cases/partials/status-badge.blade.php` — `$status`
@@ -109,8 +110,10 @@ Nav destinations: **Dashboard**, **Registrations**, **Accounts**, **Audit Log**,
 - `resources/views/cases/partials/weight-meter.blade.php` — `$weight` (`1..5`)
 
 ### Reports (`resources/views/reports/partials/`)
+- `resources/views/reports/partials/excluded-submissions.blade.php` — `$report`, `$expandedSection`, `$activeQueryBase`
 - `resources/views/reports/partials/filter-controls.blade.php` — `$filters`, `$investigators`, `$panelId`, optional `$filterDefaults`, `$clearUrl`, `$summaryTarget`, `$summaryOnly`
 - `resources/views/reports/partials/navigation.blade.php` — no props (uses `request()->routeIs(...)`)
+- `resources/views/reports/partials/profile-cases-table.blade.php` — `$members`, `$sectionKey`, `$anchorId`, `$activeQueryBase`, `$showInvestigatorColumn`, `$regionLabel`, `$tableLabel`, optional `$expandedSection`
 - `resources/views/reports/partials/worksheet.blade.php` — `$rows`, `$officeWide`
 
 ---
@@ -118,7 +121,7 @@ Nav destinations: **Dashboard**, **Registrations**, **Accounts**, **Audit Log**,
 ## 4. JavaScript & Sass Assets
 
 ### Vite Entry Points (`vite.config.js`)
-- `resources/js/app.js` — Imports `bootstrap.js`, `toasts.js`, `password-controls.js`, `form-progress.js`, `complexity-picker.js`, `multi-select.js`, `submission-feedback.js`, `filter-controls.js`, `worksheet-zoom.js`, `case-drawer.js`, `charts.js`.
+- `resources/js/app.js` — Imports `bootstrap.js`, `toasts.js`, `password-controls.js`, `form-progress.js`, `complexity-picker.js`, `multi-select.js`, `submission-feedback.js`, `filter-controls.js`, `worksheet-zoom.js`, `case-drawer.js`, `case-people.js`, `charts.js`.
 - `resources/js/bootstrap.js` — Loads Bootstrap 5 JS and configures `window.axios`.
 - `resources/js/toasts.js` — 5-rule bottom-right toast stack (hover/focus pause, reading-speed duration, stack + fan-out, duplicate count badge, persistent errors, sticky-bar offset). Tested in `tests/JavaScript/toasts.test.js`.
 - `resources/js/password-controls.js` — Password visibility toggles, live 5-rule password requirements checklist, and Admin Reset Password modal wiring. Tested in `tests/JavaScript/password-controls.test.js`.
@@ -127,12 +130,15 @@ Nav destinations: **Dashboard**, **Registrations**, **Accounts**, **Audit Log**,
 - `resources/js/multi-select.js` — Multi-select checkbox dropdowns with live stacked removable chips. Tested in `tests/JavaScript/multi-select.test.js`.
 - `resources/js/filter-controls.js` — Tooltips (`[data-filter-toggle]`, `[data-view-toggle]`, `[data-ui-tooltip]`), filter collapse `aria-expanded` / summary sync, `.filters-ready` progressive enhancement.
 - `resources/js/submission-feedback.js` — Double-submit guard (`form[data-submit-feedback]`), `_submission_id` UUID regeneration on input changes, pending label swap, live-region status announcements, 15s/abort/`pageshow` recovery. Tested in `tests/JavaScript/submission-feedback.test.js`.
+- `resources/js/case-drawer.js` — Slide-over Case detail drawer (`[data-case-drawer]`), prev/next stepping, maximize toggle, focus trap, and embedded form/toast wiring.
+- `resources/js/case-people.js` — Dynamic victim/respondent/complainant row add, remove, and undo-removal handlers for case intake and edit forms (keeps CSP `script-src 'self'` inline-free).
+- `resources/js/charts.js` — Chart.js progressive enhancement for Analytics horizontal bar/doughnut charts and the Case profiles common-axis FIR-duration range chart (preserving `.ct-chart-fallback` when JS is off).
 - `resources/js/worksheet-zoom.js` — Worksheet CSS zoom controls (`[data-worksheet-view]`, `[data-worksheet-zoom]`, `[50, 75, 90, 100, 110, 125]`%). Tested in `tests/JavaScript/worksheet-zoom.test.js`.
 
 ### Sass (`resources/sass/`)
 - `resources/sass/app.scss` — Local `@font-face` (`IBM Plex Serif`, `IBM Plex Sans`, `IBM Plex Mono`) + imports `_variables.scss`, Bootstrap 5, `_casetrack.scss`.
 - `resources/sass/_variables.scss` — Theme colors, status pairs, typography, spacing, border radii.
-- `resources/sass/_casetrack.scss` — Shared workspace styles: navigation, identity bar, stat tiles, status distribution/tags, `.container-wide`, `.table-data`, `.weight-meter`, `.ct-icon`, analytics overview/pie, focus/44px touch targets, alerts calendar, submission feedback, auth split layout, folder view, CHR worksheet, `.record-spacing`.
+- `resources/sass/_casetrack.scss` — Shared workspace styles: navigation, identity bar, stat tiles, status distribution/tags, `.container-wide`, `.table-data`, `.weight-meter`, `.ct-icon`, `.investigator-pill`, analytics overview/charts, `profile-range-chart`, `triage-tile`, `case-drawer`, `toast-stack`, `ct-complexity-picker`, `ct-multi-select`, `ct-form-progress`, `ct-stepper`, focus/44px touch targets, alerts calendar, submission feedback, auth split layout, folder view, CHR worksheet, `.record-spacing`.
 
 *(Any edit under `resources/sass/` or `resources/js/` requires `npm run build`; `tests/Feature/AssetsAreBuiltTest.php` catches stale builds.)*
 
@@ -143,9 +149,9 @@ Nav destinations: **Dashboard**, **Registrations**, **Accounts**, **Audit Log**,
 Before declaring a UI change done, verify rendered behavior on a live local server (MariaDB on port `3307`):
 
 1. **Seed synthetic data if needed (local/testing only):**
-   - Baseline accounts: `php artisan db:seed` (`Database\Seeders\DatabaseSeeder` creates `supervisor` and `investigator` with one-time random passwords printed to stdout).
-   - Rich demo dataset: `php artisan db:seed --class=DemoDataSeeder` (2 supervisors, 5 investigators, 15 `DEMO-VIII-*` cases across all deadline states).
-   - Admin account: `php artisan make:admin` (no seeder creates an Admin).
+   - Baseline accounts: `php artisan db:seed` (`Database\Seeders\DatabaseSeeder` creates `admin`, `supervisor`, and `investigator` with local-only password `password123`; refuses outside `local`/`testing`).
+   - Rich demo dataset: `php artisan db:seed --class=DemoDataSeeder` (2 supervisors, 5 investigators, 42 `DEMO-VIII-*` cases — 12 active across all deadline states plus 30 YTD FIR-submitted cases across 3 profiles; password `password123`; refuses outside `local`/`testing`).
+   - Production / standalone Admin account: `php artisan make:admin` (sole Admin provisioning path outside local/testing seeders).
    - Reset a forgotten local password: `php artisan users:rotate-password <username> --actor=<operator_username>`.
 2. **Build and check assets:** Run `npm run build` and `npm run test:js` if JS or SCSS changed.
 3. **Check rendered pages at three widths:** `1440px` (desktop), `1024px` (laptop), and `375px` (mobile) — confirm no horizontal page overflow (tables scroll inside `.table-responsive` / `.worksheet-scroll`).

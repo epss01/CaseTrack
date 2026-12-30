@@ -46,6 +46,10 @@
             </template>
         </section>
     @endforeach
-    <p class="visually-hidden" role="status" data-people-feedback></p>
+    <p class="visually-hidden"
+       role="status"
+       data-people-feedback
+       data-added-label="{{ __('New person row added.') }}"
+       data-removed-label="{{ __('Person row removed.') }}"></p>
     <noscript><p>{{ __('Adding rows needs JavaScript. Existing records and removal toggles can still be saved without it.') }}</p></noscript>
 </fieldset>

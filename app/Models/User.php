@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Closure;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -29,7 +30,14 @@ class User extends Authenticatable
         return [
             'required',
             'string',
-            Password::min(8)->letters()->numbers()->symbols(),
+            'max:72',
+            // Bcrypt silently truncates beyond 72 bytes, so enforce UTF-8 byte length as well as characters.
+            static function (string $attribute, mixed $value, Closure $fail): void {
+                if (is_string($value) && strlen($value) > 72) {
+                    $fail(__('The :attribute field must not exceed 72 bytes.'));
+                }
+            },
+            Password::min(8)->mixedCase()->numbers()->symbols(),
             'confirmed',
         ];
     }
@@ -64,6 +72,7 @@ class User extends Authenticatable
             'performance_rating' => 'float',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'must_change_password' => 'boolean',
             'approved_at' => 'datetime',
         ];
     }

@@ -11,7 +11,7 @@ Authoritative agent rules live in `AGENTS.md`. Use the repo-local maps first ins
 CaseTrack is a standalone internal web-based investigation case assignment, monitoring, and reporting system for CHR Region VIII. It is deterministic and rule-based — not public-facing, not an AI/chatbot system, and not a legal decision-making or evidence-analysis tool. Retrospective K-means is permitted only in the read-only Case Profiles report (`CaseProfileService`).
 
 ## Stack & Security Floor
-- **Backend:** PHP 8.4.27+ (`C:\xampp\php\php.exe`, on `PATH`; earlier 8.4 builds are affected by CVE-2026-109618 and CVE-2026-109619) and Laravel 12 (`v12.74.0`, which resolves the former Laravel 11 advisories).
+- **Backend:** PHP 8.4.27+ (`C:\xampp\php\php.exe`, on `PATH`; earlier 8.4 builds are affected by CVE-2026-109618 and CVE-2026-109619) and Laravel 12 (`^12.74`, currently `v12.78.0` in `composer.lock`, resolving the former Laravel 11 advisories).
 - **Database:** MariaDB 10.4 on port `3307` (`DB_CONNECTION=mysql` in `.env`) for browser-driven dev; in-memory SQLite (`phpunit.xml`) for tests. Docker alternative exists (`docker compose up`).
 - **Frontend:** HTML5, CSS3, JavaScript, Bootstrap 5 (`laravel/ui`; do not introduce Breeze or Tailwind).
 - **Auth:** Username-only authentication. No email column, no email validation, no email reset/verification flows, and no signed/temporary URLs. Re-audit upstream advisories before introducing any of those.
@@ -44,7 +44,7 @@ CaseTrack is a standalone internal web-based investigation case assignment, moni
 - Allowed (1–2 lines max, present-tense facts only): non-obvious security/concurrency/DB/route-order invariants, surprising data contracts, 1-line Blade partial prop headers, non-native PHPDoc array shapes (`array<string, CarbonImmutable>`), and short 1-line `// --- Section` dividers in long test files and `_casetrack.scss`.
 
 ## Workflow & Verification
-- Work in small increments. Run `php -d extension=php_sodium.dll vendor/bin/phpunit` (full suite including sodium-dependent tests), `composer analyse` (Larastan), and `./vendor/bin/pint --test` on changed PHP.
+- Work in small increments. Run `python scripts/verify-local.py` (or individually: `php -d extension=php_sodium.dll vendor/bin/phpunit`, `composer analyse`, `./vendor/bin/pint --test`, and `npm run test:js`).
 - After edits under `resources/sass/` or `resources/js/`, run `npm run build` and `npm run test:js` (`tests/Feature/AssetsAreBuiltTest.php` flags stale builds).
 - For changed Blade views, run `/impeccable audit` (WCAG 2.1 AA) and `ui-ux-reviewer` (usability/workflow); consult `PRODUCT.md`, `DESIGN.md`, and `docs/maps/UI_MAP.md`.
 - Check `AGENTS.md` (`Available scripts`) before scripting deterministic tasks; use `.agents/skills/workflow-audit/SKILL.md` for workflow audits.
