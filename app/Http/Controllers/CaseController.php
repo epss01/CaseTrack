@@ -112,7 +112,9 @@ class CaseController extends Controller
             $case = CaseModel::create([
                 'docket_no' => $request->validated('docket_no'),
                 'case_title' => $request->validated('case_title'),
+                'case_type' => $request->validated('case_type'),
                 'incident_details' => $request->validated('incident_details'),
+                'action_taken' => $request->validated('action_taken'),
                 'source_info' => $request->validated('source_info'),
                 'investigator_id' => $request->validated('investigator_id'),
                 'complexity_weight' => $request->validated('complexity_weight'),
@@ -124,9 +126,10 @@ class CaseController extends Controller
             $case->victims()->createMany($request->validated('victims'));
             $case->respondents()->createMany($request->validated('respondents'));
 
+            $docketedOn = $request->validated('date_of_docket');
             $case->timeline()->create([
-                'date_of_docket' => $request->validated('date_of_docket'),
-            ]);
+                'date_of_docket' => $docketedOn,
+            ] + CaseDeadlineService::defaultMilestonesFor($docketedOn, $case->is_torture_case));
 
             AuditLog::record($request->user(), $case, AuditLog::ACTION_CREATE);
 
@@ -265,6 +268,10 @@ class CaseController extends Controller
             }
 
             if ($previousClassification !== $fresh->is_torture_case) {
+                if ($fresh->timeline !== null && CaseDeadlineService::syncTortureSixtiethDayDefault($fresh->timeline, $fresh->is_torture_case)) {
+                    $fresh->timeline->save();
+                }
+
                 AuditLog::record($request->user(), $fresh, AuditLog::ACTION_CLASSIFICATION_CHANGED,
                     notes: json_encode(['from' => $previousClassification, 'to' => $fresh->is_torture_case], JSON_THROW_ON_ERROR));
             }
@@ -383,6 +390,8 @@ class CaseController extends Controller
             ->whereRelation('role', 'role_name', Role::INVESTIGATOR)
             ->approved()
             ->where('is_active', true)
+            ->withCount(['cases as active_cases_count' => fn ($query) => $query->active()])
+            ->withSum(['cases as active_complexity_sum' => fn ($query) => $query->active()], 'complexity_weight')
             ->orderBy('last_name')
             ->orderBy('first_name')
             ->get()

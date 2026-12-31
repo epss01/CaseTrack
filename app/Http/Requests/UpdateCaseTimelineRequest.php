@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\CaseModel;
 use App\Models\CaseTimeline;
+use App\Services\CaseDeadlineService;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateCaseTimelineRequest extends FormRequest
@@ -19,6 +21,28 @@ class UpdateCaseTimelineRequest extends FormRequest
                 ->map(fn ($value) => is_string($value) && trim($value) === '' ? null : $value)
                 ->all()
         );
+    }
+
+    /**
+     * Evaluate recalculated unchanged defaults without mutating request input flashed to _old_input on error.
+     *
+     * @return array<string, mixed>
+     */
+    public function validationData(): array
+    {
+        $data = parent::validationData();
+        $case = $this->route('case');
+
+        if ($case instanceof CaseModel && is_string($data['date_of_docket'] ?? null)) {
+            return CaseDeadlineService::recalculateUnchangedDefaults(
+                $case->timeline,
+                $data['date_of_docket'],
+                $case->is_torture_case,
+                $data
+            );
+        }
+
+        return $data;
     }
 
     /**

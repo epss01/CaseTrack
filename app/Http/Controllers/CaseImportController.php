@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\CaseModel;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\CaseDeadlineService;
 use App\Services\CaseImportService;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
@@ -126,7 +127,9 @@ class CaseImportController extends Controller
                 $case = new CaseModel([
                     'docket_no' => $row['docket_no'],
                     'case_title' => $row['case_title'],
+                    'case_type' => $row['case_type'] ?? null,
                     'incident_details' => $row['incident_details'],
+                    'action_taken' => $row['action_taken'] ?? null,
                     'source_info' => $row['source_info'],
                     'investigator_id' => $row['investigator_id'],
                     'complexity_weight' => $row['complexity_weight'],
@@ -139,17 +142,18 @@ class CaseImportController extends Controller
                 $case->victims()->createMany($row['victims']);
                 $case->respondents()->createMany($row['respondents']);
 
+                $defaultMilestones = CaseDeadlineService::defaultMilestonesFor($row['date_of_docket'], null);
                 $timeline = $case->timeline()->make([
                     'date_of_docket' => $row['date_of_docket'],
                     'date_submission_rop' => $row['date_submission_rop'],
-                    'extension_30_days' => $row['extension_30_days'],
-                    'submission_120th_day' => $row['submission_120th_day'],
+                    'extension_30_days' => $row['extension_30_days'] ?? $defaultMilestones['extension_30_days'],
+                    'submission_120th_day' => $row['submission_120th_day'] ?? $defaultMilestones['submission_120th_day'],
                     'date_fir_submitted' => $row['date_fir_submitted'],
                     'date_submitted_to' => $row['date_submitted_to'],
                     'date_extension_30_days_requested' => $row['date_extension_30_days_requested'],
                     'date_submission_120th_day_rop' => $row['date_submission_120th_day_rop'],
                     'date_submission_60th_day_rorp' => $row['date_submission_60th_day_rorp'],
-                    'target_date_fir' => $row['target_date_fir'],
+                    'target_date_fir' => $row['target_date_fir'] ?? $defaultMilestones['target_date_fir'],
                 ]);
                 if ($row['date_fir_submitted'] !== null) {
                     $timeline->fir_snapshot_complexity = (int) $row['complexity_weight'];

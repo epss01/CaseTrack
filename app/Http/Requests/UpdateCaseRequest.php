@@ -46,7 +46,9 @@ class UpdateCaseRequest extends FormRequest
 
         $rules = [
             'case_title' => ['required', 'string', 'max:255'],
+            'case_type' => ['nullable', 'string', 'max:255'],
             'incident_details' => ['required', 'string'],
+            'action_taken' => ['nullable', 'string', 'max:5000'],
             'source_info' => ['nullable', 'string', 'max:255'],
             'status' => CaseModel::statusRulesFor($case),
             'complexity_weight' => CaseModel::complexityWeightRules(),

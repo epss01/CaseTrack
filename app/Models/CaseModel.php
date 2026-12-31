@@ -41,7 +41,9 @@ class CaseModel extends Model
     protected $fillable = [
         'docket_no',
         'case_title',
+        'case_type',
         'incident_details',
+        'action_taken',
         'source_info',
         'investigator_id',
         'status',
@@ -55,6 +57,7 @@ class CaseModel extends Model
         return [
             'case_title' => 'encrypted',
             'incident_details' => 'encrypted',
+            'action_taken' => 'encrypted',
             'source_info' => 'encrypted',
             'investigator_id' => 'integer',
             'complexity_weight' => 'integer',
@@ -144,7 +147,7 @@ class CaseModel extends Model
             return true;
         }
 
-        $haystacks = [$this->docket_no, $this->case_title];
+        $haystacks = [$this->docket_no, $this->case_title, $this->case_type];
 
         foreach (['victims', 'respondents', 'complainants'] as $relation) {
             foreach ($this->{$relation} as $person) {

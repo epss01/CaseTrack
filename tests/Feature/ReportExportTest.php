@@ -211,7 +211,8 @@ class ReportExportTest extends TestCase
         $header = strtok($this->export($investigator), "\n");
 
         foreach ([
-            __('Docket No.'), __('Title'), __('Status'), __('Investigator'),
+            __('Docket No.'), __('Title'), __('Case Type'), __('Status'),
+            __('Specific Action Taken'), __('Investigator'),
             __('Office Region'), __('Complexity Weight'), __('Date of Docket'),
             __('30-day Deadline'), __('ROP Submitted'), __('120-day Deadline'),
             __('FIR Submitted'),
@@ -269,7 +270,7 @@ class ReportExportTest extends TestCase
 
         $row = $this->rowFor($this->export($investigator), $case->docket_no);
 
-        $this->assertSame(['', '', '', '', ''], array_slice($row, 6));
+        $this->assertSame(['', '', '', '', ''], array_slice($row, 8));
     }
 
     public function test_the_legacy_export_omits_sixtieth_day_columns(): void
@@ -287,18 +288,33 @@ class ReportExportTest extends TestCase
         $this->assertStringNotContainsString('2026-03-02', $csv);
     }
 
-    public function test_enabled_torture_deadlines_do_not_change_the_eleven_column_csv_contract(): void
+    public function test_enabled_torture_deadlines_do_not_change_the_thirteen_column_csv_contract(): void
     {
         $actor = User::factory()->investigator()->create();
         $case = $this->caseFor($actor, docketedOn: '2026-01-01');
         $case->update(['is_torture_case' => true]);
         $case->timeline->update(['extension_60th_days' => '2026-04-01']);
         $lines = array_values(array_filter(explode("\n", trim($this->export($actor)))));
-        $this->assertCount(11, str_getcsv($lines[0], escape: ''));
-        $this->assertCount(11, str_getcsv($lines[1], escape: ''));
+        $this->assertCount(13, str_getcsv($lines[0], escape: ''));
+        $this->assertCount(13, str_getcsv($lines[1], escape: ''));
         $this->assertStringNotContainsString('60th', $lines[0]);
         $this->assertStringNotContainsString('2026-04-01', $lines[1]);
 
+    }
+
+    public function test_case_type_and_action_taken_are_exported_and_neutralized(): void
+    {
+        $investigator = User::factory()->investigator()->create();
+
+        $case = $this->caseFor($investigator, attributes: [
+            'case_type' => 'Arbitrary Detention',
+            'action_taken' => '=SUM(A1:A2) Sent subpoena duces tecum',
+        ]);
+
+        $row = $this->rowFor($this->export($investigator), $case->docket_no);
+
+        $this->assertSame('Arbitrary Detention', $row[2]);
+        $this->assertSame("'=SUM(A1:A2) Sent subpoena duces tecum", $row[4]);
     }
 
     // --------------------------------------------------------- spreadsheet

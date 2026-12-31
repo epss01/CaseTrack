@@ -34,6 +34,8 @@
                 <th colspan="5" scope="colgroup">{{ __('Timeline tracking') }}</th>
                 <th colspan="2" scope="colgroup">{{ __('FIR submission') }}</th>
                 <th rowspan="2" scope="col">{{ __('Submitted to') }}</th>
+                <th rowspan="2" scope="col">{{ __('Case type') }}</th>
+                <th rowspan="2" scope="col">{{ __('Specific action taken') }}</th>
                 <th rowspan="2" scope="col">{{ __('Status') }}</th>
                 <th rowspan="2" scope="col">{{ __('Year grouping') }}</th>
                 @if ($officeWide)<th rowspan="2" scope="col">{{ __('Investigator') }}</th>@endif
@@ -55,6 +57,8 @@
                             {{-- Title, incident and source follow the CHR worksheet's column order. --}}
                             <td @class(['worksheet-narrative' => in_array($loop->index, [0, 10, 11])])>{{ $value === null || $value === '' ? '—' : $value }}</td>
                         @endforeach
+                        <td>{{ $case->case_type ?: '—' }}</td>
+                        <td class="worksheet-narrative">{{ $case->action_taken ?: '—' }}</td>
                         <td>@include('cases.partials.status-badge', ['status' => $case->status])</td>
                         <td>{{ $case->docket_phase ?? '—' }}</td>
                         @if ($officeWide)<td>{{ $case->investigator?->full_name ?? '—' }}</td>@endif

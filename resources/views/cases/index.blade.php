@@ -78,7 +78,7 @@
                         @endif
                         <div class="filter-fields">
                             <div class="filter-field">
-                                <label for="search" class="form-label">{{ __('Docket no., title, or party name') }}</label>
+                                <label for="search" class="form-label">{{ __('Docket no., title, case type, or party name') }}</label>
                                 <input type="text" class="form-control @error('search') is-invalid @enderror"
                                        id="search" name="search" value="{{ is_string(old('search', $search)) ? old('search', $search) : '' }}"
                                        autocomplete="off">

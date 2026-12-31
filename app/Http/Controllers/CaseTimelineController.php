@@ -45,6 +45,13 @@ class CaseTimelineController extends Controller
                 ]);
             }
 
+            $validated = CaseDeadlineService::recalculateUnchangedDefaults(
+                $fresh->timeline,
+                $validated['date_of_docket'],
+                $fresh->is_torture_case,
+                $validated
+            );
+
             $previousExtension = $fresh->timeline?->extension_60th_days?->format('Y-m-d');
             $granted = $validated['torture_extension_granted'] ?? ($previousExtension !== null);
             if ($granted && $fresh->is_torture_case !== true) {

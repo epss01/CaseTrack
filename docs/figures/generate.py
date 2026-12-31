@@ -166,7 +166,7 @@ entity(400,85,440,'users',['PK id; username (unique)','password; first_name; las
 entity(900,85,370,'audit_logs',['PK id','FK user_id','FK target_user_id (nullable)','FK case_id (nullable)','action_performed; timestamp','notes (nullable text)','Extension events: old/new date','and reference in notes'])
 f.line([(310,150),(400,150)],False);f.text(350,125,'1 : *',22)
 f.line([(840,200),(900,200)],False);f.text(870,175,'1 : *',22)
-entity(400,510,440,'cases',['PK id; docket_no (unique)','case_title; incident_details','source_info; FK investigator_id','status; complexity_weight','complexity_defaulted_on_import (bool)','is_torture_case (nullable bool)','lock_version (unsigned integer)','deleted_at (soft delete)','timestamps'])
+entity(400,510,440,'cases',['PK id; docket_no (unique)','case_title; case_type (nullable)','incident_details; action_taken (nullable)','source_info; FK investigator_id','status; complexity_weight','complexity_defaulted_on_import (bool)','is_torture_case (nullable bool)','lock_version (unsigned integer)','deleted_at (soft delete); timestamps'])
 f.line([(620,390),(620,510)],False);f.text(735,465,'1 : 0..* assigned',22)
 f.line([(1085,390),(1085,620),(840,620)],False);f.text(1065,460,'* : 0..1 case',22)
 entity(30,940,300,'complainants',['PK id; FK case_id','name','timestamps'])

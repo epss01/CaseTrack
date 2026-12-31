@@ -30,6 +30,7 @@ class DatabaseColumnEncryptionTest extends TestCase
             'docket_no' => 'CHR-VIII-2026-8801',
             'case_title' => 'Sensitive Arrest Narrative Title',
             'incident_details' => 'Detailed violation account naming witnesses and location.',
+            'action_taken' => 'Issued subpoena and interviewed barangay witness.',
             'source_info' => 'Confidential Barangay Referral',
         ]);
 
@@ -89,6 +90,8 @@ class DatabaseColumnEncryptionTest extends TestCase
         $this->assertTrue(ColumnEncryption::looksLikePayload($rawCase->case_title));
         $this->assertNotSame('Detailed violation account naming witnesses and location.', $rawCase->incident_details);
         $this->assertTrue(ColumnEncryption::looksLikePayload($rawCase->incident_details));
+        $this->assertNotSame('Issued subpoena and interviewed barangay witness.', $rawCase->action_taken);
+        $this->assertTrue(ColumnEncryption::looksLikePayload($rawCase->action_taken));
         $this->assertNotSame('Confidential Barangay Referral', $rawCase->source_info);
         $this->assertTrue(ColumnEncryption::looksLikePayload($rawCase->source_info));
 
@@ -123,6 +126,7 @@ class DatabaseColumnEncryptionTest extends TestCase
         $freshCase = CaseModel::with(['victims', 'respondents', 'complainants', 'timeline'])->findOrFail($case->id);
         $this->assertSame('Sensitive Arrest Narrative Title', $freshCase->case_title);
         $this->assertSame('Detailed violation account naming witnesses and location.', $freshCase->incident_details);
+        $this->assertSame('Issued subpoena and interviewed barangay witness.', $freshCase->action_taken);
         $this->assertSame('Confidential Barangay Referral', $freshCase->source_info);
         $this->assertSame('Juan Niño Dela Cruz', $victim->fresh()->name);
         $this->assertSame(17, $victim->fresh()->age);
@@ -242,6 +246,7 @@ class DatabaseColumnEncryptionTest extends TestCase
         $case = CaseModel::factory()->assignedTo($investigator)->create([
             'case_title' => 'Rotated Case Title',
             'incident_details' => 'Rotated incident narrative.',
+            'action_taken' => 'Rotated investigator action.',
             'source_info' => 'Rotated source',
         ]);
         $softDeleted = CaseModel::factory()->assignedTo($investigator)->create([
@@ -259,6 +264,7 @@ class DatabaseColumnEncryptionTest extends TestCase
 
         // Existing rows still decrypt transparently via APP_PREVIOUS_KEYS.
         $this->assertSame('Rotated Case Title', $case->fresh()->case_title);
+        $this->assertSame('Rotated investigator action.', $case->fresh()->action_taken);
 
         // Dry run reports eligible values without modifying stored ciphertexts.
         $this->artisan('casetrack:reencrypt', ['--dry-run' => true])
@@ -287,6 +293,7 @@ class DatabaseColumnEncryptionTest extends TestCase
         // Drop old key completely from APP_PREVIOUS_KEYS — every row must still decrypt cleanly.
         $this->applyKeys($newKey, []);
         $this->assertSame('Rotated Case Title', $case->fresh()->case_title);
+        $this->assertSame('Rotated investigator action.', $case->fresh()->action_taken);
         $this->assertSame('Rotated Deleted Case', CaseModel::withTrashed()->findOrFail($softDeleted->id)->case_title);
         $this->assertSame('Rotated Victim', $victim->fresh()->name);
         $this->assertSame(31, $victim->fresh()->age);

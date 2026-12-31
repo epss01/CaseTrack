@@ -42,7 +42,9 @@ class StoreCaseRequest extends FormRequest
         return [
             'docket_no' => ['required', 'string', 'max:255', 'unique:cases,docket_no'],
             'case_title' => ['required', 'string', 'max:255'],
+            'case_type' => ['nullable', 'string', 'max:255'],
             'incident_details' => ['required', 'string'],
+            'action_taken' => ['nullable', 'string', 'max:5000'],
             'source_info' => ['nullable', 'string', 'max:255'],
             'complexity_weight' => CaseModel::complexityWeightRules(),
             'is_torture_case' => ['required', 'boolean'],
@@ -93,7 +95,9 @@ class StoreCaseRequest extends FormRequest
         return [
             'docket_no' => __('docket number'),
             'case_title' => __('case title'),
+            'case_type' => __('case type'),
             'incident_details' => __('incident details'),
+            'action_taken' => __('specific action taken'),
             'source_info' => __('source of information'),
             'complexity_weight' => __('complexity weight'),
             'is_torture_case' => __('torture case'),

@@ -17,7 +17,7 @@ class ReportsHeaderTest extends TestCase
             ->assertSee('Downloads include all matching cases.')
             ->assertSee('Applying…')
             ->assertSee('Review the CHR monitoring fields below, or download every matching case as an Excel workbook with one worksheet per investigator. The table is paginated; downloads include all matching cases.')
-            ->assertSee('CHR Excel follows the office template, including extra rows for people and recorded submission dates. It omits CaseTrack-only fields such as progress status and complexity and is not a complete backup. Import reads the active worksheet only, previews new cases, and rejects existing docket numbers. The simpler CSV download retains its existing eleven columns.')
+            ->assertSee('CHR Excel follows the office template, including extra rows for people and recorded submission dates. It omits CaseTrack-only fields such as case type, specific action taken, progress status, and complexity and is not a complete backup. Import reads the active worksheet only, previews new cases, and rejects existing docket numbers. The simpler CSV download includes thirteen columns covering case type, specific action taken, status, and deadlines.')
             ->assertSee('Status describes progress: Docketed means registered, Under investigation means investigation is in progress, For review means ready for review, and Closed means marked closed by the assigned investigator.')
             ->assertSee('Year grouping follows the docket date: New means this calendar year; Pending means an earlier year, even if the case is now closed. It does not describe progress.')
             ->assertSee('Filters apply to the entire report and downloads.')
