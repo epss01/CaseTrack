@@ -26,7 +26,9 @@ class CaseImportService
     private const CASE_COLUMNS = [
         'Docket No.' => 'docket_no',
         'Title' => 'case_title',
+        'Case Type' => 'case_type',
         'Status' => 'status',
+        'Specific Action Taken' => 'action_taken',
         'Investigator' => 'investigator',
         'Complexity Weight' => 'complexity_weight',
         'Date of Docket' => 'date_of_docket',
@@ -39,6 +41,7 @@ class CaseImportService
     /** @var array<string, string> */
     private const IMPORT_ONLY_COLUMNS = [
         'Incident Details' => 'incident_details',
+        'Action Taken' => 'action_taken',
         'Source of Information' => 'source_info',
         'Date Submitted To' => 'date_submitted_to',
         'Victim Name' => 'victim_name',
@@ -66,9 +69,9 @@ class CaseImportService
 
     /** @var list<string> */
     private const CASE_LEVEL_KEYS = [
-        'docket_no', 'case_title', 'status', 'investigator', 'complexity_weight',
+        'docket_no', 'case_title', 'case_type', 'status', 'investigator', 'complexity_weight',
         'date_of_docket', 'extension_30_days', 'date_submission_rop',
-        'submission_120th_day', 'date_fir_submitted', 'incident_details',
+        'submission_120th_day', 'date_fir_submitted', 'incident_details', 'action_taken',
         'source_info', 'date_submitted_to',
         'date_extension_30_days_requested', 'date_submission_120th_day_rop',
         'date_submission_60th_day_rorp', 'target_date_fir',
@@ -88,7 +91,9 @@ class CaseImportService
     private const ATTRIBUTES = [
         'docket_no' => 'Docket No.',
         'case_title' => 'Title',
+        'case_type' => 'Case Type',
         'incident_details' => 'Incident Details',
+        'action_taken' => 'Specific Action Taken',
         'source_info' => 'Source of Information',
         'complexity_weight' => 'Complexity Weight',
         'date_of_docket' => 'Date of Docket',
@@ -346,7 +351,9 @@ class CaseImportService
             $data = [
                 'docket_no' => $docket,
                 'case_title' => $fields['case_title'] ?? null,
+                'case_type' => $fields['case_type'] ?? null,
                 'incident_details' => $fields['incident_details'] ?? null,
+                'action_taken' => $fields['action_taken'] ?? null,
                 'source_info' => $fields['source_info'] ?? null,
                 'complexity_weight' => $complexityWeight,
                 'complexity_defaulted_on_import' => $defaulted,

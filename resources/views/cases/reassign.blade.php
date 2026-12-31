@@ -29,7 +29,7 @@
                                         </span>
                                     @enderror
                                 </div>
-                                <span class="form-text">{{ __('Ordered by Workload Capacity Score — least loaded first.') }}</span>
+                                <span class="form-text">{{ __('Ordered by Workload Capacity Score (least loaded first), showing each investigator\'s active case count.') }}</span>
                             </div>
 
                             <div class="mb-3">

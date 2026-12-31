@@ -6,8 +6,10 @@ use App\Models\AuditLog;
 use App\Models\CaseModel;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\ColumnEncryption;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -82,9 +84,45 @@ class CaseImportTest extends TestCase
         $case = CaseModel::sole();
         $this->assertSame($actor->id, $case->investigator_id);
         $this->assertNotNull($case->timeline);
+        $this->assertSame('2026-02-04', $case->timeline->extension_30_days->toDateString());
+        $this->assertSame('2026-04-15', $case->timeline->target_date_fir->toDateString());
+        $this->assertSame('2026-05-05', $case->timeline->submission_120th_day->toDateString());
+        $this->assertNull($case->timeline->submission_60th_day);
         $this->assertDatabaseHas('audit_logs', ['user_id' => $actor->id, 'case_id' => $case->id, 'action_performed' => AuditLog::ACTION_CREATE]);
         $this->assertDatabaseHas('audit_logs', ['user_id' => $actor->id, 'action_performed' => AuditLog::ACTION_IMPORTED]);
         Storage::assertMissing($staged);
+    }
+
+    public function test_csv_import_persists_case_type_and_encrypted_action_taken_from_export_and_alias_headers(): void
+    {
+        $actor = User::factory()->investigator()->create();
+        $rows = [
+            ['Docket No.', 'Title', 'Case Type', 'Specific Action Taken', 'Date of Docket', 'Incident Details', 'Victim Name', 'Victim Status', 'Victim Sector', 'Respondent Name'],
+            ['IMP-TYPE-1', 'Imported typed case', 'Arbitrary Detention', 'Sent initial request letter.', '2026-01-05', 'Details one.', 'Victim A', 'Detained', 'Worker', 'Resp A'],
+        ];
+
+        $this->actingAs($actor)->post(route('cases.import.preview'), ['file' => $this->csv($rows)])
+            ->assertOk()->assertViewHas('result', fn ($r) => count($r['ready']) === 1 && $r['errors'] === []);
+        $this->post(route('cases.import.store'))->assertRedirect(route('cases.index'));
+
+        $first = CaseModel::where('docket_no', 'IMP-TYPE-1')->sole();
+        $this->assertSame('Arbitrary Detention', $first->case_type);
+        $this->assertSame('Sent initial request letter.', $first->action_taken);
+        $this->assertTrue(ColumnEncryption::looksLikePayload(DB::table('cases')->where('id', $first->id)->value('action_taken')));
+        $this->assertSame('2026-04-15', $first->timeline->target_date_fir->toDateString());
+
+        $aliasRows = [
+            ['Docket No.', 'Title', 'Case Type', 'Action Taken', 'Date of Docket', 'Incident Details', 'Victim Name', 'Victim Status', 'Victim Sector', 'Respondent Name'],
+            ['IMP-TYPE-2', 'Imported alias case', 'Illegal Arrest', 'Interviewed witness.', '2026-01-10', 'Details two.', 'Victim B', 'Injured', 'Farmer', 'Resp B'],
+        ];
+
+        $this->actingAs($actor)->post(route('cases.import.preview'), ['file' => $this->csv($aliasRows)])
+            ->assertOk()->assertViewHas('result', fn ($r) => count($r['ready']) === 1 && $r['errors'] === []);
+        $this->post(route('cases.import.store'))->assertRedirect(route('cases.index'));
+
+        $second = CaseModel::where('docket_no', 'IMP-TYPE-2')->sole();
+        $this->assertSame('Illegal Arrest', $second->case_type);
+        $this->assertSame('Interviewed witness.', $second->action_taken);
     }
 
     public function test_investigator_xlsx_accepts_their_username(): void

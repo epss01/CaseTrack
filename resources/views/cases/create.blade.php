@@ -73,11 +73,21 @@
                                 </div>
                             </div>
 
-                            <div class="col-12">
+                            <div class="col-md-8">
                                 <div class="form-floating">
                                     <input id="case_title" type="text" placeholder=" " class="form-control @error('case_title') is-invalid @enderror" name="case_title" value="{{ old('case_title') }}" required>
                                     <label for="case_title">{{ __('Case Title') }} ({{ __('required') }})</label>
                                     @error('case_title')
+                                        <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
+                                    @enderror
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="form-floating">
+                                    <input id="case_type" type="text" placeholder=" " class="form-control @error('case_type') is-invalid @enderror" name="case_type" value="{{ old('case_type') }}">
+                                    <label for="case_type">{{ __('Case Type') }} ({{ __('optional') }})</label>
+                                    @error('case_type')
                                         <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
                                     @enderror
                                 </div>
@@ -95,6 +105,17 @@
                                     @enderror
                                 </div>
                             </div>
+
+                            <div class="col-12">
+                                <div class="form-floating">
+                                    <textarea id="action_taken" placeholder=" " class="form-control ct-floating-textarea ct-floating-textarea--sm @error('action_taken') is-invalid @enderror" name="action_taken">{{ old('action_taken') }}</textarea>
+                                    <label for="action_taken">{{ __('Specific Action Taken') }} ({{ __('optional') }})</label>
+                                    @error('action_taken')
+                                        <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
+                                    @enderror
+                                </div>
+                                <span class="form-text">{{ __('Record the specific action taken by the investigator-on-case.') }}</span>
+                            </div>
                         </fieldset>
                     </div>
                 </div>
@@ -107,7 +128,7 @@
                             <div class="col-md-6">
                                 @include('cases.partials.complexity-picker', [
                                     'selected' => old('complexity_weight'),
-                                    'helpText' => __('Drives the Workload Capacity Score used to balance assignments.'),
+                                    'helpText' => __('Rate complexity from 1 (routine) to 5 (most complex). Combined with each investigator\'s active case count and rating, this drives the Workload Capacity Score used to balance assignments.'),
                                 ])
                             </div>
 
@@ -137,7 +158,7 @@
                                             <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
                                         @enderror
                                     </div>
-                                    <span class="form-text">{{ __('Ordered by Workload Capacity Score — least loaded first.') }}</span>
+                                    <span class="form-text">{{ __('Ordered by Workload Capacity Score (least loaded first), showing each investigator\'s active case count.') }}</span>
                                 </div>
                             @else
                                 <div class="col-12">

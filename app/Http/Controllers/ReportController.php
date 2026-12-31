@@ -154,9 +154,17 @@ class ReportController extends Controller
                 'label' => __('Title'),
                 'value' => fn (CaseModel $case) => $case->case_title,
             ],
+            'case_type' => [
+                'label' => __('Case Type'),
+                'value' => fn (CaseModel $case) => $case->case_type,
+            ],
             'status' => [
                 'label' => __('Status'),
                 'value' => fn (CaseModel $case) => $case->status,
+            ],
+            'action_taken' => [
+                'label' => __('Specific Action Taken'),
+                'value' => fn (CaseModel $case) => $case->action_taken,
             ],
             'investigator' => [
                 'label' => __('Investigator'),

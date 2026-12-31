@@ -78,7 +78,7 @@
                         <dd class="col-sm-8">Docket No., Title, Date of Docket</dd>
 
                         <dt class="col-sm-4">{{ __('Case detail') }}</dt>
-                        <dd class="col-sm-8">Status, Investigator, Complexity Weight, Incident Details, Source of Information</dd>
+                        <dd class="col-sm-8">Case Type, Status, Specific Action Taken, Investigator, Complexity Weight, Incident Details, Source of Information</dd>
 
                         <dt class="col-sm-4">{{ __('Timeline') }}</dt>
                         <dd class="col-sm-8">30-day Deadline, ROP Submitted, 120-day Deadline, FIR Submitted, Date Submitted To, 30-day Extension Requested, 120th-day ROP Submitted, 60th-day RORP Submitted, Target Date of FIR</dd>

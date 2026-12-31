@@ -6,6 +6,7 @@ use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -22,6 +23,7 @@ class ColumnEncryption
         'cases' => [
             'case_title' => ['value_type' => 'string', 'nullable' => false, 'original_max_length' => 255],
             'incident_details' => ['value_type' => 'string', 'nullable' => false],
+            'action_taken' => ['value_type' => 'string', 'nullable' => true],
             'source_info' => ['value_type' => 'string', 'nullable' => true, 'original_max_length' => 255],
         ],
         'victims' => [
@@ -95,7 +97,10 @@ class ColumnEncryption
     public static function encryptPlaintextColumns(int $chunkSize = 200): void
     {
         foreach (self::COLUMNS as $table => $columnSpecs) {
-            $columns = array_keys($columnSpecs);
+            $columns = self::existingColumnsFor($table, $columnSpecs);
+            if ($columns === []) {
+                continue;
+            }
             $lastId = 0;
 
             while (true) {
@@ -163,7 +168,10 @@ class ColumnEncryption
     public static function assertNoPlaintextRemaining(int $chunkSize = 200): void
     {
         foreach (self::COLUMNS as $table => $columnSpecs) {
-            $columns = array_keys($columnSpecs);
+            $columns = self::existingColumnsFor($table, $columnSpecs);
+            if ($columns === []) {
+                continue;
+            }
             $lastId = 0;
 
             while (true) {
@@ -206,7 +214,10 @@ class ColumnEncryption
     public static function decryptColumnsForRollback(int $chunkSize = 200): void
     {
         foreach (self::COLUMNS as $table => $columnSpecs) {
-            $columns = array_keys($columnSpecs);
+            $columns = self::existingColumnsFor($table, $columnSpecs);
+            if ($columns === []) {
+                continue;
+            }
             $lastId = 0;
 
             while (true) {
@@ -299,7 +310,10 @@ class ColumnEncryption
         ];
 
         foreach (self::COLUMNS as $table => $columnSpecs) {
-            $columns = array_keys($columnSpecs);
+            $columns = self::existingColumnsFor($table, $columnSpecs);
+            if ($columns === []) {
+                continue;
+            }
             $tableStats = ['rows' => 0, 'reencrypted' => 0, 'already_current' => 0, 'nulls' => 0];
             $lastId = 0;
 
@@ -503,6 +517,24 @@ class ColumnEncryption
         }
 
         throw new RuntimeException("Row {$table}#{$id} changed concurrently during encryption update; retry during a quiet window.");
+    }
+
+    /**
+     * Skip columns added by later migrations when earlier encryption migrations run during fresh installs.
+     *
+     * @param  array<string, array{value_type: 'string'|'int', nullable: bool, original_max_length?: int}>  $columnSpecs
+     * @return list<string>
+     */
+    private static function existingColumnsFor(string $table, array $columnSpecs): array
+    {
+        if (! Schema::hasTable($table)) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            array_keys($columnSpecs),
+            static fn (string $column): bool => Schema::hasColumn($table, $column)
+        ));
     }
 
     private static function decryptOrValidatePlaintext(string $table, int $id, string $column, string $value): string

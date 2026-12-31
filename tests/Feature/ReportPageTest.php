@@ -337,7 +337,7 @@ class ReportPageTest extends TestCase
         $this->actingAs($investigator)
             ->get('/reports')
             ->assertOk()
-            ->assertSee(__('The simpler CSV download retains its existing eleven columns.'), escape: false);
+            ->assertSee(__('The simpler CSV download includes thirteen columns covering case type, specific action taken, status, and deadlines.'), escape: false);
 
         $csv = $this->actingAs($investigator)
             ->get(route('reports.export'))

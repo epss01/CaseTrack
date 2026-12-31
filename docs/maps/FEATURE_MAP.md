@@ -64,7 +64,10 @@ Related maps: `docs/maps/UI_MAP.md` (screens, partials, JS, SCSS, browser checks
   - Only the assigned investigator may close or reopen via `cases.closure.update`; ordinary edits cannot cross `Closed`.
   - Optimistic locking (`lock_version`) guards `update`, `changeClosure`, `reassign`, and timeline edits.
   - `CaseController@show` returns `cases.partials.drawer-show` with `Vary: X-CaseTrack-Drawer` when `X-CaseTrack-Drawer: 1` is sent.
-  - Free-text search decrypts and filters `case_title` and party names in PHP via `CaseModel::matchesSearch()` only after `scopeVisibleTo()` and SQL structured filters narrow visible rows.
+  - Free-text search decrypts and filters `case_title`, `case_type`, and party names in PHP via `CaseModel::matchesSearch()` only after `scopeVisibleTo()` and SQL structured filters narrow visible rows.
+  - Cases support optional `case_type` and encrypted `action_taken`, surfaced on case details, the slide-over drawer, monitoring worksheet, printable case report, and 13-column CSV export without altering the 22-column CHR Excel template (`A:V`).
+  - Docketing a case and importing blank deadline cells auto-populate `+30d`, `+100d` FIR target, and `+120d` deadlines via `CaseDeadlineService::defaultMilestonesFor()` (`+60d` only for confirmed torture cases); later docket-date changes recalculate unchanged defaults while preserving manual overrides.
+  - Supervisor assignment and reassignment dropdowns display each investigator's active case count alongside WCS.
   - Cases are soft-deleted only; `destroy` uses `withTrashed()` so duplicate delete replays stay idempotent.
 
 ---

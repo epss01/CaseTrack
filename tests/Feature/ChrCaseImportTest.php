@@ -73,8 +73,9 @@ class ChrCaseImportTest extends TestCase
         $this->assertSame('2026-04-01', $case->timeline->date_submission_120th_day_rop->format('Y-m-d'));
         $this->assertSame('2026-02-01', $case->timeline->date_submission_60th_day_rorp->format('Y-m-d'));
         $this->assertSame('2026-04-05', $case->timeline->target_date_fir->format('Y-m-d'));
-        $this->assertNull($case->timeline->extension_30_days);
-        $this->assertNull($case->timeline->submission_120th_day);
+        $this->assertSame('2026-02-04', $case->timeline->extension_30_days->format('Y-m-d'));
+        $this->assertSame('2026-05-05', $case->timeline->submission_120th_day->format('Y-m-d'));
+        $this->assertNull($case->timeline->submission_60th_day);
         $this->assertNull($case->timeline->date_fir_submitted);
         $this->assertNull($case->is_torture_case);
         $this->assertDatabaseHas('audit_logs', ['case_id' => $case->id, 'action_performed' => AuditLog::ACTION_CREATE]);

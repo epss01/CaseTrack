@@ -7,12 +7,13 @@
     $returnLabel = $alertsReturnUrl ? __('Back to alerts') : __('Back to cases');
     $timeline = $case->timeline;
 
+    $nonTortureSixtyDayLabel = $case->is_torture_case === false ? __('Not applicable (non-torture case)') : null;
     $timelineFields = [
         __('Date of Docket') => $timeline?->date_of_docket?->format('d M Y'),
         __('Date of Submission (ROP)') => $timeline?->date_submission_rop?->format('d M Y'),
         __('30-Day Extension') => $timeline?->extension_30_days?->format('d M Y'),
-        __('Submission (60th Day)') => $timeline?->submission_60th_day?->format('d M Y'),
-        __('Submission (60th Day RORP)') => $timeline?->date_submission_60th_day_rorp?->format('d M Y'),
+        __('Submission (60th Day)') => $timeline?->submission_60th_day?->format('d M Y') ?? $nonTortureSixtyDayLabel,
+        __('Submission (60th Day RORP)') => $timeline?->date_submission_60th_day_rorp?->format('d M Y') ?? $nonTortureSixtyDayLabel,
         __('Submission (120th Day)') => $timeline?->submission_120th_day?->format('d M Y'),
         __('Target Date (FIR)') => $timeline?->target_date_fir?->format('d M Y'),
         __('30-Day Extension Request Date') => $timeline?->date_extension_30_days_requested?->format('d M Y'),
@@ -118,6 +119,9 @@
                         <dt class="col-sm-3">{{ __('Case Title') }}</dt>
                         <dd class="col-sm-9">{{ $case->case_title }}</dd>
 
+                        <dt class="col-sm-3">{{ __('Case Type') }}</dt>
+                        <dd class="col-sm-9">{{ $case->case_type ?: '—' }}</dd>
+
                         <dt class="col-sm-3">{{ __('Status') }}</dt>
                         <dd class="col-sm-9">{{ $case->status }}</dd>
 
@@ -142,7 +146,10 @@
                         <dd class="col-sm-9">{{ $case->created_at?->format('d M Y') ?? '—' }}</dd>
 
                         <dt class="col-sm-3">{{ __('Incident Details') }}</dt>
-                        <dd class="col-sm-9 mb-0">{{ $case->incident_details }}</dd>
+                        <dd class="col-sm-9">{{ $case->incident_details }}</dd>
+
+                        <dt class="col-sm-3">{{ __('Specific Action Taken') }}</dt>
+                        <dd class="col-sm-9 mb-0">{{ $case->action_taken ?: '—' }}</dd>
                     </dl>
                 </div>
             </section>

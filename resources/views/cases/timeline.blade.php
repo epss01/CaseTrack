@@ -87,6 +87,9 @@
                         @foreach ($dateGroups as $groupKey => $groupData)
                         <fieldset class="mb-4" id="section-{{ $groupKey }}" data-progress-section>
                             <legend class="h6 mb-3">{{ $groupData['label'] }}</legend>
+                            @if ($groupKey === 'deadlines')
+                                <p class="form-text mt-0 mb-3">{{ __('Default deadlines and FIR target are set automatically from Date of Docket upon intake (60th-day deadline for confirmed torture cases only). Changing Date of Docket recalculates unchanged defaults while preserving manual overrides.') }}</p>
+                            @endif
                             <div class="row g-3">
                         @foreach ($groupData['fields'] as $field)
                             <div class="col-md-6">

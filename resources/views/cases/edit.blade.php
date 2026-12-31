@@ -62,6 +62,16 @@
 
                             <div class="mb-3">
                                 <div class="form-floating">
+                                    <input id="case_type" type="text" placeholder=" " class="form-control @error('case_type') is-invalid @enderror" name="case_type" value="{{ old('case_type', $case->case_type) }}">
+                                    <label for="case_type">{{ __('Case Type') }} ({{ __('optional') }})</label>
+                                    @error('case_type')
+                                        <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
+                                    @enderror
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="form-floating">
                                     <select id="status" class="form-select @error('status') is-invalid @enderror" name="status" required>
                                         @include('cases.partials.status-options', ['case' => $case, 'selected' => old('status', $case->status)])
                                     </select>
@@ -103,6 +113,17 @@
                                         <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
                                     @enderror
                                 </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="form-floating">
+                                    <textarea id="action_taken" placeholder=" " class="form-control ct-floating-textarea ct-floating-textarea--sm @error('action_taken') is-invalid @enderror" name="action_taken">{{ old('action_taken', $case->action_taken) }}</textarea>
+                                    <label for="action_taken">{{ __('Specific Action Taken') }} ({{ __('optional') }})</label>
+                                    @error('action_taken')
+                                        <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
+                                    @enderror
+                                </div>
+                                <div class="form-text">{{ __('Record the specific action taken by the investigator-on-case.') }}</div>
                             </div>
                         </fieldset>
 

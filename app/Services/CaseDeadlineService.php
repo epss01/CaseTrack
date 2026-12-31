@@ -49,7 +49,7 @@ class CaseDeadlineService
         ],
     ];
 
-    public static function deadlineOn(CarbonImmutable|string $docketedOn, int $days): CarbonImmutable
+    public static function deadlineOn(DateTimeInterface|string $docketedOn, int $days): CarbonImmutable
     {
         return CarbonImmutable::parse($docketedOn)->startOfDay()->addDays($days);
     }
@@ -68,6 +68,103 @@ class CaseDeadlineService
             'submission_120th_day' => self::deadlineOn($docketedOn, self::HUNDRED_TWENTIETH_DAY),
             'target_date_fir' => self::deadlineOn($docketedOn, self::FIR_TARGET_DAYS),
         ];
+    }
+
+    /**
+     * @return array{extension_30_days: string, submission_60th_day: ?string, submission_120th_day: string, target_date_fir: string}
+     */
+    public static function defaultMilestonesFor(CarbonImmutable|string $docketedOn, ?bool $isTortureCase): array
+    {
+        $deadlines = self::deadlinesFor($docketedOn);
+
+        return [
+            'extension_30_days' => $deadlines['extension_30_days']->toDateString(),
+            'submission_60th_day' => $isTortureCase === true
+                ? $deadlines['submission_60th_day']->toDateString()
+                : null,
+            'submission_120th_day' => $deadlines['submission_120th_day']->toDateString(),
+            'target_date_fir' => $deadlines['target_date_fir']->toDateString(),
+        ];
+    }
+
+    /**
+     * Recalculate stored milestone dates that still match the previous docket-date defaults,
+     * leaving explicit manual overrides and intentional clears intact.
+     *
+     * @param  array<string, mixed>  $submitted
+     * @return array<string, mixed>
+     */
+    public static function recalculateUnchangedDefaults(
+        ?CaseTimeline $existing,
+        CarbonImmutable|string $newDocketDate,
+        ?bool $isTortureCase,
+        array $submitted
+    ): array {
+        if ($existing?->date_of_docket === null) {
+            return $submitted;
+        }
+
+        try {
+            $oldDocketDate = CarbonImmutable::parse($existing->date_of_docket)->toDateString();
+            $parsedNewDocket = CarbonImmutable::parse($newDocketDate)->toDateString();
+        } catch (\Throwable) {
+            return $submitted;
+        }
+
+        if ($oldDocketDate === $parsedNewDocket) {
+            return $submitted;
+        }
+
+        $oldDefaults = self::defaultMilestonesFor($oldDocketDate, $isTortureCase);
+        $newDefaults = self::defaultMilestonesFor($parsedNewDocket, $isTortureCase);
+
+        foreach ($oldDefaults as $column => $oldDefault) {
+            if ($oldDefault === null || ! array_key_exists($column, $submitted)) {
+                continue;
+            }
+
+            $storedValue = $existing->{$column} !== null
+                ? CarbonImmutable::parse($existing->{$column})->toDateString()
+                : null;
+
+            try {
+                $submittedValue = filled($submitted[$column])
+                    ? CarbonImmutable::parse((string) $submitted[$column])->toDateString()
+                    : null;
+            } catch (\Throwable) {
+                continue;
+            }
+
+            if ($storedValue === $oldDefault && $submittedValue === $oldDefault) {
+                $submitted[$column] = $newDefaults[$column];
+            }
+        }
+
+        return $submitted;
+    }
+
+    public static function syncTortureSixtiethDayDefault(CaseTimeline $timeline, ?bool $isTortureCase): bool
+    {
+        if ($timeline->date_of_docket === null) {
+            return false;
+        }
+
+        $defaultDate = self::deadlineOn($timeline->date_of_docket->toDateString(), self::SIXTIETH_DAY)->toDateString();
+        $currentDate = $timeline->submission_60th_day?->toDateString();
+
+        if ($isTortureCase === true && $currentDate === null) {
+            $timeline->setAttribute('submission_60th_day', $defaultDate);
+
+            return true;
+        }
+
+        if ($isTortureCase !== true && $currentDate === $defaultDate) {
+            $timeline->setAttribute('submission_60th_day', null);
+
+            return true;
+        }
+
+        return false;
     }
 
     /**

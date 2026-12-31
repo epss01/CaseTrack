@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\AuditLog;
 use App\Models\CaseModel;
 use App\Models\User;
+use App\Support\ColumnEncryption;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class CaseIntakeTest extends TestCase
@@ -91,9 +93,123 @@ class CaseIntakeTest extends TestCase
 
         $this->assertNotNull($case->timeline);
         $this->assertSame('2026-06-12', $case->timeline->date_of_docket->toDateString());
+        $this->assertSame('2026-07-12', $case->timeline->extension_30_days->toDateString());
+        $this->assertSame('2026-09-20', $case->timeline->target_date_fir->toDateString());
+        $this->assertSame('2026-10-10', $case->timeline->submission_120th_day->toDateString());
 
         $this->assertNull($case->timeline->submission_60th_day);
         $this->assertNull($case->timeline->date_submitted_to);
+
+        $this->actingAs($investigator)
+            ->get(route('cases.show', $case))
+            ->assertOk()
+            ->assertSee('12 Jul 2026')
+            ->assertSee('20 Sep 2026')
+            ->assertSee('10 Oct 2026')
+            ->assertSee('Not applicable (non-torture case)');
+    }
+
+    public function test_torture_case_intake_also_auto_populates_sixtieth_day_deadline(): void
+    {
+        $investigator = User::factory()->investigator()->create();
+
+        $this->actingAs($investigator)
+            ->post(route('cases.store'), $this->intakePayload(['is_torture_case' => '1']))
+            ->assertSessionHasNoErrors();
+
+        $case = CaseModel::where('docket_no', 'CHR-VIII-2026-0100')->firstOrFail();
+
+        $this->assertSame('2026-07-12', $case->timeline->extension_30_days->toDateString());
+        $this->assertSame('2026-08-11', $case->timeline->submission_60th_day->toDateString());
+        $this->assertSame('2026-09-20', $case->timeline->target_date_fir->toDateString());
+        $this->assertSame('2026-10-10', $case->timeline->submission_120th_day->toDateString());
+    }
+
+    public function test_case_type_and_encrypted_action_taken_persist_and_render_across_case_and_report_views(): void
+    {
+        $investigator = User::factory()->investigator()->create();
+
+        $this->actingAs($investigator)
+            ->post(route('cases.store'), $this->intakePayload([
+                'case_type' => 'Arbitrary Detention',
+                'action_taken' => 'Conducted ocular inspection and issued subpoena to station commander.',
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $case = CaseModel::where('docket_no', 'CHR-VIII-2026-0100')->firstOrFail();
+
+        $this->assertSame('Arbitrary Detention', $case->case_type);
+        $this->assertSame('Conducted ocular inspection and issued subpoena to station commander.', $case->action_taken);
+
+        $rawActionTaken = DB::table('cases')->where('id', $case->id)->value('action_taken');
+        $this->assertNotSame($case->action_taken, $rawActionTaken);
+        $this->assertTrue(ColumnEncryption::looksLikePayload($rawActionTaken));
+
+        $this->actingAs($investigator)
+            ->get(route('cases.show', $case))
+            ->assertOk()
+            ->assertSee('Arbitrary Detention')
+            ->assertSee('Conducted ocular inspection and issued subpoena to station commander.');
+
+        $this->actingAs($investigator)
+            ->withHeaders(['X-CaseTrack-Drawer' => '1'])
+            ->get(route('cases.show', $case))
+            ->assertOk()
+            ->assertSee('Arbitrary Detention')
+            ->assertSee('Conducted ocular inspection and issued subpoena to station commander.');
+
+        $this->actingAs($investigator)
+            ->get(route('reports.index'))
+            ->assertOk()
+            ->assertSee('Arbitrary Detention')
+            ->assertSee('Conducted ocular inspection and issued subpoena to station commander.');
+
+        $this->actingAs($investigator)
+            ->get(route('reports.show', $case))
+            ->assertOk()
+            ->assertSee('Arbitrary Detention')
+            ->assertSee('Conducted ocular inspection and issued subpoena to station commander.');
+
+        $this->actingAs($investigator)
+            ->get(route('cases.index', ['search' => 'Arbitrary Detention']))
+            ->assertOk()
+            ->assertSee($case->docket_no);
+
+        // Editing updates and clears both fields cleanly.
+        $this->actingAs($investigator)
+            ->put(route('cases.update', $case), [
+                'case_title' => $case->case_title,
+                'case_type' => 'Illegal Arrest',
+                'incident_details' => $case->incident_details,
+                'action_taken' => 'Submitted progress report to Regional Director.',
+                'status' => $case->status,
+                'complexity_weight' => $case->complexity_weight,
+                'lock_version' => $case->lock_version,
+                'is_torture_case' => '0',
+            ])
+            ->assertRedirect(route('cases.show', $case));
+
+        $case->refresh();
+        $this->assertSame('Illegal Arrest', $case->case_type);
+        $this->assertSame('Submitted progress report to Regional Director.', $case->action_taken);
+        $this->assertTrue(ColumnEncryption::looksLikePayload(DB::table('cases')->where('id', $case->id)->value('action_taken')));
+
+        $this->actingAs($investigator)
+            ->put(route('cases.update', $case), [
+                'case_title' => $case->case_title,
+                'case_type' => '',
+                'incident_details' => $case->incident_details,
+                'action_taken' => '',
+                'status' => $case->status,
+                'complexity_weight' => $case->complexity_weight,
+                'lock_version' => $case->lock_version,
+                'is_torture_case' => '0',
+            ])
+            ->assertRedirect(route('cases.show', $case));
+
+        $case->refresh();
+        $this->assertNull($case->case_type);
+        $this->assertNull($case->action_taken);
     }
 
     public function test_complainants_are_recorded_at_intake(): void
@@ -220,6 +336,8 @@ class CaseIntakeTest extends TestCase
             ->get(route('cases.create'))
             ->assertOk()
             ->assertSee('WCS')
+            ->assertSee('0 active cases')
+            ->assertSee('1 active case')
             ->assertSee('(suggested)')
             ->getContent();
 
@@ -227,6 +345,29 @@ class CaseIntakeTest extends TestCase
             strpos($content, 'Dina Abad'),
             strpos($content, 'Noel Zamora'),
         );
+    }
+
+    public function test_reassign_picker_displays_active_case_count_excluding_closed_and_deleted_cases(): void
+    {
+        $supervisor = User::factory()->supervisor()->create();
+        $busier = User::factory()->investigator()->create(['first_name' => 'Elena', 'last_name' => 'Vega']);
+        $lighter = User::factory()->investigator()->create(['first_name' => 'Marco', 'last_name' => 'Rios']);
+
+        $activeCases = CaseModel::factory()->count(3)->assignedTo($busier)->create([
+            'status' => CaseModel::STATUS_UNDER_INVESTIGATION,
+            'complexity_weight' => 2,
+        ]);
+        CaseModel::factory()->assignedTo($busier)->create(['status' => CaseModel::STATUS_CLOSED]);
+        $deleted = CaseModel::factory()->assignedTo($busier)->create(['status' => CaseModel::STATUS_DOCKETED]);
+        $deleted->delete();
+
+        $content = $this->actingAs($supervisor)
+            ->get(route('cases.reassign.edit', $activeCases->first()))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertMatchesRegularExpression('/Marco Rios\s+&mdash;\s+0 active cases\s+&middot;\s+WCS 0\.0\s+\(suggested\)/', $content);
+        $this->assertMatchesRegularExpression('/Elena Vega\s+&mdash;\s+3 active cases\s+&middot;\s+WCS 6\.0/', $content);
     }
 
     public function test_an_investigator_cannot_file_a_case_under_another_investigator(): void
